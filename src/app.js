@@ -383,7 +383,10 @@ function openOnlineDialog(kind, size = 3) {
   elements.onlineOptions.hidden = false;
   elements.hostPanel.hidden = true;
   elements.guestPanel.hidden = true;
-  elements.onlineInstructions.textContent = `Jogo: ${gameNames[kind]}. Troque os códigos com o outro jogador para conectar.`;
+  const secureContextWarning = window.isSecureContext
+    ? ""
+    : " Atenção: o site foi aberto por HTTP/IP local; alguns navegadores bloqueiam conexões WebRTC nesse contexto. Use HTTPS com certificado confiável.";
+  elements.onlineInstructions.textContent = `Jogo: ${gameNames[kind]}. Troque os códigos com o outro jogador para conectar.${secureContextWarning}`;
   elements.onlineDialog.showModal();
 }
 
@@ -473,7 +476,10 @@ function createPeerConnection() {
   const connection = new RTCPeerConnection(peerConfiguration);
   connection.addEventListener("connectionstatechange", () => {
     if (connection.connectionState !== "failed") return;
-    const error = new Error("A conexão direta falhou. Firewall ou tipo de rede podem bloquear WebRTC sem retransmissão.");
+    const message = window.isSecureContext
+      ? "A conexão direta falhou. No mesmo Wi-Fi, confira se os dois aparelhos estão na mesma rede e se o firewall permite WebRTC. Algumas redes exigem retransmissão TURN, que não está disponível no modo sem servidor."
+      : "A conexão falhou porque o site está em HTTP por IP local, que não é um contexto seguro. Hospede o site em HTTPS com certificado confiável e gere novos códigos.";
+    const error = new Error(message);
     setStatus("Falha na conexão online", "error");
     if (onlineGame) showToast(error.message);
     else showOnlineError(error);

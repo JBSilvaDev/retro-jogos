@@ -13,6 +13,8 @@ Personalize os nomes dos dois jogadores. O jogo destaca de quem é a vez; no jog
 
 Escolha **Jogar local** para passar o dispositivo entre duas pessoas. Para jogar pela internet, escolha **Jogar online**: uma pessoa cria e envia um convite; a outra cola esse código, gera uma resposta e a envia de volta. Os códigos são compactados automaticamente, mas ainda podem ser longos porque não há servidor intermediário. Quem criou a partida cola a resposta para começar. O jogo escolhido, o tamanho do tabuleiro e os nomes seguem junto com o convite.
 
+Para conectar dispositivos diferentes, abra o site por HTTPS. Acesso via `http://IP-local` pode impedir o WebRTC em alguns navegadores.
+
 ## Jogar offline
 
 Abra o site conectado à internet uma vez e instale-o pelo botão **Instalar app**, quando disponível. Depois, os jogos locais ficam acessíveis offline neste dispositivo. Partidas online precisam de internet.

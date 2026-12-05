@@ -2,7 +2,7 @@
 
 ## Arquitetura
 
-Aplicação estática sem backend de aplicação. A interface é feita em HTML, CSS e JavaScript; as regras são modeladas por classes Python em `src/games.py` e executadas no navegador pelo Pyodide.
+Aplicação estática sem backend de aplicação. A interface é feita em HTML, CSS e JavaScript; as regras são modeladas por classes Python no pacote `src/games/` e executadas no navegador pelo Pyodide.
 
 - `index.html`: estrutura e telas.
 - `src/app.js`: inicialização do Pyodide, renderização e interação.
@@ -28,7 +28,7 @@ Use Python para servir os arquivos estáticos em localhost:
 python -m http.server 8000
 ```
 
-Abra `http://localhost:8000`. Esse servidor serve arquivos; não executa lógica de backend. `file://` não oferece o contexto necessário para service workers e WebRTC.
+Abra `http://localhost:8000`. Esse servidor serve arquivos; não executa lógica de backend. `file://` não oferece o contexto necessário para service workers.
 
 ## PWA e cache
 
@@ -40,7 +40,9 @@ Os nomes dos jogadores ficam no armazenamento local do navegador. Na conexão on
 
 A conexão usa WebRTC DataChannel e troca manual de oferta/resposta. Os dados SDP e metadados são compactados com a API Compression Streams (`deflate`) e codificados em Base64 URL-safe, reduzindo o tamanho sem depender de bibliotecas ou servidores. Códigos JSON de versões anteriores continuam aceitos. A compressão não transforma a negociação em um código curto; isso exigiria sinalização remota.
 
-O botão de copiar tenta a Clipboard API e usa `document.execCommand("copy")` como alternativa para navegadores que a bloqueiam. O navegador usa o serviço STUN público `stun.l.google.com:19302` para descobrir candidatos de rede; nenhum servidor de aplicação ou sinalização recebe o estado do jogo. O endereço IP público é usado na negociação WebRTC. Sem um servidor TURN, firewalls, VPNs e alguns tipos de NAT podem impedir a conexão. Ambos os jogadores precisam de internet e de um contexto seguro.
+O botão de copiar tenta a Clipboard API e usa `document.execCommand("copy")` como alternativa para navegadores que a bloqueiam. Para multiplayer em outros dispositivos, sirva o site por HTTPS com certificado confiável. `http://192.168.x.x` não é um contexto seguro e pode impedir WebRTC; `localhost` é uma exceção para desenvolvimento no próprio aparelho. O app mostra um aviso quando detecta uma origem insegura.
+
+O navegador usa o serviço STUN público `stun.l.google.com:19302` para descobrir candidatos de rede; nenhum servidor de aplicação ou sinalização recebe o estado do jogo. O endereço IP público é usado na negociação WebRTC. Sem um servidor TURN, firewalls, VPNs e alguns tipos de NAT podem impedir a conexão mesmo quando ambos os aparelhos usam HTTPS. Ambos os jogadores precisam de internet.
 
 ## Testes
 
