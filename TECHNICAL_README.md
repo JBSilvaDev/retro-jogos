@@ -16,7 +16,7 @@ Aplicação estática sem backend de aplicação. A interface é feita em HTML, 
 
 O carregamento no navegador busca cada módulo Python separadamente e instala o pacote no sistema de arquivos virtual do Pyodide. O service worker inclui todos os módulos no cache do app para preservar o uso offline.
 
-Para adicionar um jogo, registre seus dados em `gameCatalog` no `src/app.js`; o card, o botão **Jogar** e o contador são gerados automaticamente. Controles de tamanho definidos em `sizeControl` aparecem na tela do jogo, não no card, e ficam disponíveis até a primeira jogada. **Zerar jogo** reinicia a partida atual, zera o placar dos dois jogadores nesse jogo e libera novamente o controle de tamanho. Também é necessário implementar as regras no pacote `src/games/`, registrar o jogo na fábrica Python e incluir o módulo em `GAME_MODULES` e na lista do service worker.
+Para adicionar um jogo, registre seus dados em `gameCatalog` no `src/app.js`; o card, o botão **Jogar** e o contador são gerados automaticamente. Controles de tamanho definidos em `sizeControl` aparecem na tela do jogo, não no card; somem durante a partida e não voltam em **Nova partida**. Ficam disponíveis ao abrir um jogo ainda não iniciado ou depois de **Reiniciar jogo**. Os dois botões ficam disponíveis para todos os jogos: **Nova partida** preserva o placar e alterna quem começa; **Reiniciar jogo** zera o placar do jogo atual e reinicia com X, após confirmação personalizada quando há progresso ou pontos. Também é necessário implementar as regras no pacote `src/games/`, registrar o jogo na fábrica Python e incluir o módulo em `GAME_MODULES` e na lista do service worker.
 
 ## Dependências e recursos externos
 
@@ -51,7 +51,7 @@ O Firebase Hosting fornece HTTPS, necessário para instalação do PWA e service
 
 A primeira visita precisa de internet para carregar o runtime Pyodide e armazená-lo no cache. Em visitas seguintes, os arquivos do app e o runtime podem ser carregados offline. A instalação e os service workers requerem HTTPS ou localhost.
 
-Os nomes dos jogadores ficam no armazenamento local do navegador e podem ser removidos pelo botão **Limpar nomes**, que restaura os nomes padrão. As partidas são locais, entre duas pessoas no mesmo dispositivo. **Zerar jogo** apaga o placar acumulado para o jogo atual e inicia uma nova partida com X.
+Os nomes dos jogadores ficam no armazenamento local do navegador e podem ser removidos pelo botão **Limpar nomes**, que restaura os nomes padrão. As partidas são locais, entre duas pessoas no mesmo dispositivo. **Nova partida** mantém o placar acumulado; **Reiniciar jogo** apaga os pontos do jogo atual e inicia uma nova partida com X.
 
 ## Testes
 

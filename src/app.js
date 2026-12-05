@@ -51,6 +51,9 @@ const elements = {
   message: document.querySelector("#game-message"),
   status: document.querySelector("#app-status"),
   gameOptions: document.querySelector("#game-options"),
+  resetDialog: document.querySelector("#reset-dialog"),
+  cancelResetButton: document.querySelector("#cancel-reset-button"),
+  confirmResetButton: document.querySelector("#confirm-reset-button"),
   scoreX: document.querySelector("#score-x"),
   scoreO: document.querySelector("#score-o"),
   playerXName: document.querySelector("#player-x-name"),
@@ -63,6 +66,7 @@ let pyodide;
 let currentGame;
 let installPrompt;
 let toastTimer;
+const sizeSelectionLocked = new Set();
 let scores = loadScores();
 let playerNames = loadPlayerNames();
 
@@ -89,9 +93,11 @@ function loadScores() {
 function saveScores() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(scores));
+    return true;
   } catch (error) {
     console.error("Não foi possível salvar o placar:", error);
     showToast("A partida continua, mas o placar não pôde ser salvo neste dispositivo.");
+    return false;
   }
 }
 
@@ -242,7 +248,7 @@ function createSizeControl(control) {
     select.append(option);
   }
   select.addEventListener("change", () => {
-    if (gameHasMoves(currentGame)) {
+    if (sizeSelectionLocked.has(currentGame.kind) || gameHasMoves(currentGame)) {
       select.value = String(currentGame.columns + 1);
       return;
     }
@@ -275,16 +281,32 @@ function gameHasMoves(game) {
 
 function resetGame() {
   if (!currentGame) return;
-  const kind = currentGame.kind;
-  const hasScores = scores[kind].X > 0 || scores[kind].O > 0;
-  if ((gameHasMoves(currentGame) || hasScores)
-      && !window.confirm("Zerar a pontuação deste jogo e começar uma nova partida?")) {
-    return;
+  const hasScores = scores[currentGame.kind].X > 0 || scores[currentGame.kind].O > 0;
+  if (gameHasMoves(currentGame) || hasScores) {
+    elements.resetDialog.showModal();
+  } else {
+    confirmGameReset();
   }
+}
+
+function confirmGameReset() {
+  if (!currentGame) return;
+  if (elements.resetDialog.open) elements.resetDialog.close();
+  const kind = currentGame.kind;
+  const size = currentGame.columns || 3;
   scores[kind] = { X: 0, O: 0 };
-  saveScores();
-  newGame(kind, currentGame.columns || 3, "X");
-  showToast("Jogo e placar zerados.");
+  const scoresSaved = saveScores();
+  sizeSelectionLocked.delete(kind);
+  newGame(kind, size, "X");
+  if (scoresSaved) showToast("Jogo e placar zerados.");
+}
+
+function startNewMatch() {
+  if (!currentGame) return;
+  const startingPlayer = currentGame.starting_player === "X" ? "O" : "X";
+  sizeSelectionLocked.add(currentGame.kind);
+  newGame(currentGame.kind, currentGame.columns || 3, startingPlayer);
+  showToast(`${getPlayerName(startingPlayer)} começa a nova partida. Placar mantido.`);
 }
 
 function playMove(move) {
@@ -296,6 +318,7 @@ function playMove(move) {
         JSON.stringify(move),
       ),
     );
+    if (gameHasMoves(currentGame)) sizeSelectionLocked.add(currentGame.kind);
     recordWinner(previousWinner, currentGame.winner);
     renderGame();
   } catch (error) {
@@ -340,19 +363,16 @@ function renderGame() {
 function renderGameOptions() {
   const game = gameCatalog.find((entry) => entry.kind === currentGame.kind);
   elements.gameOptions.replaceChildren();
-  elements.gameOptions.hidden = !game?.sizeControl;
-  if (!game?.sizeControl) return;
+  const canAdjustSize = !sizeSelectionLocked.has(currentGame.kind) && !gameHasMoves(currentGame);
+  elements.gameOptions.hidden = !game?.sizeControl || !canAdjustSize;
+  if (!game?.sizeControl || !canAdjustSize) return;
 
   const sizeControl = createSizeControl(game.sizeControl);
   const select = sizeControl.querySelector("select");
-  const hasMoves = gameHasMoves(currentGame);
   select.value = String(currentGame.columns + 1);
-  select.disabled = hasMoves;
   const hint = document.createElement("p");
   hint.className = "game-options-hint";
-  hint.textContent = hasMoves
-    ? "Zere o jogo para desbloquear o tamanho."
-    : "Escolha o tamanho antes da primeira jogada.";
+  hint.textContent = "Escolha o tamanho antes da primeira jogada.";
   elements.gameOptions.append(sizeControl, hint);
 }
 
@@ -483,6 +503,9 @@ document.querySelector("#back-button").addEventListener("click", () => {
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 document.querySelector("#restart-button").addEventListener("click", resetGame);
+document.querySelector("#new-game-button").addEventListener("click", startNewMatch);
+elements.cancelResetButton.addEventListener("click", () => elements.resetDialog.close());
+elements.confirmResetButton.addEventListener("click", confirmGameReset);
 document.querySelector("#clear-player-names-button").addEventListener("click", clearPlayerNames);
 elements.install.addEventListener("click", async () => {
   if (!installPrompt) return;

@@ -65,7 +65,10 @@
                 <p id="game-eyebrow" class="eyebrow">DUELO LOCAL</p>
                 <h1 id="game-title">Jogo da velha</h1>
               </div>
-              <button id="restart-button" class="button button-quiet" type="button" aria-label="Zerar jogo e placar">Zerar jogo</button>
+              <div class="game-actions">
+                <button id="new-game-button" class="button button-quiet" type="button">Nova partida</button>
+                <button id="restart-button" class="button button-quiet" type="button" aria-label="Reiniciar jogo e zerar o placar">Reiniciar jogo</button>
+              </div>
             </div>
             <div id="game-options" class="game-options" hidden></div>
             <p id="game-message" class="game-message" role="status" aria-live="polite"></p>
@@ -84,6 +87,14 @@
       </section>
     </main>
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <dialog id="reset-dialog" class="reset-dialog" aria-labelledby="reset-dialog-title" aria-describedby="reset-dialog-message">
+      <h2 id="reset-dialog-title">Reiniciar jogo?</h2>
+      <p id="reset-dialog-message">A pontuação deste jogo será zerada e uma nova partida começará.</p>
+      <div class="reset-dialog-actions">
+        <button id="cancel-reset-button" class="button button-quiet" type="button">Cancelar</button>
+        <button id="confirm-reset-button" class="button button-primary" type="button">Reiniciar jogo</button>
+      </div>
+    </dialog>
 
     <script src="./src/app.js"></script>
   </body>
