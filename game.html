@@ -80,6 +80,70 @@
           </svg>
           <figcaption id="hangman-caption">0 de 6 erros</figcaption>
         </figure>
+        <div id="funeral-overlay" class="funeral-overlay" hidden role="status" aria-live="assertive">
+          <div class="funeral-scene">
+            <p class="eyebrow">UM MINUTO DE SILÊNCIO</p>
+            <h2 id="funeral-title">Descanse em paz</h2>
+            <svg class="funeral-coffin" viewBox="0 0 260 290" aria-hidden="true">
+              <defs>
+                <linearGradient id="coffin-wood" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#79644c" />
+                  <stop offset=".38" stop-color="#4a3947" />
+                  <stop offset="1" stop-color="#211c28" />
+                </linearGradient>
+                <linearGradient id="coffin-sidewood" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#4b3b4b" />
+                  <stop offset="1" stop-color="#171720" />
+                </linearGradient>
+                <linearGradient id="coffin-lining" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#645064" />
+                  <stop offset="1" stop-color="#302937" />
+                </linearGradient>
+                <linearGradient id="coffin-garment" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#beddf2" />
+                  <stop offset=".55" stop-color="#82acd0" />
+                  <stop offset="1" stop-color="#527caa" />
+                </linearGradient>
+                <radialGradient id="coffin-skin" cx=".35" cy=".25" r=".8">
+                  <stop offset="0" stop-color="#fff0d5" />
+                  <stop offset="1" stop-color="#eaa982" />
+                </radialGradient>
+                <filter id="coffin-depth" x="-.3" y="-.2" width="1.7" height="1.6">
+                  <feDropShadow dx="5" dy="8" stdDeviation="5" flood-color="#000" flood-opacity=".42" />
+                </filter>
+              </defs>
+              <ellipse cx="130" cy="251" rx="103" ry="15" fill="rgb(0 0 0 / 28%)" />
+              <path class="coffin-side" fill="url(#coffin-sidewood)" d="m169 20 12 10 24 42 25 122-30 45-12-10 30-45-25-122-24-42Z" />
+              <path class="coffin-foot" d="m72 229 116 0 12 10H84Z" />
+              <path class="coffin-shape" fill="url(#coffin-wood)" filter="url(#coffin-depth)" d="M91 20h78l24 42 25 122-30 45H72l-30-45 25-122 24-42Z" />
+              <path class="coffin-inset" fill="url(#coffin-lining)" d="M96 32h68l20 35 22 113-26 39H80l-26-39 22-113 20-35Z" />
+              <path class="coffin-trim" d="M96 32h68l20 35 22 113-26 39H80l-26-39 22-113 20-35Z" />
+              <ellipse class="coffin-pillow" cx="130" cy="82" rx="34" ry="31" />
+              <path class="coffin-handles" d="M49 139h-8v20h8m162-20h8v20h-8" />
+              <path class="coffin-legs" stroke="url(#coffin-garment)" d="m119 173-10 31m22-31 10 31" />
+              <path class="coffin-feet" d="m109 201-5 7q-8 2-9 8 0 4 21 3l8-5-4-13Zm32 0 5 7q8 2 9 8 0 4-21 3l-8-5 4-13Z" />
+              <rect class="coffin-body" fill="url(#coffin-garment)" x="106" y="104" width="48" height="79" rx="22" />
+              <path class="coffin-highlight" d="M115 116v49" />
+              <path class="coffin-arm" d="M114 126q-16 6-10 20l22 10m20-30q16 6 10 20l-22 10" />
+              <circle class="coffin-hand" fill="url(#coffin-skin)" cx="126" cy="155" r="5" />
+              <circle class="coffin-hand" fill="url(#coffin-skin)" cx="134" cy="155" r="5" />
+              <circle class="coffin-face" fill="url(#coffin-skin)" cx="130" cy="82" r="25" />
+              <path class="coffin-hair" d="M106 78q1-22 24-23 23 1 24 23-10-3-15-13-12 13-33 13Z" />
+              <path class="coffin-face-detail" d="M117 83q5 6 10 0m6 0q5 6 10 0m-15 11q3 3 6 0" />
+              <g class="coffin-flower">
+                <circle cx="37" cy="226" r="5" /><circle cx="31" cy="220" r="5" />
+                <circle cx="43" cy="220" r="5" /><circle cx="37" cy="214" r="5" />
+                <circle cx="37" cy="220" r="3" />
+              </g>
+              <g class="coffin-flower coffin-flower-blue">
+                <circle cx="223" cy="226" r="5" /><circle cx="217" cy="220" r="5" />
+                <circle cx="229" cy="220" r="5" /><circle cx="223" cy="214" r="5" />
+                <circle cx="223" cy="220" r="3" />
+              </g>
+            </svg>
+            <p class="funeral-caption">A palavra venceu desta vez.</p>
+          </div>
+        </div>
       </section>
     </main>
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>

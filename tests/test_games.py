@@ -81,9 +81,19 @@ class HangmanTests(unittest.TestCase):
         self.assertEqual(state["mistakes"], 0)
         self.assertIn("A", state["guessed_letters"])
 
-    def test_correct_letter_can_win_and_reveals_accented_word(self):
-        state = self.start_guessing("á")
-        state = apply_move(state, {"action": "guess-letter", "letter": "a"})
+    def test_minimum_word_length_is_three_letters(self):
+        state = create_game("hangman")
+        state = apply_move(state, {"action": "set-word", "word": "sol"})
+        self.assertEqual(state["word"], "SOL")
+
+        state = create_game("hangman")
+        with self.assertRaisesRegex(ValueError, "3 a 32 letras"):
+            apply_move(state, {"action": "set-word", "word": "oi"})
+        self.assertIsNone(state["word"])
+
+    def test_correct_word_guess_ignores_accents(self):
+        state = self.start_guessing("água")
+        state = apply_move(state, {"action": "guess-word", "word": "agua"})
         self.assertEqual(state["winner"], "O")
         self.assertEqual(state["phase"], "finished")
 
@@ -95,17 +105,17 @@ class HangmanTests(unittest.TestCase):
         self.assertEqual(state["phase"], "finished")
 
     def test_six_wrong_letters_award_win_to_word_setter(self):
-        state = self.start_guessing("b")
-        for letter in "ACDEFG":
+        state = self.start_guessing("jazz")
+        for letter in "BCDEFG":
             state = apply_move(state, {"action": "guess-letter", "letter": letter})
         self.assertEqual(state["mistakes"], 6)
         self.assertEqual(state["winner"], "X")
 
     def test_duplicate_letter_is_rejected_without_extra_mistake(self):
-        state = self.start_guessing("b")
-        state = apply_move(state, {"action": "guess-letter", "letter": "a"})
+        state = self.start_guessing("banana")
+        state = apply_move(state, {"action": "guess-letter", "letter": "c"})
         with self.assertRaisesRegex(ValueError, "já foi tentada"):
-            apply_move(state, {"action": "guess-letter", "letter": "A"})
+            apply_move(state, {"action": "guess-letter", "letter": "C"})
         self.assertEqual(state["mistakes"], 1)
 
 

@@ -61,6 +61,8 @@ const elements = {
   gameEyebrow: document.querySelector("#game-eyebrow"),
   message: document.querySelector("#game-message"),
   hangmanCompanion: document.querySelector("#hangman-companion"),
+  funeralOverlay: document.querySelector("#funeral-overlay"),
+  funeralTitle: document.querySelector("#funeral-title"),
   status: document.querySelector("#app-status"),
   newGameButton: document.querySelector("#new-game-button"),
   resetGameButton: document.querySelector("#restart-button"),
@@ -80,6 +82,7 @@ let pyodide;
 let currentGame;
 let installPrompt;
 let toastTimer;
+let funeralAnimationTimer;
 const sizeSelectionLocked = new Set();
 let scores = loadScores();
 let playerNames = loadPlayerNames();
@@ -521,7 +524,7 @@ function renderHangman() {
 
   if (phase === "setting-word") {
     content.append(createHangmanForm({
-      labelText: "Palavra secreta (1 a 32 letras, sem espaços)",
+      labelText: "Palavra secreta (3 a 32 letras, sem espaços)",
       placeholder: "Digite a palavra",
       inputType: "password",
       action: "set-word",
@@ -550,13 +553,6 @@ function renderHangman() {
       keyboard.append(button);
     }
     content.append(keyboard, createHangmanForm({
-      labelText: "Digite uma letra",
-      placeholder: "Ex.: A",
-      inputType: "text",
-      action: "guess-letter",
-      buttonText: "Tentar letra",
-      maxLength: 2,
-    }), createHangmanForm({
       labelText: "Ou tente a palavra completa",
       placeholder: "Digite seu palpite",
       inputType: "text",
@@ -566,10 +562,15 @@ function renderHangman() {
   }
 
   elements.board.append(content);
-  elements.hangmanCompanion.classList.toggle(
-    "is-dead",
-    currentGame.winner === currentGame.word_setter && mistakes >= maxMistakes,
-  );
+  const isDead = currentGame.winner === currentGame.word_setter && mistakes >= maxMistakes;
+  elements.hangmanCompanion.hidden = isDead;
+  elements.hangmanCompanion.classList.toggle("is-dead", isDead);
+  if (isDead) {
+    elements.funeralTitle.textContent = `Descanse em paz, ${getPlayerName(currentGame.guesser)}`;
+    showFuneralAnimation();
+  } else {
+    hideFuneralAnimation();
+  }
   elements.hangmanCompanion.querySelectorAll("[data-error-step]").forEach((part) => {
     part.classList.toggle("is-visible", mistakes >= Number(part.dataset.errorStep));
   });
@@ -578,14 +579,30 @@ function renderHangman() {
     `${mistakes} de ${maxMistakes} erros`;
 }
 
-function createHangmanForm({ labelText, placeholder, inputType, action, buttonText, maxLength = 32 }) {
+function showFuneralAnimation() {
+  if (elements.funeralOverlay.classList.contains("is-playing")) return;
+  hideFuneralAnimation();
+  elements.funeralOverlay.hidden = false;
+  void elements.funeralOverlay.offsetWidth;
+  elements.funeralOverlay.classList.add("is-playing");
+  funeralAnimationTimer = window.setTimeout(hideFuneralAnimation, 5000);
+}
+
+function hideFuneralAnimation() {
+  window.clearTimeout(funeralAnimationTimer);
+  funeralAnimationTimer = undefined;
+  elements.funeralOverlay.classList.remove("is-playing");
+  elements.funeralOverlay.hidden = true;
+}
+
+function createHangmanForm({ labelText, placeholder, inputType, action, buttonText }) {
   const form = document.createElement("form");
   form.className = "hangman-form";
   const label = document.createElement("label");
   label.className = "hangman-input-label";
   const input = document.createElement("input");
   input.type = inputType;
-  input.maxLength = maxLength;
+  input.maxLength = 32;
   input.required = true;
   input.autocomplete = "off";
   input.autocapitalize = "characters";
@@ -599,8 +616,7 @@ function createHangmanForm({ labelText, placeholder, inputType, action, buttonTe
   form.append(label, button);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const field = action === "guess-letter" ? "letter" : "word";
-    playMove({ action, [field]: input.value });
+    playMove({ action, word: input.value });
   });
   return form;
 }

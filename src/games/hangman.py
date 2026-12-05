@@ -14,8 +14,8 @@ def _normalize_word(value):
     if not isinstance(value, str):
         raise ValueError("Digite uma palavra.")
     word = unicodedata.normalize("NFC", value.strip()).upper()
-    if not 1 <= len(word) <= 32 or not word.isalpha():
-        raise ValueError("A palavra deve ter de 1 a 32 letras, sem espaços ou números.")
+    if not 3 <= len(word) <= 32 or not word.isalpha():
+        raise ValueError("A palavra deve ter de 3 a 32 letras, sem espaços ou números.")
     return word
 
 

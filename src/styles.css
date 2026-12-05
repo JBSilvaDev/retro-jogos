@@ -103,6 +103,41 @@ h1, h2, h3, p { margin-top: 0; }
 .is-dead .face-dead { opacity: 1; }
 @keyframes hangman-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
 @keyframes hangman-death { 0% { transform: scale(.7) rotate(0); } 48% { transform: scale(1.3) rotate(9deg); } 70% { transform: scale(1.15) rotate(-7deg); } 100% { transform: scale(1) rotate(0); } }
+.funeral-overlay { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 20px; background: rgb(8 10 18 / 88%); backdrop-filter: blur(8px); pointer-events: none; opacity: 0; }
+.funeral-overlay.is-playing { animation: funeral-fade 5s linear both; }
+.funeral-scene { width: min(360px, 100%); padding: 22px 18px 18px; border: 1px solid #55495d; border-radius: 20px; background: linear-gradient(155deg, #211d2b, #151923); box-shadow: 0 24px 80px rgb(0 0 0 / 48%); text-align: center; transform: translateY(35px) scale(.7) rotate(-4deg); }
+.funeral-overlay.is-playing .funeral-scene { animation: funeral-scene 5s ease-out both; will-change: opacity, transform; }
+.funeral-scene .eyebrow { margin-bottom: 8px; color: #d7c6a0; }
+.funeral-scene h2 { margin: 0; font-family: "Space Grotesk", sans-serif; font-size: clamp(20px, 5vw, 26px); letter-spacing: -.6px; }
+.funeral-coffin { display: block; width: min(190px, 58vw); margin: 3px auto 0; filter: drop-shadow(0 12px 12px rgb(0 0 0 / 25%)); transform-origin: 50% 82%; }
+.funeral-overlay.is-playing .funeral-coffin { animation: funeral-coffin 5s cubic-bezier(.2, .8, .25, 1) both; will-change: opacity, transform; }
+.funeral-overlay.is-playing .coffin-pillow, .funeral-overlay.is-playing .coffin-body, .funeral-overlay.is-playing .coffin-highlight, .funeral-overlay.is-playing .coffin-arm, .funeral-overlay.is-playing .coffin-hand, .funeral-overlay.is-playing .coffin-legs, .funeral-overlay.is-playing .coffin-feet, .funeral-overlay.is-playing .coffin-face, .funeral-overlay.is-playing .coffin-hair, .funeral-overlay.is-playing .coffin-face-detail { animation: funeral-rest 5s ease both; }
+.funeral-overlay.is-playing .coffin-flower { animation: funeral-flowers 5s ease both; transform-box: fill-box; transform-origin: center; }
+.funeral-overlay.is-playing .funeral-scene > .eyebrow, .funeral-overlay.is-playing .funeral-scene h2, .funeral-overlay.is-playing .funeral-caption { animation: funeral-copy 5s ease both; }
+.coffin-side { stroke: #b89a62; stroke-linejoin: round; stroke-width: 2; }
+.coffin-foot { fill: #211c28; stroke: #b89a62; stroke-linejoin: round; stroke-width: 2; }
+.coffin-shape { stroke: #dfc786; stroke-linejoin: round; stroke-width: 4; }
+.coffin-trim { fill: none; stroke: #f0d99b; stroke-linejoin: round; stroke-width: 2; }
+.coffin-handles { fill: none; stroke: #e5c779; stroke-linecap: round; stroke-linejoin: round; stroke-width: 4; filter: drop-shadow(0 1px 1px #17131b); }
+.coffin-pillow { fill: #806b7e; stroke: #b79b89; stroke-width: 2; }
+.coffin-body { stroke: #d3e6f4; stroke-width: 1.5; }
+.coffin-highlight { fill: none; stroke: rgb(255 255 255 / 28%); stroke-linecap: round; stroke-width: 3; }
+.coffin-arm { fill: none; stroke: #f0b5ae; stroke-linecap: round; stroke-linejoin: round; stroke-width: 9; }
+.coffin-hand { stroke: #d28e76; stroke-width: 1; }
+.coffin-legs { fill: none; stroke-linecap: round; stroke-width: 14; }
+.coffin-feet { fill: #392d39; stroke: #d7bd89; stroke-linejoin: round; stroke-width: 1.5; }
+.coffin-face { stroke: #e6a980; stroke-width: 2; }
+.coffin-hair { fill: #493747; stroke: #332637; stroke-linejoin: round; stroke-width: 1.5; }
+.coffin-face-detail { fill: none; stroke: #493944; stroke-linecap: round; stroke-width: 2.5; }
+.coffin-flower { fill: #f37b9d; stroke: #452c42; stroke-width: 1; }
+.coffin-flower-blue { fill: #70a7ff; }
+.funeral-caption { margin: 0; color: #aeb5c3; font-size: 12px; }
+@keyframes funeral-fade { 0%, 100% { opacity: 0; } 12%, 86% { opacity: 1; } }
+@keyframes funeral-scene { 0%, 8% { opacity: 0; transform: translateY(24px) scale(.94); } 20%, 86% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-10px) scale(.98); } }
+@keyframes funeral-coffin { 0%, 7% { opacity: 0; transform: translateY(-35vh) rotate(9deg) scale(.78); } 15% { opacity: 1; transform: translateY(9px) rotate(-4deg) scale(1.04); } 21% { transform: translateY(-4px) rotate(2deg) scale(.99); } 27%, 83% { opacity: 1; transform: translateY(0) rotate(0) scale(1); } 92% { opacity: .8; transform: translateY(-3px) scale(1.01); } 100% { opacity: 0; transform: translateY(16px) scale(.95); } }
+@keyframes funeral-rest { 0%, 22% { opacity: 0; } 31%, 84% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes funeral-flowers { 0%, 19% { opacity: 0; transform: scale(0) rotate(-35deg); } 30% { opacity: 1; transform: scale(1.25) rotate(8deg); } 38%, 82% { opacity: 1; transform: scale(1) rotate(0); } 100% { opacity: 0; transform: scale(.8) rotate(15deg); } }
+@keyframes funeral-copy { 0%, 28% { opacity: 0; transform: translateY(8px); } 37%, 83% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-4px); } }
 .invalid-game { padding-top: 90px; text-align: center; }
 .invalid-game h1 { font-family: "Space Grotesk", sans-serif; font-size: clamp(26px, 5vw, 38px); }
 .invalid-game > p:not(.eyebrow) { margin-bottom: 22px; color: #a8adbb; }
@@ -218,8 +253,12 @@ h1, h2, h3, p { margin-top: 0; }
   .hangman-key { min-height: 36px; }
   .hangman-form { grid-template-columns: minmax(0, 1fr); }
   .hangman-form .button-primary { width: 100%; }
+  .funeral-scene { padding: 18px 14px 15px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .funeral-overlay.is-playing { animation: none !important; opacity: 1; }
+  .funeral-overlay.is-playing .funeral-scene { animation: none !important; opacity: 1; transform: none; }
+  .funeral-overlay.is-playing .funeral-coffin, .funeral-overlay.is-playing .coffin-pillow, .funeral-overlay.is-playing .coffin-body, .funeral-overlay.is-playing .coffin-highlight, .funeral-overlay.is-playing .coffin-arm, .funeral-overlay.is-playing .coffin-hand, .funeral-overlay.is-playing .coffin-legs, .funeral-overlay.is-playing .coffin-feet, .funeral-overlay.is-playing .coffin-face, .funeral-overlay.is-playing .coffin-hair, .funeral-overlay.is-playing .coffin-face-detail, .funeral-overlay.is-playing .coffin-flower, .funeral-overlay.is-playing .funeral-scene > .eyebrow, .funeral-overlay.is-playing .funeral-scene h2, .funeral-overlay.is-playing .funeral-caption { animation: none !important; opacity: 1; transform: none; }
 }
