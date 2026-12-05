@@ -148,7 +148,16 @@
     </main>
     <div id="race-roll-overlay" class="race-roll-overlay" role="status" aria-live="assertive" hidden>
       <div class="race-roll-stage">
-        <span id="race-roll-die" class="race-die-face race-roll-die" role="img" aria-label="Dado rolando"></span>
+        <div id="race-roll-die" class="race-roll-die" role="img" aria-label="Dado rolando">
+          <div id="race-roll-cube" class="race-cube">
+            <span class="race-die-face race-cube-face face-front" data-value="1" aria-hidden="true"></span>
+            <span class="race-die-face race-cube-face face-right" data-value="2" aria-hidden="true"></span>
+            <span class="race-die-face race-cube-face face-back" data-value="3" aria-hidden="true"></span>
+            <span class="race-die-face race-cube-face face-left" data-value="4" aria-hidden="true"></span>
+            <span class="race-die-face race-cube-face face-top" data-value="5" aria-hidden="true"></span>
+            <span class="race-die-face race-cube-face face-bottom" data-value="6" aria-hidden="true"></span>
+          </div>
+        </div>
         <p id="race-roll-caption" class="race-roll-caption">O dado está rolando...</p>
       </div>
     </div>

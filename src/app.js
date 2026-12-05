@@ -76,6 +76,7 @@ const elements = {
   funeralTitle: document.querySelector("#funeral-title"),
   raceRollOverlay: document.querySelector("#race-roll-overlay"),
   raceRollDie: document.querySelector("#race-roll-die"),
+  raceRollCube: document.querySelector("#race-roll-cube"),
   raceRollCaption: document.querySelector("#race-roll-caption"),
   raceFloatingDie: document.querySelector("#race-floating-die"),
   raceFloatingDieFace: document.querySelector("#race-floating-die-face"),
@@ -104,7 +105,6 @@ let raceVisualPositions;
 let raceAnimationActive = false;
 let raceAnimationPlayer;
 let raceHopPlayer;
-let raceRollInterval;
 const sizeSelectionLocked = new Set();
 let scores = loadScores();
 let playerNames = loadPlayerNames();
@@ -240,6 +240,12 @@ function renderRaceDieFace(die, value) {
     dot.className = `race-die-dot${activeDots.includes(index) ? " is-active" : ""}`;
     die.append(dot);
   }
+}
+
+function renderRaceCubeFaces() {
+  elements.raceRollCube.querySelectorAll(".race-cube-face").forEach((face) => {
+    renderRaceDieFace(face, Number(face.dataset.value));
+  });
 }
 
 function createGameCard(game) {
@@ -439,21 +445,14 @@ async function rollRaceSequence() {
   elements.resetGameButton.disabled = true;
   elements.raceFloatingDie.hidden = true;
   elements.raceRollOverlay.hidden = false;
-  elements.raceRollOverlay.classList.remove("is-rolling", "is-landed", "is-leaving");
-  renderRaceDieFace(elements.raceRollDie, 3);
-  elements.raceRollCaption.textContent = "O dado está rolando...";
+  elements.raceRollOverlay.classList.remove("is-entering", "is-rolling", "is-landed", "is-leaving");
+  renderRaceCubeFaces();
+  elements.raceRollCaption.textContent = "O dado está chegando...";
+  elements.raceRollDie.setAttribute("aria-label", "Dado chegando");
   void elements.raceRollOverlay.offsetWidth;
-  elements.raceRollOverlay.classList.add("is-rolling");
-  if (!reducedMotion) {
-    raceRollInterval = window.setInterval(() => {
-      renderRaceDieFace(elements.raceRollDie, 1 + Math.floor(Math.random() * 6));
-    }, 90);
-  }
+  elements.raceRollOverlay.classList.add("is-entering");
 
   try {
-    await new Promise((resolve) => window.setTimeout(resolve, reducedMotion ? 0 : 850));
-    window.clearInterval(raceRollInterval);
-    raceRollInterval = undefined;
     const moveResult = playMove({ action: "roll" }, { deferRaceAnimation: true });
     if (!moveResult?.nextGame.last_roll) {
       closeRaceRollOverlay();
@@ -465,7 +464,13 @@ async function rollRaceSequence() {
       return;
     }
 
-    renderRaceDieFace(elements.raceRollDie, moveResult.nextGame.last_roll);
+    await new Promise((resolve) => window.setTimeout(resolve, reducedMotion ? 0 : 600));
+    elements.raceRollOverlay.classList.remove("is-entering");
+    elements.raceRollOverlay.classList.add("is-rolling");
+    elements.raceRollCaption.textContent = "O dado está rolando...";
+    elements.raceRollDie.setAttribute("aria-label", "Dado rolando");
+    await animateRaceCube(moveResult.nextGame.last_roll, reducedMotion);
+    elements.raceRollDie.setAttribute("aria-label", `Dado parado no ${moveResult.nextGame.last_roll}`);
     elements.raceRollCaption.textContent = `Saiu ${moveResult.nextGame.last_roll}!`;
     elements.raceRollOverlay.classList.add("is-landed");
     await new Promise((resolve) => window.setTimeout(resolve, reducedMotion ? 0 : 480));
@@ -474,8 +479,6 @@ async function rollRaceSequence() {
     closeRaceRollOverlay();
     await animateRaceMovement(moveResult.previousGame, moveResult.nextGame);
   } catch (error) {
-    window.clearInterval(raceRollInterval);
-    raceRollInterval = undefined;
     closeRaceRollOverlay();
     raceVisualPositions = undefined;
     raceAnimationActive = false;
@@ -488,11 +491,44 @@ async function rollRaceSequence() {
   }
 }
 
+async function animateRaceCube(value, reducedMotion) {
+  const finalRotation = {
+    1: { x: 720, y: 720 },
+    2: { x: 720, y: 630 },
+    3: { x: 720, y: 900 },
+    4: { x: 720, y: 810 },
+    5: { x: 630, y: 720 },
+    6: { x: 810, y: 720 },
+  }[value];
+  const centerTransform = `translateZ(-${elements.raceRollCube.offsetWidth / 2}px)`;
+  const targetTransform =
+    `${centerTransform} rotateX(${finalRotation.x}deg) rotateY(${finalRotation.y}deg) rotateZ(720deg)`;
+  elements.raceRollCube.style.transform = centerTransform;
+  if (reducedMotion) {
+    elements.raceRollCube.style.transform = targetTransform;
+    return;
+  }
+
+  const animation = elements.raceRollCube.animate([
+    { offset: 0, transform: `${centerTransform} rotateX(0deg) rotateY(0deg) rotateZ(0deg)` },
+    { offset: 0.24, transform: `${centerTransform} rotateX(300deg) rotateY(390deg) rotateZ(240deg)` },
+    { offset: 0.52, transform: `${centerTransform} rotateX(510deg) rotateY(570deg) rotateZ(450deg)` },
+    { offset: 0.76, transform: `${centerTransform} rotateX(630deg) rotateY(630deg) rotateZ(600deg)` },
+    { offset: 1, transform: targetTransform },
+  ], {
+    duration: 2600,
+    easing: "cubic-bezier(.42, 0, .58, 1)",
+    fill: "forwards",
+  });
+  await animation.finished;
+  elements.raceRollCube.style.transform = targetTransform;
+  animation.cancel();
+}
+
 function closeRaceRollOverlay() {
-  window.clearInterval(raceRollInterval);
-  raceRollInterval = undefined;
   elements.raceRollOverlay.hidden = true;
-  elements.raceRollOverlay.classList.remove("is-rolling", "is-landed", "is-leaving");
+  elements.raceRollOverlay.classList.remove("is-entering", "is-rolling", "is-landed", "is-leaving");
+  elements.raceRollCube.style.removeProperty("transform");
 }
 
 async function animateRaceMovement(previousGame, nextGame) {
