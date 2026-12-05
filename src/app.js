@@ -74,6 +74,12 @@ const elements = {
   hangmanCompanion: document.querySelector("#hangman-companion"),
   funeralOverlay: document.querySelector("#funeral-overlay"),
   funeralTitle: document.querySelector("#funeral-title"),
+  raceRollOverlay: document.querySelector("#race-roll-overlay"),
+  raceRollDie: document.querySelector("#race-roll-die"),
+  raceRollCaption: document.querySelector("#race-roll-caption"),
+  raceFloatingDie: document.querySelector("#race-floating-die"),
+  raceFloatingDieFace: document.querySelector("#race-floating-die-face"),
+  raceFloatingDieLabel: document.querySelector("#race-floating-die-label"),
   status: document.querySelector("#app-status"),
   newGameButton: document.querySelector("#new-game-button"),
   resetGameButton: document.querySelector("#restart-button"),
@@ -98,7 +104,7 @@ let raceVisualPositions;
 let raceAnimationActive = false;
 let raceAnimationPlayer;
 let raceHopPlayer;
-let raceRollTimeout;
+let raceRollInterval;
 const sizeSelectionLocked = new Set();
 let scores = loadScores();
 let playerNames = loadPlayerNames();
@@ -198,8 +204,7 @@ function newGame(kind, size = 3, startingPlayer = "X") {
     showToast("Os jogos ainda estão carregando.");
     return;
   }
-  window.clearTimeout(raceRollTimeout);
-  raceRollTimeout = undefined;
+  closeRaceRollOverlay();
   raceVisualPositions = undefined;
   raceAnimationActive = false;
   raceAnimationPlayer = undefined;
@@ -214,6 +219,27 @@ function newGame(kind, size = 3, startingPlayer = "X") {
   elements.gameContent.hidden = false;
   window.scrollTo({ top: 0, behavior: "smooth" });
   renderGame();
+}
+
+function renderRaceDieFace(die, value) {
+  die.replaceChildren();
+  die.classList.toggle("is-unrolled", !value);
+  die.setAttribute("aria-label", value ? `Dado: ${value}` : "Dado aguardando jogada");
+  if (!value) return;
+
+  const activeDots = {
+    1: [4],
+    2: [0, 8],
+    3: [0, 4, 8],
+    4: [0, 2, 6, 8],
+    5: [0, 2, 4, 6, 8],
+    6: [0, 2, 3, 5, 6, 8],
+  }[value];
+  for (let index = 0; index < 9; index += 1) {
+    const dot = document.createElement("span");
+    dot.className = `race-die-dot${activeDots.includes(index) ? " is-active" : ""}`;
+    die.append(dot);
+  }
 }
 
 function createGameCard(game) {
@@ -356,7 +382,7 @@ function startNewMatch() {
   showToast(message);
 }
 
-function playMove(move) {
+function playMove(move, { deferRaceAnimation = false } = {}) {
   try {
     const previousGame = currentGame;
     const previousWinner = currentGame.winner;
@@ -369,6 +395,11 @@ function playMove(move) {
     if (gameHasMoves(currentGame)) sizeSelectionLocked.add(currentGame.kind);
     recordWinner(previousWinner, currentGame.winner);
     if (previousGame.kind === "board-race" && move.action === "roll" && currentGame.last_roll) {
+      if (deferRaceAnimation) {
+        raceVisualPositions = { ...previousGame.positions };
+        renderGame();
+        return { previousGame, nextGame: currentGame };
+      }
       animateRaceMovement(previousGame, currentGame).catch((error) => {
         console.error("Não foi possível animar o movimento no tabuleiro:", error);
         finishRaceAnimation();
@@ -384,10 +415,84 @@ function playMove(move) {
     raceAnimationPlayer = undefined;
     elements.newGameButton.disabled = false;
     elements.resetGameButton.disabled = false;
-    const rollButton = elements.board.querySelector(".race-roll-button");
-    if (rollButton) rollButton.disabled = Boolean(currentGame.winner);
+    if (elements.raceFloatingDie) {
+      elements.raceFloatingDie.disabled = Boolean(currentGame.winner);
+    }
     showToast(error.message || "Não foi possível fazer essa jogada.");
   }
+}
+
+function startRaceRoll() {
+  if (currentGame?.kind !== "board-race" || raceAnimationActive || currentGame.winner) return;
+  if (currentGame.skip_turns[currentGame.current_player]) {
+    playMove({ action: "roll" });
+    return;
+  }
+  rollRaceSequence();
+}
+
+async function rollRaceSequence() {
+  const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  raceAnimationActive = true;
+  raceAnimationPlayer = currentGame.current_player;
+  elements.newGameButton.disabled = true;
+  elements.resetGameButton.disabled = true;
+  elements.raceFloatingDie.hidden = true;
+  elements.raceRollOverlay.hidden = false;
+  elements.raceRollOverlay.classList.remove("is-rolling", "is-landed", "is-leaving");
+  renderRaceDieFace(elements.raceRollDie, 3);
+  elements.raceRollCaption.textContent = "O dado está rolando...";
+  void elements.raceRollOverlay.offsetWidth;
+  elements.raceRollOverlay.classList.add("is-rolling");
+  if (!reducedMotion) {
+    raceRollInterval = window.setInterval(() => {
+      renderRaceDieFace(elements.raceRollDie, 1 + Math.floor(Math.random() * 6));
+    }, 90);
+  }
+
+  try {
+    await new Promise((resolve) => window.setTimeout(resolve, reducedMotion ? 0 : 850));
+    window.clearInterval(raceRollInterval);
+    raceRollInterval = undefined;
+    const moveResult = playMove({ action: "roll" }, { deferRaceAnimation: true });
+    if (!moveResult?.nextGame.last_roll) {
+      closeRaceRollOverlay();
+      raceAnimationActive = false;
+      raceAnimationPlayer = undefined;
+      elements.newGameButton.disabled = false;
+      elements.resetGameButton.disabled = false;
+      renderGame();
+      return;
+    }
+
+    renderRaceDieFace(elements.raceRollDie, moveResult.nextGame.last_roll);
+    elements.raceRollCaption.textContent = `Saiu ${moveResult.nextGame.last_roll}!`;
+    elements.raceRollOverlay.classList.add("is-landed");
+    await new Promise((resolve) => window.setTimeout(resolve, reducedMotion ? 0 : 480));
+    elements.raceRollOverlay.classList.add("is-leaving");
+    await new Promise((resolve) => window.setTimeout(resolve, reducedMotion ? 0 : 240));
+    closeRaceRollOverlay();
+    await animateRaceMovement(moveResult.previousGame, moveResult.nextGame);
+  } catch (error) {
+    window.clearInterval(raceRollInterval);
+    raceRollInterval = undefined;
+    closeRaceRollOverlay();
+    raceVisualPositions = undefined;
+    raceAnimationActive = false;
+    raceAnimationPlayer = undefined;
+    elements.newGameButton.disabled = false;
+    elements.resetGameButton.disabled = false;
+    renderGame();
+    console.error("Não foi possível concluir a rolagem do dado:", error);
+    showToast("Não foi possível concluir a jogada.");
+  }
+}
+
+function closeRaceRollOverlay() {
+  window.clearInterval(raceRollInterval);
+  raceRollInterval = undefined;
+  elements.raceRollOverlay.hidden = true;
+  elements.raceRollOverlay.classList.remove("is-rolling", "is-landed", "is-leaving");
 }
 
 async function animateRaceMovement(previousGame, nextGame) {
@@ -462,6 +567,7 @@ function renderGame() {
   elements.boardScroll.classList.toggle("board-scroll-hangman", currentGame.kind === "hangman");
   elements.boardScroll.classList.toggle("board-scroll-race", isBoardRace);
   elements.hangmanCompanion.hidden = !isHangman;
+  if (!isBoardRace) elements.raceFloatingDie.hidden = true;
 
   if (isTicTacToe) renderTicTacToe();
   else if (isDotsAndBoxes) renderDotsAndBoxes();
@@ -686,65 +792,15 @@ function renderHangman() {
 }
 
 function renderBoardRace() {
-  const controls = document.createElement("div");
-  controls.className = "race-controls";
-  const dieGroup = document.createElement("div");
-  dieGroup.className = "race-die-group";
-  const dieLabel = document.createElement("span");
-  dieLabel.className = "race-die-label";
-  dieLabel.textContent = "DADO DE SEIS FACES";
-  const die = document.createElement("div");
-  die.className = "race-die";
-  die.setAttribute("role", "img");
-  die.setAttribute(
-    "aria-label",
-    currentGame.last_roll ? `Dado: ${currentGame.last_roll}` : "Dado ainda não lançado",
-  );
-  if (currentGame.last_roll) {
-    const activeDots = {
-      1: [4],
-      2: [0, 8],
-      3: [0, 4, 8],
-      4: [0, 2, 6, 8],
-      5: [0, 2, 4, 6, 8],
-      6: [0, 2, 3, 5, 6, 8],
-    }[currentGame.last_roll];
-    for (let index = 0; index < 9; index += 1) {
-      const dot = document.createElement("span");
-      dot.className = `race-die-dot${activeDots.includes(index) ? " is-active" : ""}`;
-      die.append(dot);
-    }
-  } else {
-    die.classList.add("is-unrolled");
-    die.textContent = "?";
-  }
-  dieGroup.append(dieLabel, die);
-
   const playerMustSkip = currentGame.skip_turns[currentGame.current_player] > 0;
-  const rollButton = document.createElement("button");
-  rollButton.type = "button";
-  rollButton.className = "button button-primary race-roll-button";
-  rollButton.disabled = Boolean(currentGame.winner) || raceAnimationActive;
-  rollButton.textContent = playerMustSkip ? "Passar vez" : "Rolar dado";
-  rollButton.addEventListener("click", () => {
-    if (playerMustSkip) {
-      playMove({ action: "roll" });
-      return;
-    }
-    raceAnimationActive = true;
-    raceAnimationPlayer = currentGame.current_player;
-    elements.newGameButton.disabled = true;
-    elements.resetGameButton.disabled = true;
-    rollButton.disabled = true;
-    die.classList.add("is-rolling");
-    raceRollTimeout = window.setTimeout(() => {
-      raceRollTimeout = undefined;
-      die.classList.remove("is-rolling");
-      raceAnimationActive = false;
-      playMove({ action: "roll" });
-    }, window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 0 : 720);
-  });
-  controls.append(dieGroup, rollButton);
+  elements.raceFloatingDie.hidden = Boolean(currentGame.winner) || raceAnimationActive;
+  elements.raceFloatingDie.disabled = Boolean(currentGame.winner) || raceAnimationActive;
+  elements.raceFloatingDieLabel.textContent = playerMustSkip ? "Passar vez" : "Rolar dado";
+  elements.raceFloatingDie.setAttribute(
+    "aria-label",
+    playerMustSkip ? "Passar vez sem rolar o dado" : "Rolar dado",
+  );
+  renderRaceDieFace(elements.raceFloatingDieFace, currentGame.last_roll);
 
   const track = document.createElement("div");
   track.className = "race-track";
@@ -816,7 +872,7 @@ function renderBoardRace() {
     item.textContent = `${symbol} ${description}`;
     legend.append(item);
   }
-  elements.board.append(controls, track, legend);
+  elements.board.append(track, legend);
 }
 
 function createRaceMascot(mark) {
@@ -978,6 +1034,9 @@ function initializeGamePage() {
   elements.newGameButton.addEventListener("click", startNewMatch);
   elements.cancelResetButton.addEventListener("click", () => elements.resetDialog.close());
   elements.confirmResetButton.addEventListener("click", confirmGameReset);
+  if (game.kind === "board-race") {
+    elements.raceFloatingDie.addEventListener("click", startRaceRoll);
+  }
   return game;
 }
 

@@ -146,6 +146,16 @@
         </div>
       </section>
     </main>
+    <div id="race-roll-overlay" class="race-roll-overlay" role="status" aria-live="assertive" hidden>
+      <div class="race-roll-stage">
+        <span id="race-roll-die" class="race-die-face race-roll-die" role="img" aria-label="Dado rolando"></span>
+        <p id="race-roll-caption" class="race-roll-caption">O dado está rolando...</p>
+      </div>
+    </div>
+    <button id="race-floating-die" class="race-floating-die" type="button" aria-label="Rolar dado" hidden>
+      <span id="race-floating-die-face" class="race-die-face race-floating-die-face" aria-hidden="true"></span>
+      <span id="race-floating-die-label" class="race-floating-die-label">Rolar dado</span>
+    </button>
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
     <dialog id="reset-dialog" class="reset-dialog" aria-labelledby="reset-dialog-title" aria-describedby="reset-dialog-message">
       <h2 id="reset-dialog-title">Reiniciar jogo?</h2>
