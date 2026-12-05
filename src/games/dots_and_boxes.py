@@ -1,61 +1,6 @@
-"""Regras orientadas a objetos dos jogos, executadas no navegador pelo Pyodide."""
+"""Regras do jogo Complete os quadrados."""
 
-import json
-
-
-class Game:
-    def __init__(self, state):
-        self.state = state
-
-    def apply_move(self, move):
-        raise NotImplementedError
-
-    def ensure_active(self):
-        if self.state["winner"] is not None or self.state.get("draw", False):
-            raise ValueError("A partida terminou. Reinicie para jogar novamente.")
-
-
-class TicTacToe(Game):
-    def __init__(self, state=None, starting_player="X"):
-        if state is None:
-            state = {
-                "kind": "tic-tac-toe",
-                "board": [None] * 9,
-                "current_player": starting_player,
-                "starting_player": starting_player,
-                "winner": None,
-                "draw": False,
-                "winning_line": None,
-            }
-        super().__init__(state)
-
-    def apply_move(self, move):
-        self.ensure_active()
-        index = move.get("index")
-        if not isinstance(index, int) or isinstance(index, bool) or not 0 <= index < 9:
-            raise ValueError("Jogada inválida.")
-        if self.state["board"][index] is not None:
-            raise ValueError("Essa casa já está ocupada.")
-
-        player = self.state["current_player"]
-        self.state["board"][index] = player
-        winning_lines = (
-            (0, 1, 2), (3, 4, 5), (6, 7, 8),
-            (0, 3, 6), (1, 4, 7), (2, 5, 8),
-            (0, 4, 8), (2, 4, 6),
-        )
-        winning_line = next(
-            (line for line in winning_lines if all(self.state["board"][cell] == player for cell in line)),
-            None,
-        )
-        if winning_line:
-            self.state["winner"] = player
-            self.state["winning_line"] = list(winning_line)
-        elif all(cell is not None for cell in self.state["board"]):
-            self.state["draw"] = True
-        else:
-            self.state["current_player"] = "O" if player == "X" else "X"
-        return self.state
+from .base import Game
 
 
 class DotsAndBoxes(Game):
@@ -139,35 +84,3 @@ class DotsAndBoxes(Game):
         elif not completed:
             self.state["current_player"] = "O" if player == "X" else "X"
         return self.state
-
-
-def _game_from_state(state):
-    if state["kind"] == "tic-tac-toe":
-        return TicTacToe(state)
-    if state["kind"] == "dots-and-boxes":
-        return DotsAndBoxes(state)
-    raise ValueError("Jogo desconhecido.")
-
-
-def create_game(kind, size=3, starting_player="X"):
-    if starting_player not in ("X", "O"):
-        raise ValueError("Jogador inicial inválido.")
-    if kind == "tic-tac-toe":
-        return TicTacToe(starting_player=starting_player).state
-    if kind == "dots-and-boxes":
-        return DotsAndBoxes(size=size, starting_player=starting_player).state
-    raise ValueError("Jogo desconhecido.")
-
-
-def apply_move(state, move):
-    return _game_from_state(state).apply_move(move)
-
-
-def create_game_json(kind, size=3, starting_player="X"):
-    return json.dumps(create_game(kind, size, starting_player))
-
-
-def apply_move_json(state_json, move_json):
-    state = json.loads(state_json)
-    move = json.loads(move_json)
-    return json.dumps(apply_move(state, move))

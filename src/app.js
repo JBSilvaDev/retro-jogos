@@ -1,6 +1,7 @@
 const PYODIDE_VERSION = "0.27.7";
 const STORAGE_KEY = "joga-junto-scores";
 const PLAYER_NAMES_KEY = "joga-junto-player-names";
+const GAME_MODULES = ["__init__.py", "base.py", "tic_tac_toe.py", "dots_and_boxes.py"];
 const defaultPlayerNames = { X: "Jogador X", O: "Jogador O" };
 const gameNames = {
   "tic-tac-toe": "Jogo da velha",
@@ -656,9 +657,18 @@ async function start() {
     pyodide = await loadPyodide({
       indexURL: `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`,
     });
-    const response = await fetch("./src/games.py");
-    if (!response.ok) throw new Error(`Não foi possível carregar as regras (${response.status}).`);
-    await pyodide.runPythonAsync(await response.text());
+    const gameSources = await Promise.all(GAME_MODULES.map(async (moduleName) => {
+      const response = await fetch(`./src/games/${moduleName}`);
+      if (!response.ok) throw new Error(`Não foi possível carregar ${moduleName} (${response.status}).`);
+      return [moduleName, await response.text()];
+    }));
+    pyodide.FS.mkdirTree("/games");
+    for (const [moduleName, source] of gameSources) {
+      pyodide.FS.writeFile(`/games/${moduleName}`, source, { encoding: "utf8" });
+    }
+    await pyodide.runPythonAsync(
+      "import sys\nsys.path.insert(0, '/')\nfrom games import apply_move_json, create_game_json",
+    );
     setStatus("Pronto para jogar");
   } catch (error) {
     console.error(error);
