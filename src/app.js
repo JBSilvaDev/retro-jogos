@@ -1,7 +1,7 @@
 const PYODIDE_VERSION = "0.27.7";
 const STORAGE_KEY = "joga-junto-scores";
 const PLAYER_NAMES_KEY = "joga-junto-player-names";
-const GAME_MODULES = ["__init__.py", "base.py", "tic_tac_toe.py", "dots_and_boxes.py", "hangman.py"];
+const GAME_MODULES = ["__init__.py", "base.py", "tic_tac_toe.py", "dots_and_boxes.py", "hangman.py", "board_race.py"];
 const defaultPlayerNames = { X: "Jogador X", O: "Jogador O" };
 const gameCatalog = [
   {
@@ -49,6 +49,17 @@ const gameCatalog = [
       symbols: ["A", "_", "_", "_"],
     },
   },
+  {
+    kind: "board-race",
+    title: "Corrida das Casas",
+    category: "TABULEIRO",
+    description: "Role o dado, encare os imprevistos e chegue primeiro à casa final.",
+    icon: { primary: "🎲", className: "race-icon" },
+    artwork: {
+      className: "race-art",
+      symbols: ["1", "2", "↗", "4", "5", "↙", "7", "8", "↻", "🏁"],
+    },
+  },
 ];
 const gameNames = Object.fromEntries(gameCatalog.map(({ kind, title }) => [kind, title]));
 
@@ -83,6 +94,11 @@ let currentGame;
 let installPrompt;
 let toastTimer;
 let funeralAnimationTimer;
+let raceVisualPositions;
+let raceAnimationActive = false;
+let raceAnimationPlayer;
+let raceHopPlayer;
+let raceRollTimeout;
 const sizeSelectionLocked = new Set();
 let scores = loadScores();
 let playerNames = loadPlayerNames();
@@ -94,6 +110,7 @@ function loadScores() {
       "tic-tac-toe": stored["tic-tac-toe"] || { X: 0, O: 0 },
       "dots-and-boxes": stored["dots-and-boxes"] || { X: 0, O: 0 },
       hangman: stored.hangman || { X: 0, O: 0 },
+      "board-race": stored["board-race"] || { X: 0, O: 0 },
     };
   } catch (error) {
     console.error("Não foi possível carregar o placar salvo:", error);
@@ -102,6 +119,7 @@ function loadScores() {
       "tic-tac-toe": { X: 0, O: 0 },
       "dots-and-boxes": { X: 0, O: 0 },
       hangman: { X: 0, O: 0 },
+      "board-race": { X: 0, O: 0 },
     };
   }
 }
@@ -180,6 +198,12 @@ function newGame(kind, size = 3, startingPlayer = "X") {
     showToast("Os jogos ainda estão carregando.");
     return;
   }
+  window.clearTimeout(raceRollTimeout);
+  raceRollTimeout = undefined;
+  raceVisualPositions = undefined;
+  raceAnimationActive = false;
+  raceAnimationPlayer = undefined;
+  raceHopPlayer = undefined;
   currentGame = JSON.parse(pyodide.globals.get("create_game_json")(kind, size, startingPlayer));
   currentGame.player_names = { ...playerNames };
   elements.newGameButton.disabled = false;
@@ -290,6 +314,9 @@ function selectedGameSize(game) {
 
 function gameHasMoves(game) {
   if (game.kind === "hangman") return game.phase !== "setting-word";
+  if (game.kind === "board-race") {
+    return Boolean(game.last_event) || Object.values(game.positions).some((position) => position > 1);
+  }
   if (game.kind === "dots-and-boxes") {
     return game.horizontal.flat().some(Boolean) || game.vertical.flat().some(Boolean);
   }
@@ -331,6 +358,7 @@ function startNewMatch() {
 
 function playMove(move) {
   try {
+    const previousGame = currentGame;
     const previousWinner = currentGame.winner;
     currentGame = JSON.parse(
       pyodide.globals.get("apply_move_json")(
@@ -340,10 +368,79 @@ function playMove(move) {
     );
     if (gameHasMoves(currentGame)) sizeSelectionLocked.add(currentGame.kind);
     recordWinner(previousWinner, currentGame.winner);
-    renderGame();
+    if (previousGame.kind === "board-race" && move.action === "roll" && currentGame.last_roll) {
+      animateRaceMovement(previousGame, currentGame).catch((error) => {
+        console.error("Não foi possível animar o movimento no tabuleiro:", error);
+        finishRaceAnimation();
+        showToast("A animação falhou; os peões foram atualizados.");
+      });
+    } else {
+      raceVisualPositions = undefined;
+      renderGame();
+    }
   } catch (error) {
+    raceAnimationActive = false;
+    raceVisualPositions = undefined;
+    raceAnimationPlayer = undefined;
+    elements.newGameButton.disabled = false;
+    elements.resetGameButton.disabled = false;
+    const rollButton = elements.board.querySelector(".race-roll-button");
+    if (rollButton) rollButton.disabled = Boolean(currentGame.winner);
     showToast(error.message || "Não foi possível fazer essa jogada.");
   }
+}
+
+async function animateRaceMovement(previousGame, nextGame) {
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    raceVisualPositions = undefined;
+    raceAnimationActive = true;
+    finishRaceAnimation();
+    return;
+  }
+  const player = previousGame.current_player;
+  const start = previousGame.positions[player];
+  const landing = Math.min(nextGame.finish, start + nextGame.last_roll);
+  const destination = nextGame.positions[player];
+  const rolledPath = Array.from({ length: landing - start }, (_, index) => start + index + 1);
+  const effectPath = [];
+  if (destination > landing) {
+    for (let house = landing + 1; house <= destination; house += 1) effectPath.push(house);
+  } else if (destination < landing) {
+    for (let house = landing - 1; house >= destination; house -= 1) effectPath.push(house);
+  }
+
+  raceVisualPositions = { ...previousGame.positions };
+  raceAnimationActive = true;
+  raceAnimationPlayer = player;
+  renderGame();
+
+  for (const house of rolledPath) {
+    await new Promise((resolve) => window.setTimeout(resolve, 165));
+    raceVisualPositions[player] = house;
+    raceHopPlayer = player;
+    renderGame();
+    if (house === landing && (destination !== landing || nextGame.special_spaces[String(landing)])) {
+      await new Promise((resolve) => window.setTimeout(resolve, 380));
+    }
+  }
+  for (const house of effectPath) {
+    await new Promise((resolve) => window.setTimeout(resolve, 95));
+    raceVisualPositions[player] = house;
+    raceHopPlayer = player;
+    renderGame();
+  }
+  await new Promise((resolve) => window.setTimeout(resolve, nextGame.winner ? 450 : 180));
+  finishRaceAnimation();
+}
+
+function finishRaceAnimation() {
+  raceVisualPositions = undefined;
+  raceAnimationActive = false;
+  raceAnimationPlayer = undefined;
+  raceHopPlayer = undefined;
+  elements.newGameButton.disabled = false;
+  elements.resetGameButton.disabled = false;
+  renderGame();
 }
 
 function recordWinner(previousWinner, winner) {
@@ -356,24 +453,31 @@ function recordWinner(previousWinner, winner) {
 function renderGame() {
   const isTicTacToe = currentGame.kind === "tic-tac-toe";
   const isDotsAndBoxes = currentGame.kind === "dots-and-boxes";
+  const isHangman = currentGame.kind === "hangman";
+  const isBoardRace = currentGame.kind === "board-race";
   renderGameOptions();
   elements.board.replaceChildren();
-  elements.board.className = `board ${isTicTacToe ? "board-tic" : isDotsAndBoxes ? "board-dots" : "board-hangman"}`;
+  elements.board.className = `board ${isTicTacToe ? "board-tic" : isDotsAndBoxes ? "board-dots" : isHangman ? "board-hangman" : "board-race"}`;
   elements.board.setAttribute("aria-label", gameNames[currentGame.kind]);
   elements.boardScroll.classList.toggle("board-scroll-hangman", currentGame.kind === "hangman");
-  elements.hangmanCompanion.hidden = currentGame.kind !== "hangman";
+  elements.boardScroll.classList.toggle("board-scroll-race", isBoardRace);
+  elements.hangmanCompanion.hidden = !isHangman;
 
   if (isTicTacToe) renderTicTacToe();
   else if (isDotsAndBoxes) renderDotsAndBoxes();
-  else renderHangman();
+  else if (isHangman) renderHangman();
+  else renderBoardRace();
 
   elements.scoreX.textContent = scores[currentGame.kind].X;
   elements.scoreO.textContent = scores[currentGame.kind].O;
   document.querySelector(".player-x .player-label").textContent = getPlayerName("X");
   document.querySelector(".player-o .player-label").textContent = getPlayerName("O");
+  const activePlayer = isBoardRace && raceAnimationActive
+    ? raceAnimationPlayer
+    : currentGame.current_player;
   for (const mark of ["X", "O"]) {
     const playerRow = document.querySelector(`.player-${mark.toLowerCase()}`);
-    const isTurn = currentGame.current_player === mark && !currentGame.winner && !currentGame.draw;
+    const isTurn = activePlayer === mark && !currentGame.winner && !currentGame.draw;
     const activity = currentGame.kind === "hangman"
       ? mark === currentGame.word_setter ? "DEFINE A PALAVRA" : "ADIVINHA"
       : "";
@@ -385,6 +489,8 @@ function renderGame() {
   const turnHint = "Passe o dispositivo para o próximo jogador.";
   document.querySelector(".turn-hint").textContent = currentGame.kind === "hangman"
     ? "Passe o dispositivo na troca de papéis; a palavra fica escondida durante os palpites."
+    : isBoardRace
+      ? "Se passar da casa 50, você vence ao chegar nela. Os efeitos só ativam na casa em que o dado parar."
     : currentGame.kind === "dots-and-boxes" && currentGame.columns >= 7
       ? `${turnHint} Deslize o tabuleiro para ver tudo.`
       : turnHint;
@@ -579,6 +685,181 @@ function renderHangman() {
     `${mistakes} de ${maxMistakes} erros`;
 }
 
+function renderBoardRace() {
+  const controls = document.createElement("div");
+  controls.className = "race-controls";
+  const dieGroup = document.createElement("div");
+  dieGroup.className = "race-die-group";
+  const dieLabel = document.createElement("span");
+  dieLabel.className = "race-die-label";
+  dieLabel.textContent = "DADO DE SEIS FACES";
+  const die = document.createElement("div");
+  die.className = "race-die";
+  die.setAttribute("role", "img");
+  die.setAttribute(
+    "aria-label",
+    currentGame.last_roll ? `Dado: ${currentGame.last_roll}` : "Dado ainda não lançado",
+  );
+  if (currentGame.last_roll) {
+    const activeDots = {
+      1: [4],
+      2: [0, 8],
+      3: [0, 4, 8],
+      4: [0, 2, 6, 8],
+      5: [0, 2, 4, 6, 8],
+      6: [0, 2, 3, 5, 6, 8],
+    }[currentGame.last_roll];
+    for (let index = 0; index < 9; index += 1) {
+      const dot = document.createElement("span");
+      dot.className = `race-die-dot${activeDots.includes(index) ? " is-active" : ""}`;
+      die.append(dot);
+    }
+  } else {
+    die.classList.add("is-unrolled");
+    die.textContent = "?";
+  }
+  dieGroup.append(dieLabel, die);
+
+  const playerMustSkip = currentGame.skip_turns[currentGame.current_player] > 0;
+  const rollButton = document.createElement("button");
+  rollButton.type = "button";
+  rollButton.className = "button button-primary race-roll-button";
+  rollButton.disabled = Boolean(currentGame.winner) || raceAnimationActive;
+  rollButton.textContent = playerMustSkip ? "Passar vez" : "Rolar dado";
+  rollButton.addEventListener("click", () => {
+    if (playerMustSkip) {
+      playMove({ action: "roll" });
+      return;
+    }
+    raceAnimationActive = true;
+    raceAnimationPlayer = currentGame.current_player;
+    elements.newGameButton.disabled = true;
+    elements.resetGameButton.disabled = true;
+    rollButton.disabled = true;
+    die.classList.add("is-rolling");
+    raceRollTimeout = window.setTimeout(() => {
+      raceRollTimeout = undefined;
+      die.classList.remove("is-rolling");
+      raceAnimationActive = false;
+      playMove({ action: "roll" });
+    }, window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 0 : 720);
+  });
+  controls.append(dieGroup, rollButton);
+
+  const track = document.createElement("div");
+  track.className = "race-track";
+  track.setAttribute("role", "list");
+  track.setAttribute("aria-label", "Trilha com 50 casas");
+  const positions = raceVisualPositions || currentGame.positions;
+  const effectSymbols = {
+    advance: "↗",
+    back: "↙",
+    skip: "Ⅱ",
+    reroll: "↻",
+    "return-to-start": "↶",
+    "return-to-house": "⇣",
+  };
+  for (let house = 1; house <= currentGame.finish; house += 1) {
+    const rowFromBottom = Math.floor((house - 1) / 5);
+    const offset = (house - 1) % 5;
+    const column = rowFromBottom % 2 === 0 ? offset + 1 : 5 - offset;
+    const row = 10 - rowFromBottom;
+    const effect = currentGame.special_spaces[String(house)];
+    const cell = document.createElement("div");
+    cell.className = `race-cell${effect ? " has-effect" : ""}${house === 1 ? " is-start" : ""}${house === currentGame.finish ? " is-finish" : ""}`;
+    cell.style.gridRow = row;
+    cell.style.gridColumn = column;
+    cell.setAttribute("role", "listitem");
+    const occupants = ["X", "O"].filter((mark) => positions[mark] === house);
+    if (currentGame.winner && positions[currentGame.winner] === house) cell.classList.add("has-winner");
+    const labelParts = [`Casa ${house}`];
+    if (house === 1) labelParts.push("início");
+    if (house === currentGame.finish) labelParts.push("chegada");
+    if (effect) labelParts.push(effect.label);
+    if (occupants.length) labelParts.push(occupants.map(getPlayerName).join(" e "));
+    cell.setAttribute("aria-label", labelParts.join(", "));
+
+    const number = document.createElement("span");
+    number.className = "race-cell-number";
+    number.textContent = house;
+    cell.append(number);
+    if (effect) {
+      const effectIcon = document.createElement("span");
+      effectIcon.className = "race-effect-icon";
+      effectIcon.textContent = effectSymbols[effect.type];
+      effectIcon.setAttribute("aria-hidden", "true");
+      cell.title = effect.label;
+      cell.append(effectIcon);
+    }
+    for (const mark of occupants) {
+      const token = document.createElement("span");
+      token.className = `race-token token-${mark.toLowerCase()}${raceHopPlayer === mark ? " is-hopping" : ""}`;
+      token.setAttribute("aria-hidden", "true");
+      token.append(createRaceMascot(mark));
+      cell.append(token);
+    }
+    track.append(cell);
+  }
+
+  const legend = document.createElement("div");
+  legend.className = "race-legend";
+  legend.setAttribute("aria-label", "Legenda dos efeitos");
+  for (const [symbol, description] of [
+    ["↗", "avance"],
+    ["↙", "volte"],
+    ["Ⅱ", "perca a vez"],
+    ["↻", "jogue de novo"],
+    ["↶", "volte ao início"],
+    ["⇣", "vá à casa indicada"],
+  ]) {
+    const item = document.createElement("span");
+    item.textContent = `${symbol} ${description}`;
+    legend.append(item);
+  }
+  elements.board.append(controls, track, legend);
+}
+
+function createRaceMascot(mark) {
+  const namespace = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(namespace, "svg");
+  svg.setAttribute("class", "race-mascot");
+  svg.setAttribute("viewBox", "0 0 48 52");
+  svg.setAttribute("aria-hidden", "true");
+  const shapes = mark === "X"
+    ? [
+      ["path", { d: "M12 37C2 42 3 28 10 24c6-4 12 1 10 7-5-2-8 1-5 5Z", fill: "#d9793f", stroke: "#713d36", "stroke-width": "2" }],
+      ["path", { d: "m9 20-3-15q9 1 16 11 6-8 20-10l-3 17q5 9 0 17-5 10-17 10T5 39q-4-9 4-19Z", fill: "#ffb66d", stroke: "#713d36", "stroke-width": "2.5", "stroke-linejoin": "round" }],
+      ["path", { d: "m10 9 7 8-7-2Zm26-1-8 9 9-3Z", fill: "#f37b9d" }],
+      ["ellipse", { cx: "17", cy: "28", rx: "2.8", ry: "3.5", fill: "#fff8df" }],
+      ["ellipse", { cx: "31", cy: "28", rx: "2.8", ry: "3.5", fill: "#fff8df" }],
+      ["circle", { cx: "18", cy: "29", r: "1.5", fill: "#33283a" }],
+      ["circle", { cx: "30", cy: "29", r: "1.5", fill: "#33283a" }],
+      ["ellipse", { cx: "24", cy: "35", rx: "7", ry: "4.5", fill: "#ffe8c8" }],
+      ["path", { d: "m22 34 2 1 2-1m-2 1v2m-3 1q3 3 6 0", fill: "none", stroke: "#713d36", "stroke-width": "1.4", "stroke-linecap": "round" }],
+      ["circle", { cx: "12", cy: "34", r: "2", fill: "#f37b9d", opacity: ".8" }],
+      ["circle", { cx: "36", cy: "34", r: "2", fill: "#f37b9d", opacity: ".8" }],
+    ]
+    : [
+      ["path", { d: "M10 38C2 40 3 29 9 26c5-3 9 0 10 4l-3 8Z", fill: "#4c8ba4", stroke: "#24495f", "stroke-width": "2" }],
+      ["path", { d: "M7 22Q4 16 11 13l3-9 9 8q6-2 11 1l7-7 2 13q5 8 0 16-5 10-18 10T6 36q-3-7 1-14Z", fill: "#83d7d0", stroke: "#24495f", "stroke-width": "2.5", "stroke-linejoin": "round" }],
+      ["path", { d: "m14 8 6 7-8-3Zm23 3-8 4 7-1Z", fill: "#a4f0d7" }],
+      ["ellipse", { cx: "17", cy: "27", rx: "2.8", ry: "3.5", fill: "#f5ffec" }],
+      ["ellipse", { cx: "31", cy: "27", rx: "2.8", ry: "3.5", fill: "#f5ffec" }],
+      ["circle", { cx: "18", cy: "28", r: "1.5", fill: "#263c52" }],
+      ["circle", { cx: "30", cy: "28", r: "1.5", fill: "#263c52" }],
+      ["ellipse", { cx: "24", cy: "35", rx: "7", ry: "4.5", fill: "#d8fff0" }],
+      ["path", { d: "m22 34 2 1 2-1m-2 1v2m-3 1q3 3 6 0", fill: "none", stroke: "#24495f", "stroke-width": "1.4", "stroke-linecap": "round" }],
+      ["circle", { cx: "12", cy: "33", r: "2", fill: "#70a7ff", opacity: ".8" }],
+      ["circle", { cx: "36", cy: "33", r: "2", fill: "#70a7ff", opacity: ".8" }],
+    ];
+  for (const [tagName, attributes] of shapes) {
+    const shape = document.createElementNS(namespace, tagName);
+    for (const [name, value] of Object.entries(attributes)) shape.setAttribute(name, value);
+    svg.append(shape);
+  }
+  return svg;
+}
+
 function showFuneralAnimation() {
   if (elements.funeralOverlay.classList.contains("is-playing")) return;
   hideFuneralAnimation();
@@ -642,6 +923,15 @@ function getGameMessage() {
     if (currentGame.phase === "setting-word") return `${getPlayerName(currentGame.word_setter)}, escolha uma palavra secreta.`;
     if (currentGame.phase === "passing-device") return `Palavra guardada. Passe o dispositivo para ${getPlayerName(currentGame.guesser)}.`;
     return `Vez de ${getPlayerName(currentGame.guesser)}: tente uma letra ou a palavra completa.`;
+  }
+  if (kind === "board-race") {
+    if (winner) return `${getPlayerName(winner)} venceu! Chegou à casa final.`;
+    if (currentGame.skip_turns[player]) {
+      return `${getPlayerName(player)} perdeu a vez. Toque em “Passar vez” para continuar.`;
+    }
+    return currentGame.last_event
+      ? currentGame.last_event.replace(/\b[XO]\b/g, (mark) => getPlayerName(mark))
+      : `Vez de ${getPlayerName(player)}: role o dado e avance pelo tabuleiro.`;
   }
   if (winner === "draw" || draw) return "Deu velha! Que tal uma revanche?";
   if (winner) return `${getPlayerName(winner)} venceu! Que tal uma revanche?`;

@@ -1,5 +1,6 @@
 import copy
 import unittest
+from unittest.mock import patch
 
 from src.games import apply_move, create_game
 
@@ -117,6 +118,42 @@ class HangmanTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "já foi tentada"):
             apply_move(state, {"action": "guess-letter", "letter": "C"})
         self.assertEqual(state["mistakes"], 1)
+
+
+class BoardRaceTests(unittest.TestCase):
+    def test_special_space_applies_one_effect_without_chaining(self):
+        state = create_game("board-race")
+        with patch("src.games.board_race.random.randint", return_value=3):
+            state = apply_move(state, {"action": "roll"})
+        self.assertEqual(state["positions"]["X"], 7)
+        self.assertEqual(state["current_player"], "O")
+        self.assertIn("avance 3 casas", state["last_event"])
+
+    def test_extra_roll_keeps_the_same_player(self):
+        state = create_game("board-race")
+        state["positions"]["X"] = 13
+        with patch("src.games.board_race.random.randint", return_value=3):
+            state = apply_move(state, {"action": "roll"})
+        self.assertEqual(state["positions"]["X"], 16)
+        self.assertEqual(state["current_player"], "X")
+
+    def test_skipped_turn_is_consumed_without_rolling(self):
+        state = create_game("board-race")
+        state["skip_turns"]["X"] = 1
+        with patch("src.games.board_race.random.randint") as roll:
+            state = apply_move(state, {"action": "roll"})
+        roll.assert_not_called()
+        self.assertEqual(state["skip_turns"]["X"], 0)
+        self.assertIsNone(state["last_roll"])
+        self.assertEqual(state["current_player"], "O")
+
+    def test_reaching_final_space_wins(self):
+        state = create_game("board-race")
+        state["positions"]["X"] = 48
+        with patch("src.games.board_race.random.randint", return_value=6):
+            state = apply_move(state, {"action": "roll"})
+        self.assertEqual(state["positions"]["X"], 50)
+        self.assertEqual(state["winner"], "X")
 
 
 if __name__ == "__main__":
