@@ -11,7 +11,7 @@ Personalize os nomes dos dois jogadores. O jogo destaca de quem é a vez; no jog
 
 ## Como jogar
 
-Escolha **Jogar local** para passar o dispositivo entre duas pessoas. Para jogar pela internet, escolha **Jogar online**: uma pessoa cria e envia um convite; a outra cola esse código, gera uma resposta e a envia de volta. Quem criou a partida cola a resposta para começar. O jogo escolhido, o tamanho do tabuleiro e os nomes seguem junto com o convite.
+Escolha **Jogar local** para passar o dispositivo entre duas pessoas. Para jogar pela internet, escolha **Jogar online**: uma pessoa cria e envia um convite; a outra cola esse código, gera uma resposta e a envia de volta. Os códigos são compactados automaticamente, mas ainda podem ser longos porque não há servidor intermediário. Quem criou a partida cola a resposta para começar. O jogo escolhido, o tamanho do tabuleiro e os nomes seguem junto com o convite.
 
 ## Jogar offline
 

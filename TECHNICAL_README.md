@@ -38,7 +38,9 @@ Os nomes dos jogadores ficam no armazenamento local do navegador. Na conexão on
 
 ## Multiplayer WebRTC
 
-A conexão usa WebRTC DataChannel e troca manual de oferta/resposta. O navegador usa o serviço STUN público `stun.l.google.com:19302` para descobrir candidatos de rede; nenhum servidor de aplicação ou sinalização recebe o estado do jogo. O endereço IP público é usado na negociação WebRTC. Sem um servidor TURN, firewalls, VPNs e alguns tipos de NAT podem impedir a conexão. Ambos os jogadores precisam de internet e de um contexto seguro.
+A conexão usa WebRTC DataChannel e troca manual de oferta/resposta. Os dados SDP e metadados são compactados com a API Compression Streams (`deflate`) e codificados em Base64 URL-safe, reduzindo o tamanho sem depender de bibliotecas ou servidores. Códigos JSON de versões anteriores continuam aceitos. A compressão não transforma a negociação em um código curto; isso exigiria sinalização remota.
+
+O botão de copiar tenta a Clipboard API e usa `document.execCommand("copy")` como alternativa para navegadores que a bloqueiam. O navegador usa o serviço STUN público `stun.l.google.com:19302` para descobrir candidatos de rede; nenhum servidor de aplicação ou sinalização recebe o estado do jogo. O endereço IP público é usado na negociação WebRTC. Sem um servidor TURN, firewalls, VPNs e alguns tipos de NAT podem impedir a conexão. Ambos os jogadores precisam de internet e de um contexto seguro.
 
 ## Testes
 

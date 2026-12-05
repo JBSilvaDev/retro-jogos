@@ -140,6 +140,7 @@ h1, h2, h3, p { margin-top: 0; }
 .connection-code { width: 100%; min-height: 84px; padding: 10px; resize: vertical; border: 1px solid #343d51; border-radius: 8px; background: #111724; color: #dce2ef; font: 10px/1.5 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
 .connection-code::placeholder { color: #697286; }
 .online-error { margin: 13px 0 0; color: #ff9db3; font-size: 11px; line-height: 1.5; }
+.online-copy-status { margin: 13px 0 0; color: var(--lime); font-size: 11px; line-height: 1.5; }
 
 @media (max-width: 650px) {
   .site-header { height: 66px; padding: 0 17px; }

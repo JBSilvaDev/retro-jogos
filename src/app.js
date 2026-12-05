@@ -1,6 +1,7 @@
 const PYODIDE_VERSION = "0.27.7";
 const STORAGE_KEY = "joga-junto-scores";
 const PLAYER_NAMES_KEY = "joga-junto-player-names";
+const CONNECTION_CODE_PREFIX = "JJ1:";
 const GAME_MODULES = ["__init__.py", "base.py", "tic_tac_toe.py", "dots_and_boxes.py"];
 const defaultPlayerNames = { X: "Jogador X", O: "Jogador O" };
 const gameNames = {
@@ -29,6 +30,7 @@ const elements = {
   hostPanel: document.querySelector("#host-panel"),
   guestPanel: document.querySelector("#guest-panel"),
   onlineError: document.querySelector("#online-error"),
+  onlineCopyStatus: document.querySelector("#online-copy-status"),
 };
 
 const peerConfiguration = {
@@ -338,8 +340,15 @@ function getGameMessage() {
 }
 
 function showOnlineError(error) {
+  elements.onlineCopyStatus.hidden = true;
   elements.onlineError.textContent = error instanceof Error ? error.message : String(error);
   elements.onlineError.hidden = false;
+}
+
+function showCopySuccess() {
+  elements.onlineError.hidden = true;
+  elements.onlineCopyStatus.textContent = "Código copiado. Envie o texto completo ao outro jogador.";
+  elements.onlineCopyStatus.hidden = false;
 }
 
 function clearPeerConnection() {
@@ -369,6 +378,8 @@ function openOnlineDialog(kind, size = 3) {
   onlineBoardSize = kind === "dots-and-boxes" ? size : 3;
   elements.onlineError.hidden = true;
   elements.onlineError.textContent = "";
+  elements.onlineCopyStatus.hidden = true;
+  elements.onlineCopyStatus.textContent = "";
   elements.onlineOptions.hidden = false;
   elements.hostPanel.hidden = true;
   elements.guestPanel.hidden = true;
@@ -382,17 +393,58 @@ function showConnectionPanel(role) {
   elements.hostPanel.hidden = role !== "host";
   elements.guestPanel.hidden = role !== "guest";
   elements.onlineError.hidden = true;
+  elements.onlineCopyStatus.hidden = true;
   elements.onlineInstructions.textContent = role === "host"
     ? "Gere o convite e envie o código ao outro jogador. Depois, cole aqui a resposta dele."
     : "Cole o convite recebido, gere a resposta e envie o novo código de volta.";
 }
 
-function serializeDescription(description, metadata = {}) {
-  return JSON.stringify({ type: description.type, sdp: description.sdp, ...metadata });
+function encodeBase64Url(bytes) {
+  let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  }
+  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
 }
 
-function parseDescription(code, expectedType) {
-  const description = JSON.parse(code);
+function decodeBase64Url(value) {
+  const base64 = value.replaceAll("-", "+").replaceAll("_", "/");
+  const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
+  const binary = atob(padded);
+  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+}
+
+async function serializeDescription(description, metadata = {}) {
+  const payload = JSON.stringify({ type: description.type, sdp: description.sdp, ...metadata });
+  if (!("CompressionStream" in window)) return payload;
+
+  const compressedStream = new Blob([payload]).stream().pipeThrough(new CompressionStream("deflate"));
+  const bytes = new Uint8Array(await new Response(compressedStream).arrayBuffer());
+  const compactCode = `${CONNECTION_CODE_PREFIX}${encodeBase64Url(bytes)}`;
+  return compactCode.length < payload.length ? compactCode : payload;
+}
+
+async function parseDescription(code, expectedType) {
+  let payload = code;
+  if (code.startsWith(CONNECTION_CODE_PREFIX)) {
+    if (!("DecompressionStream" in window)) {
+      throw new Error("Este navegador não consegue abrir códigos compactados. Atualize o navegador e tente novamente.");
+    }
+    try {
+      const bytes = decodeBase64Url(code.slice(CONNECTION_CODE_PREFIX.length));
+      const compressedStream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate"));
+      payload = await new Response(compressedStream).text();
+    } catch (error) {
+      throw new Error(`Não foi possível descompactar o convite: ${error.message}`);
+    }
+  }
+
+  let description;
+  try {
+    description = JSON.parse(payload);
+  } catch {
+    throw new Error("Código inválido. Confira se copiou o convite ou a resposta completa.");
+  }
   if (description.type !== expectedType || typeof description.sdp !== "string" || !description.sdp) {
     throw new Error("O código não é uma conexão válida. Confira se copiou o convite/resposta correto.");
   }
@@ -476,24 +528,52 @@ function sendCurrentGame() {
   }
 }
 
-function copyCode(targetId) {
-  const code = document.querySelector(`#${targetId}`).value;
+async function copyCode(targetId) {
+  const codeField = document.querySelector(`#${targetId}`);
+  const code = codeField.value;
   if (!code) {
     showOnlineError(new Error("Gere o código antes de copiá-lo."));
     return;
   }
-  if (!navigator.clipboard?.writeText) {
-    showOnlineError(new Error("A cópia automática não está disponível. Selecione e copie o código manualmente."));
+
+  let clipboardError;
+  try {
+    if (!navigator.clipboard?.writeText) throw new Error("A API de área de transferência não está disponível.");
+    await navigator.clipboard.writeText(code);
+    showCopySuccess();
+    showToast("Código copiado.");
     return;
+  } catch (error) {
+    clipboardError = error;
+    console.warn("A cópia pela API do navegador falhou; tentando o método compatível.", error);
   }
-  navigator.clipboard.writeText(code).then(
-    () => showToast("Código copiado."),
-    (error) => showOnlineError(new Error(`Não foi possível copiar o código: ${error.message}`)),
-  );
+
+  let copied = false;
+  const previousFocus = document.activeElement;
+  try {
+    codeField.focus();
+    codeField.select();
+    codeField.setSelectionRange(0, codeField.value.length);
+    copied = document.execCommand("copy");
+  } catch (error) {
+    console.warn("A cópia compatível também falhou.", error);
+  } finally {
+    if (previousFocus instanceof HTMLElement) previousFocus.focus();
+  }
+
+  if (copied) {
+    showCopySuccess();
+    showToast("Código copiado.");
+  } else {
+    showOnlineError(new Error(
+      `Não foi possível copiar automaticamente${clipboardError ? `: ${clipboardError.message}` : ""}. Selecione o texto e copie manualmente.`,
+    ));
+  }
 }
 
 async function createOffer() {
   elements.onlineError.hidden = true;
+  elements.onlineCopyStatus.hidden = true;
   clearPeerConnection();
   const button = document.querySelector("#create-offer-button");
   button.disabled = true;
@@ -504,10 +584,12 @@ async function createOffer() {
     const offer = await peerConnection.createOffer();
     await peerConnection.setLocalDescription(offer);
     await waitForIceGathering(peerConnection);
-    document.querySelector("#offer-code").value = serializeDescription(peerConnection.localDescription, {
+    const code = await serializeDescription(peerConnection.localDescription, {
       game: { kind: onlineGameKind, pointsPerSide: onlineBoardSize + 1 },
       playerXName: getPlayerName("X"),
     });
+    document.querySelector("#offer-code").value = code;
+    elements.onlineInstructions.textContent = `${code.startsWith(CONNECTION_CODE_PREFIX) ? "Convite compactado" : "Convite pronto"} (${code.length.toLocaleString("pt-BR")} caracteres). Copie e envie o texto completo.`;
   } catch (error) {
     clearPeerConnection();
     showOnlineError(error);
@@ -518,12 +600,13 @@ async function createOffer() {
 
 async function createAnswer() {
   elements.onlineError.hidden = true;
+  elements.onlineCopyStatus.hidden = true;
   clearPeerConnection();
   const button = document.querySelector("#create-answer-button");
   button.disabled = true;
   document.querySelector("#answer-code").value = "";
   try {
-    const offer = parseDescription(document.querySelector("#offer-input").value.trim(), "offer");
+    const offer = await parseDescription(document.querySelector("#offer-input").value.trim(), "offer");
     if (!offer.game || !["tic-tac-toe", "dots-and-boxes"].includes(offer.game.kind)) {
       throw new Error("O convite não contém um jogo compatível.");
     }
@@ -544,9 +627,11 @@ async function createAnswer() {
     const answer = await peerConnection.createAnswer();
     await peerConnection.setLocalDescription(answer);
     await waitForIceGathering(peerConnection);
-    document.querySelector("#answer-code").value = serializeDescription(peerConnection.localDescription, {
+    const code = await serializeDescription(peerConnection.localDescription, {
       playerOName: getPlayerName("O"),
     });
+    document.querySelector("#answer-code").value = code;
+    elements.onlineInstructions.textContent = `${code.startsWith(CONNECTION_CODE_PREFIX) ? "Resposta compactada" : "Resposta pronta"} (${code.length.toLocaleString("pt-BR")} caracteres). Copie e envie o texto completo.`;
   } catch (error) {
     clearPeerConnection();
     showOnlineError(error);
@@ -559,7 +644,7 @@ async function finishHostConnection() {
   elements.onlineError.hidden = true;
   try {
     if (!peerConnection) throw new Error("Gere um convite antes de conectar.");
-    const answer = parseDescription(document.querySelector("#answer-input").value.trim(), "answer");
+    const answer = await parseDescription(document.querySelector("#answer-input").value.trim(), "answer");
     setPlayerNames({
       X: getPlayerName("X"),
       O: normalizePlayerName(answer.playerOName, defaultPlayerNames.O),
