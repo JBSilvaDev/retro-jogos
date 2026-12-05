@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="./src/styles.css">
     <title>Jogos de Papel</title>
   </head>
-  <body>
+  <body data-page="home">
     <header class="site-header">
       <a class="brand" href="./" aria-label="Jogos de Papel, início">
         <span class="brand-mark" aria-hidden="true">P</span>
@@ -56,45 +56,8 @@
         <footer class="home-footer"><span>Feito para jogar junto.</span><span>Instale no seu dispositivo e jogue offline.</span></footer>
       </section>
 
-      <section id="game-screen" class="screen game-screen" hidden>
-        <button id="back-button" class="back-button" type="button"><span aria-hidden="true">←</span> Todos os jogos</button>
-        <div class="game-layout">
-          <section class="game-panel">
-            <div class="game-heading">
-              <div>
-                <p id="game-eyebrow" class="eyebrow">DUELO LOCAL</p>
-                <h1 id="game-title">Jogo da velha</h1>
-              </div>
-              <div class="game-actions">
-                <button id="new-game-button" class="button button-quiet" type="button">Nova partida</button>
-                <button id="restart-button" class="button button-quiet" type="button" aria-label="Reiniciar jogo e zerar o placar">Reiniciar jogo</button>
-              </div>
-            </div>
-            <div id="game-options" class="game-options" hidden></div>
-            <p id="game-message" class="game-message" role="status" aria-live="polite"></p>
-            <div class="board-scroll">
-              <div id="board" class="board" aria-label="Tabuleiro"></div>
-            </div>
-            <p class="turn-hint">Passe o dispositivo para o próximo jogador.</p>
-          </section>
-          <aside class="score-panel">
-            <p class="eyebrow">PLACAR DA PARTIDA</p>
-            <div class="player-score player-x"><span class="player-symbol">X</span><span class="player-label">Jogador X</span><strong id="score-x">0</strong></div>
-            <div class="player-score player-o"><span class="player-symbol">O</span><span class="player-label">Jogador O</span><strong id="score-o">0</strong></div>
-            <div class="score-note"><span aria-hidden="true">✦</span> O placar fica salvo neste dispositivo.</div>
-          </aside>
-        </div>
-      </section>
     </main>
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-    <dialog id="reset-dialog" class="reset-dialog" aria-labelledby="reset-dialog-title" aria-describedby="reset-dialog-message">
-      <h2 id="reset-dialog-title">Reiniciar jogo?</h2>
-      <p id="reset-dialog-message">A pontuação deste jogo será zerada e uma nova partida começará.</p>
-      <div class="reset-dialog-actions">
-        <button id="cancel-reset-button" class="button button-quiet" type="button">Cancelar</button>
-        <button id="confirm-reset-button" class="button button-primary" type="button">Reiniciar jogo</button>
-      </div>
-    </dialog>
 
     <script src="./src/app.js"></script>
   </body>

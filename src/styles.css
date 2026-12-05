@@ -74,14 +74,20 @@ h1, h2, h3, p { margin-top: 0; }
 .game-size-control { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; min-width: 0; margin: 0; color: #a1a7b5; font-size: 11px; }
 .game-size-control select { min-width: 90px; height: 34px; padding: 0 9px; border: 1px solid #394153; border-radius: 8px; background: #202737; color: #e4e6ec; font: inherit; }
 .button { min-height: 39px; padding: 0 14px; border: 1px solid transparent; border-radius: 9px; cursor: pointer; font-size: 12px; font-weight: 700; transition: transform .15s, background .15s; }
+.button:disabled { cursor: not-allowed; opacity: .6; }
 .button:hover { transform: translateY(-1px); }
 .card-actions { display: grid; grid-template-columns: 1fr; gap: 8px; }
 .button-primary { width: 100%; display: flex; align-items: center; justify-content: space-between; background: var(--lime); color: #151a22; }
 .button-primary:hover { background: #e2ff70; }
 .button-quiet { border-color: #394153; background: #202737; color: #e4e6ec; }
+.game-launch { text-decoration: none; }
 .home-footer { display: flex; justify-content: space-between; gap: 10px; margin: 29px 0 30px; color: #747d90; font-size: 10px; }
 
 .game-screen { padding-top: 29px; }
+.invalid-game { padding-top: 90px; text-align: center; }
+.invalid-game h1 { font-family: "Space Grotesk", sans-serif; font-size: clamp(26px, 5vw, 38px); }
+.invalid-game > p:not(.eyebrow) { margin-bottom: 22px; color: #a8adbb; }
+.invalid-game .button-primary { width: auto; display: inline-flex; text-decoration: none; }
 .back-button { padding: 0; border: 0; background: transparent; color: #a6adbb; cursor: pointer; font-size: 12px; }
 .back-button span { margin-right: 5px; color: var(--lime); font-size: 17px; vertical-align: -1px; }
 .game-layout { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 23px; align-items: start; max-width: 850px; margin: 29px auto 60px; }

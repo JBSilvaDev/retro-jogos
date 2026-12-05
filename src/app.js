@@ -42,14 +42,16 @@ const gameCatalog = [
 const gameNames = Object.fromEntries(gameCatalog.map(({ kind, title }) => [kind, title]));
 
 const elements = {
-  home: document.querySelector("#home-screen"),
-  game: document.querySelector("#game-screen"),
+  gameContent: document.querySelector("#game-content"),
+  invalidGame: document.querySelector("#invalid-game"),
   board: document.querySelector("#board"),
   boardScroll: document.querySelector(".board-scroll"),
   title: document.querySelector("#game-title"),
   gameEyebrow: document.querySelector("#game-eyebrow"),
   message: document.querySelector("#game-message"),
   status: document.querySelector("#app-status"),
+  newGameButton: document.querySelector("#new-game-button"),
+  resetGameButton: document.querySelector("#restart-button"),
   gameOptions: document.querySelector("#game-options"),
   resetDialog: document.querySelector("#reset-dialog"),
   cancelResetButton: document.querySelector("#cancel-reset-button"),
@@ -69,9 +71,6 @@ let toastTimer;
 const sizeSelectionLocked = new Set();
 let scores = loadScores();
 let playerNames = loadPlayerNames();
-
-elements.playerXName.value = playerNames.X;
-elements.playerOName.value = playerNames.O;
 
 function loadScores() {
   try {
@@ -166,10 +165,12 @@ function newGame(kind, size = 3, startingPlayer = "X") {
   }
   currentGame = JSON.parse(pyodide.globals.get("create_game_json")(kind, size, startingPlayer));
   currentGame.player_names = { ...playerNames };
+  elements.newGameButton.disabled = false;
+  elements.resetGameButton.disabled = false;
   elements.title.textContent = gameNames[kind];
+  document.title = `${gameNames[kind]} | Jogos de Papel`;
   elements.gameEyebrow.textContent = "DUELO LOCAL";
-  elements.home.hidden = true;
-  elements.game.hidden = false;
+  elements.gameContent.hidden = false;
   window.scrollTo({ top: 0, behavior: "smooth" });
   renderGame();
 }
@@ -216,16 +217,14 @@ function createGameCard(game) {
 
   const actions = document.createElement("div");
   actions.className = "card-actions";
-  const playButton = document.createElement("button");
+  const playButton = document.createElement("a");
   playButton.className = "button button-primary game-launch";
-  playButton.type = "button";
-  playButton.dataset.game = game.kind;
+  playButton.href = `./game.html?game=${encodeURIComponent(game.kind)}`;
   playButton.append(document.createTextNode("Jogar"));
   const arrow = document.createElement("span");
   arrow.setAttribute("aria-hidden", "true");
   arrow.textContent = "→";
   playButton.append(arrow);
-  playButton.addEventListener("click", () => newGame(game.kind, selectedGameSize(game)));
   actions.append(playButton);
   cardContent.push(actions);
   card.append(...cardContent);
@@ -487,26 +486,45 @@ function getGameMessage() {
   return `Vez de ${getPlayerName(player)} · jogada pendente`;
 }
 
-renderGameCards();
+function initializeHomePage() {
+  elements.playerXName.value = playerNames.X;
+  elements.playerOName.value = playerNames.O;
+  renderGameCards();
 
-for (const [mark, input] of [["X", elements.playerXName], ["O", elements.playerOName]]) {
-  input.addEventListener("change", () => {
-    playerNames[mark] = normalizePlayerName(input.value, defaultPlayerNames[mark]);
-    input.value = playerNames[mark];
-    savePlayerNames();
-  });
+  for (const [mark, input] of [["X", elements.playerXName], ["O", elements.playerOName]]) {
+    input.addEventListener("change", () => {
+      playerNames[mark] = normalizePlayerName(input.value, defaultPlayerNames[mark]);
+      input.value = playerNames[mark];
+      savePlayerNames();
+    });
+  }
+  document.querySelector("#clear-player-names-button").addEventListener("click", clearPlayerNames);
 }
-document.querySelector("#back-button").addEventListener("click", () => {
-  elements.game.hidden = true;
-  elements.home.hidden = false;
-  currentGame = undefined;
-  window.scrollTo({ top: 0, behavior: "smooth" });
-});
-document.querySelector("#restart-button").addEventListener("click", resetGame);
-document.querySelector("#new-game-button").addEventListener("click", startNewMatch);
-elements.cancelResetButton.addEventListener("click", () => elements.resetDialog.close());
-elements.confirmResetButton.addEventListener("click", confirmGameReset);
-document.querySelector("#clear-player-names-button").addEventListener("click", clearPlayerNames);
+
+function initializeGamePage() {
+  const kind = new URLSearchParams(location.search).get("game");
+  const game = gameCatalog.find((entry) => entry.kind === kind);
+  if (!game) {
+    elements.invalidGame.hidden = false;
+    document.title = "Jogo não encontrado | Jogos de Papel";
+    setStatus("Jogo não encontrado", "error");
+    return undefined;
+  }
+
+  elements.gameContent.hidden = false;
+  elements.title.textContent = game.title;
+  document.title = `${game.title} | Jogos de Papel`;
+  elements.resetGameButton.addEventListener("click", resetGame);
+  elements.newGameButton.addEventListener("click", startNewMatch);
+  elements.cancelResetButton.addEventListener("click", () => elements.resetDialog.close());
+  elements.confirmResetButton.addEventListener("click", confirmGameReset);
+  return game;
+}
+
+const pageType = document.body.dataset.page;
+if (pageType === "home") initializeHomePage();
+const selectedGame = pageType === "game" ? initializeGamePage() : undefined;
+
 elements.install.addEventListener("click", async () => {
   if (!installPrompt) return;
   await installPrompt.prompt();
@@ -543,6 +561,16 @@ async function start() {
         console.error("Falha ao registrar o modo offline:", error);
       }
     }
+    if (pageType === "home") {
+      setStatus("Pronto para jogar");
+      return;
+    }
+    if (pageType !== "game") {
+      setStatus("Tipo de página inválido", "error");
+      return;
+    }
+    if (!selectedGame) return;
+
     const script = document.createElement("script");
     script.src = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/pyodide.js`;
     document.head.append(script);
@@ -565,6 +593,7 @@ async function start() {
     await pyodide.runPythonAsync(
       "import sys\nsys.path.insert(0, '/')\nfrom games import apply_move_json, create_game_json",
     );
+    newGame(selectedGame.kind, selectedGameSize(selectedGame));
     setStatus("Pronto para jogar");
   } catch (error) {
     console.error(error);

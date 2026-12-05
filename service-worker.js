@@ -1,8 +1,9 @@
-const SHELL_CACHE_NAME = "joga-junto-shell-v17";
+const SHELL_CACHE_NAME = "joga-junto-shell-v18";
 const RUNTIME_CACHE_NAME = "joga-junto-runtime-v1";
 const APP_ASSETS = [
   "./",
   "./index.html",
+  "./game.html",
   "./manifest.webmanifest",
   "./src/styles.css",
   "./src/app.js",
@@ -66,8 +67,10 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  const url = new URL(request.url);
+  const cacheOptions = url.pathname.endsWith("/game.html") ? { ignoreSearch: true } : undefined;
   event.respondWith(
-    caches.match(request).then((cached) => {
+    caches.match(request, cacheOptions).then((cached) => {
       if (cached) return cached;
       return fetch(request).then((response) => {
         if (response.ok) {
