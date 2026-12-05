@@ -30,6 +30,19 @@ python -m http.server 8000
 
 Abra `http://localhost:8000`. Esse servidor serve arquivos; não executa lógica de backend. `file://` não oferece o contexto necessário para service workers.
 
+## Publicação no Firebase Hosting
+
+O `firebase.json` publica os arquivos do site a partir da raiz do projeto, excluindo documentação e testes. Os cabeçalhos `Cache-Control: no-cache` permitem que o navegador verifique atualizações do app e do service worker. Não há rewrite de rotas: este app é estático e usa apenas `index.html`.
+
+Confirme que o projeto padrão em `.firebaserc` corresponde ao projeto Firebase desejado, autentique o Firebase CLI e publique:
+
+```powershell
+firebase login
+firebase deploy --only hosting
+```
+
+O Firebase Hosting fornece HTTPS, necessário para instalação do PWA e service workers fora de `localhost`.
+
 ## PWA e cache
 
 A primeira visita precisa de internet para carregar o runtime Pyodide e armazená-lo no cache. Em visitas seguintes, os arquivos do app e o runtime podem ser carregados offline. A instalação e os service workers requerem HTTPS ou localhost.

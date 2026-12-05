@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Joga Junto",
-  "short_name": "Joga Junto",
-  "description": "Jogos rápidos para jogar junto, online ou no mesmo dispositivo.",
+  "name": "Jogos de Papel",
+  "short_name": "Jogos de Papel",
+  "description": "Jogos clássicos para jogar online ou no mesmo dispositivo.",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",

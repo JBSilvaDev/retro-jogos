@@ -1,4 +1,4 @@
-# Joga Junto
+# Jogos de Papel
 
 Jogos rápidos para desafiar outra pessoa — no mesmo dispositivo ou pela internet. Sem conta e sem cadastro.
 
