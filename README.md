@@ -7,9 +7,9 @@ Jogos rápidos para desafiar outra pessoa no mesmo dispositivo. Sem conta e sem 
 ## Jogos
 
 - **Jogo da velha**: disputas rápidas de X contra O, com placar salvo no dispositivo.
-- **Complete os quadrados**: escolha uma grade de 4×4 a 8×8 pontos, equivalente a 3×3 a 7×7 quadros. A seleção informa as duas medidas.
+- **Complete os quadrados**: escolha na tela do jogo uma grade de 4×4 a 8×8 pontos, equivalente a 3×3 a 7×7 quadros.
 
-Personalize os nomes dos dois jogadores e use **Limpar nomes** para remover os nomes salvos e voltar aos padrões. O jogo destaca de quem é a vez; no jogo da velha, uma linha marca a combinação vencedora.
+Personalize os nomes dos dois jogadores e use **Limpar nomes** para remover os nomes salvos e voltar aos padrões. O jogo destaca de quem é a vez; no jogo da velha, uma linha marca a combinação vencedora. **Zerar jogo** reinicia a partida atual e limpa o placar desse jogo.
 
 ## Como jogar
 

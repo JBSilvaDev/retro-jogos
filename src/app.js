@@ -50,6 +50,7 @@ const elements = {
   gameEyebrow: document.querySelector("#game-eyebrow"),
   message: document.querySelector("#game-message"),
   status: document.querySelector("#app-status"),
+  gameOptions: document.querySelector("#game-options"),
   scoreX: document.querySelector("#score-x"),
   scoreO: document.querySelector("#score-o"),
   playerXName: document.querySelector("#player-x-name"),
@@ -206,7 +207,6 @@ function createGameCard(game) {
   copy.append(title, description);
 
   const cardContent = [topLine, artwork, copy];
-  if (game.sizeControl) cardContent.push(createSizeControl(game.sizeControl));
 
   const actions = document.createElement("div");
   actions.className = "card-actions";
@@ -241,6 +241,17 @@ function createSizeControl(control) {
     option.textContent = optionData.label;
     select.append(option);
   }
+  select.addEventListener("change", () => {
+    if (gameHasMoves(currentGame)) {
+      select.value = String(currentGame.columns + 1);
+      return;
+    }
+    const selectedOption = select.selectedOptions[0];
+    const size = Number(selectedOption.dataset.gameSize);
+    const startingPlayer = currentGame.starting_player || "X";
+    newGame(currentGame.kind, size, startingPlayer);
+    showToast("Tamanho do tabuleiro atualizado.");
+  });
   label.append(select);
   return label;
 }
@@ -252,16 +263,28 @@ function renderGameCards() {
 }
 
 function selectedGameSize(game) {
-  if (!game.sizeControl) return 3;
-  const selectedOption = document.getElementById(game.sizeControl.id).selectedOptions[0];
-  return Number(selectedOption.dataset.gameSize);
+  return game.sizeControl ? Number(game.sizeControl.options[0].gameSize) : 3;
 }
 
-function restartGame() {
+function gameHasMoves(game) {
+  if (game.kind === "dots-and-boxes") {
+    return game.horizontal.flat().some(Boolean) || game.vertical.flat().some(Boolean);
+  }
+  return game.board.some(Boolean);
+}
+
+function resetGame() {
   if (!currentGame) return;
-  const startingPlayer = currentGame.starting_player === "X" ? "O" : "X";
-  newGame(currentGame.kind, currentGame.columns || 3, startingPlayer);
-  showToast(`${getPlayerName(startingPlayer)} começa a nova partida.`);
+  const kind = currentGame.kind;
+  const hasScores = scores[kind].X > 0 || scores[kind].O > 0;
+  if ((gameHasMoves(currentGame) || hasScores)
+      && !window.confirm("Zerar a pontuação deste jogo e começar uma nova partida?")) {
+    return;
+  }
+  scores[kind] = { X: 0, O: 0 };
+  saveScores();
+  newGame(kind, currentGame.columns || 3, "X");
+  showToast("Jogo e placar zerados.");
 }
 
 function playMove(move) {
@@ -289,6 +312,7 @@ function recordWinner(previousWinner, winner) {
 
 function renderGame() {
   const isTicTacToe = currentGame.kind === "tic-tac-toe";
+  renderGameOptions();
   elements.board.replaceChildren();
   elements.board.className = `board ${isTicTacToe ? "board-tic" : "board-dots"}`;
   elements.board.setAttribute("aria-label", gameNames[currentGame.kind]);
@@ -311,6 +335,25 @@ function renderGame() {
   document.querySelector(".turn-hint").textContent = currentGame.kind === "dots-and-boxes" && currentGame.columns >= 7
     ? `${turnHint} Deslize o tabuleiro para ver tudo.`
     : turnHint;
+}
+
+function renderGameOptions() {
+  const game = gameCatalog.find((entry) => entry.kind === currentGame.kind);
+  elements.gameOptions.replaceChildren();
+  elements.gameOptions.hidden = !game?.sizeControl;
+  if (!game?.sizeControl) return;
+
+  const sizeControl = createSizeControl(game.sizeControl);
+  const select = sizeControl.querySelector("select");
+  const hasMoves = gameHasMoves(currentGame);
+  select.value = String(currentGame.columns + 1);
+  select.disabled = hasMoves;
+  const hint = document.createElement("p");
+  hint.className = "game-options-hint";
+  hint.textContent = hasMoves
+    ? "Zere o jogo para desbloquear o tamanho."
+    : "Escolha o tamanho antes da primeira jogada.";
+  elements.gameOptions.append(sizeControl, hint);
 }
 
 function renderTicTacToe() {
@@ -439,7 +482,7 @@ document.querySelector("#back-button").addEventListener("click", () => {
   currentGame = undefined;
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
-document.querySelector("#restart-button").addEventListener("click", restartGame);
+document.querySelector("#restart-button").addEventListener("click", resetGame);
 document.querySelector("#clear-player-names-button").addEventListener("click", clearPlayerNames);
 elements.install.addEventListener("click", async () => {
   if (!installPrompt) return;
