@@ -1,5 +1,7 @@
 const PYODIDE_VERSION = "0.27.7";
 const STORAGE_KEY = "joga-junto-scores";
+const PLAYER_NAMES_KEY = "joga-junto-player-names";
+const defaultPlayerNames = { X: "Jogador X", O: "Jogador O" };
 const gameNames = {
   "tic-tac-toe": "Jogo da velha",
   "dots-and-boxes": "Complete os quadrados",
@@ -9,12 +11,15 @@ const elements = {
   home: document.querySelector("#home-screen"),
   game: document.querySelector("#game-screen"),
   board: document.querySelector("#board"),
+  boardScroll: document.querySelector(".board-scroll"),
   title: document.querySelector("#game-title"),
   gameEyebrow: document.querySelector("#game-eyebrow"),
   message: document.querySelector("#game-message"),
   status: document.querySelector("#connection-status"),
   scoreX: document.querySelector("#score-x"),
   scoreO: document.querySelector("#score-o"),
+  playerXName: document.querySelector("#player-x-name"),
+  playerOName: document.querySelector("#player-o-name"),
   toast: document.querySelector("#toast"),
   install: document.querySelector("#install-button"),
   onlineDialog: document.querySelector("#online-dialog"),
@@ -37,8 +42,13 @@ let peerConnection;
 let dataChannel;
 let onlineRole;
 let onlineGameKind;
+let onlineBoardSize = 3;
 let onlineGame = false;
 let scores = loadScores();
+let playerNames = loadPlayerNames();
+
+elements.playerXName.value = playerNames.X;
+elements.playerOName.value = playerNames.O;
 
 function loadScores() {
   try {
@@ -66,6 +76,46 @@ function saveScores() {
   }
 }
 
+function normalizePlayerName(value, fallback) {
+  return String(value || "").trim().slice(0, 20) || fallback;
+}
+
+function loadPlayerNames() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(PLAYER_NAMES_KEY) || "{}");
+    return {
+      X: normalizePlayerName(stored.X, defaultPlayerNames.X),
+      O: normalizePlayerName(stored.O, defaultPlayerNames.O),
+    };
+  } catch (error) {
+    console.error("Não foi possível carregar os nomes salvos:", error);
+    return { ...defaultPlayerNames };
+  }
+}
+
+function savePlayerNames() {
+  try {
+    localStorage.setItem(PLAYER_NAMES_KEY, JSON.stringify(playerNames));
+  } catch (error) {
+    console.error("Não foi possível salvar os nomes:", error);
+    showToast("Os nomes não puderam ser salvos neste dispositivo.");
+  }
+}
+
+function setPlayerNames(names) {
+  playerNames = {
+    X: normalizePlayerName(names.X, defaultPlayerNames.X),
+    O: normalizePlayerName(names.O, defaultPlayerNames.O),
+  };
+  elements.playerXName.value = playerNames.X;
+  elements.playerOName.value = playerNames.O;
+  savePlayerNames();
+}
+
+function getPlayerName(mark) {
+  return playerNames[mark] || defaultPlayerNames[mark];
+}
+
 function setStatus(message, state = "") {
   elements.status.textContent = message;
   elements.status.classList.toggle("status-error", state === "error");
@@ -80,12 +130,13 @@ function showToast(message) {
   }, 2800);
 }
 
-function newGame(kind) {
+function newGame(kind, size = 3, startingPlayer = "X") {
   if (!pyodide) {
     showToast("Os jogos ainda estão carregando.");
     return;
   }
-  currentGame = JSON.parse(pyodide.globals.get("create_game_json")(kind));
+  currentGame = JSON.parse(pyodide.globals.get("create_game_json")(kind, size, startingPlayer));
+  currentGame.player_names = { ...playerNames };
   elements.title.textContent = gameNames[kind];
   elements.gameEyebrow.textContent = onlineGame ? "DUELO ONLINE" : "DUELO LOCAL";
   elements.home.hidden = true;
@@ -100,7 +151,9 @@ function restartGame() {
     showToast("Só quem criou a partida pode reiniciá-la.");
     return;
   }
-  newGame(currentGame.kind);
+  const startingPlayer = currentGame.starting_player === "X" ? "O" : "X";
+  newGame(currentGame.kind, currentGame.columns || 3, startingPlayer);
+  showToast(`${getPlayerName(startingPlayer)} começa a nova partida.`);
   if (onlineGame) sendCurrentGame();
 }
 
@@ -152,29 +205,66 @@ function renderGame() {
 
   elements.scoreX.textContent = scores[currentGame.kind].X;
   elements.scoreO.textContent = scores[currentGame.kind].O;
+  document.querySelector(".player-x .player-label").textContent = getPlayerName("X");
+  document.querySelector(".player-o .player-label").textContent = getPlayerName("O");
+  for (const mark of ["X", "O"]) {
+    const playerRow = document.querySelector(`.player-${mark.toLowerCase()}`);
+    const isTurn = currentGame.current_player === mark && !currentGame.winner && !currentGame.draw;
+    playerRow.classList.toggle("is-turn", isTurn);
+    playerRow.setAttribute("aria-label", `${getPlayerName(mark)}${isTurn ? ", jogada pendente" : ""}`);
+  }
   elements.message.textContent = getGameMessage();
-  document.querySelector(".turn-hint").textContent = onlineGame
-    ? `Você joga como ${playerForRole()}${onlineRole === "host" ? " e pode reiniciar a partida." : "."}`
+  const turnHint = onlineGame
+    ? `Você joga como ${getPlayerName(playerForRole())}${onlineRole === "host" ? " e pode reiniciar a partida." : "."}`
     : "Passe o dispositivo para o próximo jogador.";
+  document.querySelector(".turn-hint").textContent = currentGame.kind === "dots-and-boxes" && currentGame.columns >= 7
+    ? `${turnHint} Deslize o tabuleiro para ver tudo.`
+    : turnHint;
   document.querySelector("#restart-button").disabled = onlineGame && onlineRole !== "host";
 }
 
 function renderTicTacToe() {
+  const winningCells = new Set(currentGame.winning_line || []);
   currentGame.board.forEach((mark, index) => {
     const cell = document.createElement("button");
     cell.type = "button";
-    cell.className = `tic-cell${mark ? ` mark-${mark.toLowerCase()}` : ""}`;
+    cell.className = `tic-cell${mark ? ` mark-${mark.toLowerCase()}` : ""}${winningCells.has(index) ? " winning-cell" : ""}`;
     cell.textContent = mark || "";
     cell.disabled = Boolean(mark || currentGame.winner || currentGame.draw || !canPlayOnline());
     cell.setAttribute("aria-label", `Casa ${index + 1}${mark ? `, ${mark}` : ", vazia"}`);
     cell.addEventListener("click", () => playMove({ index }));
     elements.board.append(cell);
   });
+
+  if (currentGame.winning_line) {
+    const namespace = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(namespace, "svg");
+    const line = document.createElementNS(namespace, "line");
+    const [first, last] = [currentGame.winning_line[0], currentGame.winning_line[2]];
+    const position = (index) => ({
+      x: (index % 3) * 100 + 50,
+      y: Math.floor(index / 3) * 100 + 50,
+    });
+    const start = position(first);
+    const end = position(last);
+    svg.setAttribute("class", "winning-line");
+    svg.setAttribute("viewBox", "0 0 300 300");
+    svg.setAttribute("preserveAspectRatio", "none");
+    svg.setAttribute("aria-hidden", "true");
+    line.setAttribute("x1", start.x);
+    line.setAttribute("y1", start.y);
+    line.setAttribute("x2", end.x);
+    line.setAttribute("y2", end.y);
+    svg.append(line);
+    elements.board.append(svg);
+  }
 }
 
 function renderDotsAndBoxes() {
   const { rows, columns, horizontal, vertical, owners } = currentGame;
   elements.board.style.setProperty("--columns", columns);
+  elements.board.style.setProperty("--board-min-width", `${(columns * 2 + 1) * 26}px`);
+  elements.boardScroll.classList.toggle("board-scroll-large", columns >= 7);
   for (let row = 0; row <= rows * 2; row += 1) {
     for (let column = 0; column <= columns * 2; column += 1) {
       const isDot = row % 2 === 0 && column % 2 === 0;
@@ -232,18 +322,18 @@ function createEdgeButton(className, used, label, move) {
 function getGameMessage() {
   const { current_player: player, winner, draw, kind, owners } = currentGame;
   if (winner === "draw" || draw) return "Deu velha! Que tal uma revanche?";
-  if (winner) return `Jogador ${winner} venceu! Que tal uma revanche?`;
+  if (winner) return `${getPlayerName(winner)} venceu! Que tal uma revanche?`;
   if (onlineGame && dataChannel?.readyState !== "open") return "Conexão perdida. Volte ao início para sair da partida.";
-  if (onlineGame && player !== playerForRole()) return `Vez do adversário · jogador ${player}`;
+  if (onlineGame && player !== playerForRole()) return `Vez de ${getPlayerName(player)} · jogada pendente`;
   if (kind === "dots-and-boxes") {
     const score = { X: 0, O: 0 };
     owners.flat().forEach((owner) => {
       if (owner) score[owner] += 1;
     });
     const total = owners.length * owners[0].length;
-    return `Vez do jogador ${player} · ${score.X} × ${score.O} quadrados · ${total} no tabuleiro`;
+    return `Vez de ${getPlayerName(player)} · ${score.X} × ${score.O} quadrados · ${total} no tabuleiro`;
   }
-  return `Vez do jogador ${player}`;
+  return `Vez de ${getPlayerName(player)} · jogada pendente`;
 }
 
 function showOnlineError(error) {
@@ -264,16 +354,18 @@ function resetOnlineConnection() {
   onlineGame = false;
   onlineRole = undefined;
   onlineGameKind = undefined;
+  onlineBoardSize = 3;
   clearPeerConnection();
   setStatus("Pronto para jogar");
 }
 
-function openOnlineDialog(kind) {
+function openOnlineDialog(kind, size = 3) {
   if (!window.RTCPeerConnection) {
     showToast("Este navegador não oferece suporte a WebRTC.");
     return;
   }
   onlineGameKind = kind;
+  onlineBoardSize = kind === "dots-and-boxes" ? size : 3;
   elements.onlineError.hidden = true;
   elements.onlineError.textContent = "";
   elements.onlineOptions.hidden = false;
@@ -294,8 +386,8 @@ function showConnectionPanel(role) {
     : "Cole o convite recebido, gere a resposta e envie o novo código de volta.";
 }
 
-function serializeDescription(description) {
-  return JSON.stringify({ type: description.type, sdp: description.sdp });
+function serializeDescription(description, metadata = {}) {
+  return JSON.stringify({ type: description.type, sdp: description.sdp, ...metadata });
 }
 
 function parseDescription(code, expectedType) {
@@ -342,7 +434,7 @@ function attachDataChannel(channel) {
     onlineGame = true;
     elements.onlineDialog.close();
     setStatus("Partida online conectada");
-    newGame(onlineGameKind);
+    newGame(onlineGameKind, onlineBoardSize, "X");
     if (onlineRole === "host") sendCurrentGame();
   });
   channel.addEventListener("message", (event) => {
@@ -352,7 +444,17 @@ function attachDataChannel(channel) {
         throw new Error("O outro jogador enviou um estado de partida inválido.");
       }
       const previousWinner = currentGame?.winner;
+      const previousStarter = currentGame?.starting_player;
       currentGame = message.state;
+      if (currentGame.player_names && (
+        playerNames.X !== currentGame.player_names.X
+        || playerNames.O !== currentGame.player_names.O
+      )) {
+        setPlayerNames(currentGame.player_names);
+      }
+      if (previousStarter && previousStarter !== currentGame.starting_player) {
+        showToast(`${getPlayerName(currentGame.starting_player)} começa a nova partida.`);
+      }
       recordWinner(previousWinner, currentGame.winner);
       renderGame();
     } catch (error) {
@@ -401,7 +503,10 @@ async function createOffer() {
     const offer = await peerConnection.createOffer();
     await peerConnection.setLocalDescription(offer);
     await waitForIceGathering(peerConnection);
-    document.querySelector("#offer-code").value = serializeDescription(peerConnection.localDescription);
+    document.querySelector("#offer-code").value = serializeDescription(peerConnection.localDescription, {
+      game: { kind: onlineGameKind, size: onlineBoardSize },
+      playerXName: getPlayerName("X"),
+    });
   } catch (error) {
     clearPeerConnection();
     showOnlineError(error);
@@ -418,13 +523,29 @@ async function createAnswer() {
   document.querySelector("#answer-code").value = "";
   try {
     const offer = parseDescription(document.querySelector("#offer-input").value.trim(), "offer");
+    if (!offer.game || !["tic-tac-toe", "dots-and-boxes"].includes(offer.game.kind)) {
+      throw new Error("O convite não contém um jogo compatível.");
+    }
+    const size = Number(offer.game.size);
+    if (offer.game.kind === "dots-and-boxes" && (!Number.isInteger(size) || size < 3 || size > 10)) {
+      throw new Error("O tamanho do tabuleiro do convite não é válido.");
+    }
+    onlineGameKind = offer.game.kind;
+    onlineBoardSize = offer.game.kind === "dots-and-boxes" ? size : 3;
+    setPlayerNames({
+      X: normalizePlayerName(offer.playerXName, defaultPlayerNames.X),
+      O: getPlayerName("O"),
+    });
+    elements.onlineInstructions.textContent = `Jogo: ${gameNames[onlineGameKind]}${onlineGameKind === "dots-and-boxes" ? ` (${onlineBoardSize} × ${onlineBoardSize})` : ""}. Gere e envie sua resposta.`;
     peerConnection = createPeerConnection();
     peerConnection.addEventListener("datachannel", (event) => attachDataChannel(event.channel));
     await peerConnection.setRemoteDescription(offer);
     const answer = await peerConnection.createAnswer();
     await peerConnection.setLocalDescription(answer);
     await waitForIceGathering(peerConnection);
-    document.querySelector("#answer-code").value = serializeDescription(peerConnection.localDescription);
+    document.querySelector("#answer-code").value = serializeDescription(peerConnection.localDescription, {
+      playerOName: getPlayerName("O"),
+    });
   } catch (error) {
     clearPeerConnection();
     showOnlineError(error);
@@ -438,6 +559,10 @@ async function finishHostConnection() {
   try {
     if (!peerConnection) throw new Error("Gere um convite antes de conectar.");
     const answer = parseDescription(document.querySelector("#answer-input").value.trim(), "answer");
+    setPlayerNames({
+      X: getPlayerName("X"),
+      O: normalizePlayerName(answer.playerOName, defaultPlayerNames.O),
+    });
     await peerConnection.setRemoteDescription(answer);
     elements.onlineInstructions.textContent = "Código aceito. Aguardando a conexão direta com o outro jogador...";
   } catch (error) {
@@ -445,12 +570,23 @@ async function finishHostConnection() {
   }
 }
 
+function selectedBoardSize(kind) {
+  return kind === "dots-and-boxes" ? Number(document.querySelector("#dots-size").value) : 3;
+}
+
 document.querySelectorAll(".game-launch").forEach((button) => {
-  button.addEventListener("click", () => newGame(button.dataset.game));
+  button.addEventListener("click", () => newGame(button.dataset.game, selectedBoardSize(button.dataset.game)));
 });
 document.querySelectorAll(".online-launch").forEach((button) => {
-  button.addEventListener("click", () => openOnlineDialog(button.dataset.game));
+  button.addEventListener("click", () => openOnlineDialog(button.dataset.game, selectedBoardSize(button.dataset.game)));
 });
+for (const [mark, input] of [["X", elements.playerXName], ["O", elements.playerOName]]) {
+  input.addEventListener("change", () => {
+    playerNames[mark] = normalizePlayerName(input.value, defaultPlayerNames[mark]);
+    input.value = playerNames[mark];
+    savePlayerNames();
+  });
+}
 document.querySelector("#back-button").addEventListener("click", () => {
   resetOnlineConnection();
   elements.game.hidden = true;

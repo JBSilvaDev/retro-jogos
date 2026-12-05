@@ -34,6 +34,11 @@
           </div>
         </div>
 
+        <section class="players-setup" aria-label="Nomes dos jogadores">
+          <label for="player-x-name">Jogador X<input id="player-x-name" maxlength="20" autocomplete="nickname" value="Jogador X"></label>
+          <label for="player-o-name">Jogador O<input id="player-o-name" maxlength="20" autocomplete="nickname" value="Jogador O"></label>
+        </section>
+
         <section class="games-section" aria-labelledby="games-title">
           <div class="section-heading">
             <div>
@@ -61,6 +66,19 @@
                 <span>•</span><span>•</span><span>•</span><span>•</span>
               </div>
               <div class="card-copy"><h3>Complete os quadrados</h3><p>Ligue os pontos, feche quadrados e conquiste o tabuleiro.</p></div>
+              <label class="game-size-control" for="dots-size">
+                Quadros por lado
+                <select id="dots-size" aria-label="Tamanho do tabuleiro de Complete os quadrados">
+                  <option value="3">3 × 3</option>
+                  <option value="4">4 × 4</option>
+                  <option value="5">5 × 5</option>
+                  <option value="6">6 × 6</option>
+                  <option value="7">7 × 7</option>
+                  <option value="8">8 × 8</option>
+                  <option value="9">9 × 9</option>
+                  <option value="10">10 × 10</option>
+                </select>
+              </label>
               <div class="card-actions">
                 <button class="button button-primary game-launch" data-game="dots-and-boxes" type="button">Jogar local <span aria-hidden="true">→</span></button>
                 <button class="button button-online online-launch" data-game="dots-and-boxes" type="button">Jogar online</button>
@@ -83,7 +101,9 @@
               <button id="restart-button" class="button button-quiet" type="button">Reiniciar</button>
             </div>
             <p id="game-message" class="game-message" role="status" aria-live="polite"></p>
-            <div id="board" class="board" aria-label="Tabuleiro"></div>
+            <div class="board-scroll">
+              <div id="board" class="board" aria-label="Tabuleiro"></div>
+            </div>
             <p class="turn-hint">Passe o dispositivo para o próximo jogador.</p>
           </section>
           <aside class="score-panel">

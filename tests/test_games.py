@@ -10,6 +10,7 @@ class TicTacToeTests(unittest.TestCase):
         for index in (0, 3, 1, 4, 2):
             state = apply_move(state, {"index": index})
         self.assertEqual(state["winner"], "X")
+        self.assertEqual(state["winning_line"], [0, 1, 2])
         with self.assertRaises(ValueError):
             apply_move(state, {"index": 8})
 
@@ -28,8 +29,24 @@ class TicTacToeTests(unittest.TestCase):
         self.assertTrue(state["draw"])
         self.assertIsNone(state["winner"])
 
+    def test_selected_player_starts_the_round(self):
+        state = create_game("tic-tac-toe", starting_player="O")
+        self.assertEqual(state["starting_player"], "O")
+        self.assertEqual(state["current_player"], "O")
+
 
 class DotsAndBoxesTests(unittest.TestCase):
+    def test_board_can_be_created_at_maximum_size(self):
+        state = create_game("dots-and-boxes", size=10)
+        self.assertEqual(len(state["owners"]), 10)
+        self.assertEqual(len(state["owners"][0]), 10)
+        self.assertEqual(len(state["horizontal"]), 11)
+        self.assertEqual(len(state["vertical"][0]), 11)
+
+    def test_board_size_cannot_exceed_ten(self):
+        with self.assertRaises(ValueError):
+            create_game("dots-and-boxes", size=11)
+
     def test_completed_box_awards_point_and_keeps_turn(self):
         state = create_game("dots-and-boxes")
         moves = (

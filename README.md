@@ -5,11 +5,13 @@ Jogos rápidos para desafiar outra pessoa — no mesmo dispositivo ou pela inter
 ## Jogos
 
 - **Jogo da velha**: disputas rápidas de X contra O, com placar salvo no dispositivo.
-- **Complete os quadrados**: ligue os pontos, feche quadrados e marque pontos extras ao completar um.
+- **Complete os quadrados**: escolha um tabuleiro de 3×3 até 10×10, ligue os pontos e marque pontos extras ao completar um.
+
+Personalize os nomes dos dois jogadores. O jogo destaca de quem é a vez; no jogo da velha, uma linha marca a combinação vencedora.
 
 ## Como jogar
 
-Escolha **Jogar local** para passar o dispositivo entre duas pessoas. Para jogar pela internet, escolha **Jogar online**: uma pessoa cria e envia um convite; a outra cola esse código, gera uma resposta e a envia de volta. Quem criou a partida cola a resposta para começar.
+Escolha **Jogar local** para passar o dispositivo entre duas pessoas. Para jogar pela internet, escolha **Jogar online**: uma pessoa cria e envia um convite; a outra cola esse código, gera uma resposta e a envia de volta. Quem criou a partida cola a resposta para começar. O jogo escolhido, o tamanho do tabuleiro e os nomes seguem junto com o convite.
 
 ## Jogar offline
 

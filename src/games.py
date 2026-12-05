@@ -16,14 +16,16 @@ class Game:
 
 
 class TicTacToe(Game):
-    def __init__(self, state=None):
+    def __init__(self, state=None, starting_player="X"):
         if state is None:
             state = {
                 "kind": "tic-tac-toe",
                 "board": [None] * 9,
-                "current_player": "X",
+                "current_player": starting_player,
+                "starting_player": starting_player,
                 "winner": None,
                 "draw": False,
+                "winning_line": None,
             }
         super().__init__(state)
 
@@ -42,8 +44,13 @@ class TicTacToe(Game):
             (0, 3, 6), (1, 4, 7), (2, 5, 8),
             (0, 4, 8), (2, 4, 6),
         )
-        if any(all(self.state["board"][cell] == player for cell in line) for line in winning_lines):
+        winning_line = next(
+            (line for line in winning_lines if all(self.state["board"][cell] == player for cell in line)),
+            None,
+        )
+        if winning_line:
             self.state["winner"] = player
+            self.state["winning_line"] = list(winning_line)
         elif all(cell is not None for cell in self.state["board"]):
             self.state["draw"] = True
         else:
@@ -52,10 +59,12 @@ class TicTacToe(Game):
 
 
 class DotsAndBoxes(Game):
-    def __init__(self, state=None):
+    def __init__(self, state=None, size=3, starting_player="X"):
         if state is None:
-            rows = 3
-            columns = 3
+            if not isinstance(size, int) or isinstance(size, bool) or not 3 <= size <= 10:
+                raise ValueError("O tabuleiro deve ter entre 3 e 10 quadros por lado.")
+            rows = size
+            columns = size
             state = {
                 "kind": "dots-and-boxes",
                 "rows": rows,
@@ -63,7 +72,8 @@ class DotsAndBoxes(Game):
                 "horizontal": [[False] * columns for _ in range(rows + 1)],
                 "vertical": [[False] * (columns + 1) for _ in range(rows)],
                 "owners": [[None] * columns for _ in range(rows)],
-                "current_player": "X",
+                "current_player": starting_player,
+                "starting_player": starting_player,
                 "winner": None,
             }
         super().__init__(state)
@@ -139,11 +149,13 @@ def _game_from_state(state):
     raise ValueError("Jogo desconhecido.")
 
 
-def create_game(kind):
+def create_game(kind, size=3, starting_player="X"):
+    if starting_player not in ("X", "O"):
+        raise ValueError("Jogador inicial inválido.")
     if kind == "tic-tac-toe":
-        return TicTacToe().state
+        return TicTacToe(starting_player=starting_player).state
     if kind == "dots-and-boxes":
-        return DotsAndBoxes().state
+        return DotsAndBoxes(size=size, starting_player=starting_player).state
     raise ValueError("Jogo desconhecido.")
 
 
@@ -151,8 +163,8 @@ def apply_move(state, move):
     return _game_from_state(state).apply_move(move)
 
 
-def create_game_json(kind):
-    return json.dumps(create_game(kind))
+def create_game_json(kind, size=3, starting_player="X"):
+    return json.dumps(create_game(kind, size, starting_player))
 
 
 def apply_move_json(state_json, move_json):

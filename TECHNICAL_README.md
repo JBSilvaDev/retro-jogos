@@ -6,7 +6,7 @@ Aplicação estática sem backend de aplicação. A interface é feita em HTML, 
 
 - `index.html`: estrutura e telas.
 - `src/app.js`: inicialização do Pyodide, renderização e interação.
-- `src/games.py`: classes e regras para Jogo da velha e Complete os quadrados.
+- `src/games.py`: classes e regras para Jogo da velha e Complete os quadrados; o tabuleiro de quadrados aceita de 3×3 a 10×10.
 - `src/styles.css`: layout responsivo.
 - `service-worker.js` e `manifest.webmanifest`: instalação PWA e cache offline.
 - `tests/test_games.py`: testes das regras Python.
@@ -28,6 +28,8 @@ Abra `http://localhost:8000`. Esse servidor serve arquivos; não executa lógica
 ## PWA e cache
 
 A primeira visita precisa de internet para carregar o runtime Pyodide e armazená-lo no cache. Em visitas seguintes, os arquivos do app e o runtime podem ser carregados offline. A instalação e os service workers requerem HTTPS ou localhost.
+
+Os nomes dos jogadores ficam no armazenamento local do navegador. Na conexão online, o criador envia o nome de X no convite e o segundo jogador envia o nome de O na resposta. O reinício alterna o marcador inicial entre X e O e sincroniza o estado com o adversário.
 
 ## Multiplayer WebRTC
 
