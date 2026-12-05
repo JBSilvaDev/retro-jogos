@@ -1,7 +1,6 @@
 const PYODIDE_VERSION = "0.27.7";
 const STORAGE_KEY = "joga-junto-scores";
 const PLAYER_NAMES_KEY = "joga-junto-player-names";
-const CONNECTION_CODE_PREFIX = "JJ1:";
 const GAME_MODULES = ["__init__.py", "base.py", "tic_tac_toe.py", "dots_and_boxes.py"];
 const defaultPlayerNames = { X: "Jogador X", O: "Jogador O" };
 const gameNames = {
@@ -17,36 +16,19 @@ const elements = {
   title: document.querySelector("#game-title"),
   gameEyebrow: document.querySelector("#game-eyebrow"),
   message: document.querySelector("#game-message"),
-  status: document.querySelector("#connection-status"),
+  status: document.querySelector("#app-status"),
   scoreX: document.querySelector("#score-x"),
   scoreO: document.querySelector("#score-o"),
   playerXName: document.querySelector("#player-x-name"),
   playerOName: document.querySelector("#player-o-name"),
   toast: document.querySelector("#toast"),
   install: document.querySelector("#install-button"),
-  onlineDialog: document.querySelector("#online-dialog"),
-  onlineInstructions: document.querySelector("#online-instructions"),
-  onlineOptions: document.querySelector("#online-options"),
-  hostPanel: document.querySelector("#host-panel"),
-  guestPanel: document.querySelector("#guest-panel"),
-  onlineError: document.querySelector("#online-error"),
-  onlineCopyStatus: document.querySelector("#online-copy-status"),
-};
-
-const peerConfiguration = {
-  iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
 };
 
 let pyodide;
 let currentGame;
 let installPrompt;
 let toastTimer;
-let peerConnection;
-let dataChannel;
-let onlineRole;
-let onlineGameKind;
-let onlineBoardSize = 3;
-let onlineGame = false;
 let scores = loadScores();
 let playerNames = loadPlayerNames();
 
@@ -105,16 +87,6 @@ function savePlayerNames() {
   }
 }
 
-function setPlayerNames(names) {
-  playerNames = {
-    X: normalizePlayerName(names.X, defaultPlayerNames.X),
-    O: normalizePlayerName(names.O, defaultPlayerNames.O),
-  };
-  elements.playerXName.value = playerNames.X;
-  elements.playerOName.value = playerNames.O;
-  savePlayerNames();
-}
-
 function clearPlayerNames() {
   try {
     localStorage.removeItem(PLAYER_NAMES_KEY);
@@ -155,7 +127,7 @@ function newGame(kind, size = 3, startingPlayer = "X") {
   currentGame = JSON.parse(pyodide.globals.get("create_game_json")(kind, size, startingPlayer));
   currentGame.player_names = { ...playerNames };
   elements.title.textContent = gameNames[kind];
-  elements.gameEyebrow.textContent = onlineGame ? "DUELO ONLINE" : "DUELO LOCAL";
+  elements.gameEyebrow.textContent = "DUELO LOCAL";
   elements.home.hidden = true;
   elements.game.hidden = false;
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -164,30 +136,12 @@ function newGame(kind, size = 3, startingPlayer = "X") {
 
 function restartGame() {
   if (!currentGame) return;
-  if (onlineGame && onlineRole !== "host") {
-    showToast("Só quem criou a partida pode reiniciá-la.");
-    return;
-  }
   const startingPlayer = currentGame.starting_player === "X" ? "O" : "X";
   newGame(currentGame.kind, currentGame.columns || 3, startingPlayer);
   showToast(`${getPlayerName(startingPlayer)} começa a nova partida.`);
-  if (onlineGame) sendCurrentGame();
-}
-
-function playerForRole() {
-  return onlineRole === "host" ? "X" : "O";
-}
-
-function canPlayOnline() {
-  if (!onlineGame) return true;
-  return dataChannel?.readyState === "open" && currentGame.current_player === playerForRole();
 }
 
 function playMove(move) {
-  if (!canPlayOnline()) {
-    showToast(dataChannel?.readyState === "open" ? "Agora é a vez do outro jogador." : "A conexão com o outro jogador foi perdida.");
-    return;
-  }
   try {
     const previousWinner = currentGame.winner;
     currentGame = JSON.parse(
@@ -198,7 +152,6 @@ function playMove(move) {
     );
     recordWinner(previousWinner, currentGame.winner);
     renderGame();
-    if (onlineGame) sendCurrentGame();
   } catch (error) {
     showToast(error.message || "Não foi possível fazer essa jogada.");
   }
@@ -231,13 +184,10 @@ function renderGame() {
     playerRow.setAttribute("aria-label", `${getPlayerName(mark)}${isTurn ? ", jogada pendente" : ""}`);
   }
   elements.message.textContent = getGameMessage();
-  const turnHint = onlineGame
-    ? `Você joga como ${getPlayerName(playerForRole())}${onlineRole === "host" ? " e pode reiniciar a partida." : "."}`
-    : "Passe o dispositivo para o próximo jogador.";
+  const turnHint = "Passe o dispositivo para o próximo jogador.";
   document.querySelector(".turn-hint").textContent = currentGame.kind === "dots-and-boxes" && currentGame.columns >= 7
     ? `${turnHint} Deslize o tabuleiro para ver tudo.`
     : turnHint;
-  document.querySelector("#restart-button").disabled = onlineGame && onlineRole !== "host";
 }
 
 function renderTicTacToe() {
@@ -247,7 +197,7 @@ function renderTicTacToe() {
     cell.type = "button";
     cell.className = `tic-cell${mark ? ` mark-${mark.toLowerCase()}` : ""}${winningCells.has(index) ? " winning-cell" : ""}`;
     cell.textContent = mark || "";
-    cell.disabled = Boolean(mark || currentGame.winner || currentGame.draw || !canPlayOnline());
+    cell.disabled = Boolean(mark || currentGame.winner || currentGame.draw);
     cell.setAttribute("aria-label", `Casa ${index + 1}${mark ? `, ${mark}` : ", vazia"}`);
     cell.addEventListener("click", () => playMove({ index }));
     elements.board.append(cell);
@@ -330,7 +280,7 @@ function createEdgeButton(className, used, label, move) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = `${className}${used ? " edge-used" : ""}`;
-  button.disabled = Boolean(used || currentGame.winner || !canPlayOnline());
+  button.disabled = Boolean(used || currentGame.winner);
   button.setAttribute("aria-label", label);
   button.addEventListener("click", () => playMove(move));
   return button;
@@ -340,8 +290,6 @@ function getGameMessage() {
   const { current_player: player, winner, draw, kind, owners } = currentGame;
   if (winner === "draw" || draw) return "Deu velha! Que tal uma revanche?";
   if (winner) return `${getPlayerName(winner)} venceu! Que tal uma revanche?`;
-  if (onlineGame && dataChannel?.readyState !== "open") return "Conexão perdida. Volte ao início para sair da partida.";
-  if (onlineGame && player !== playerForRole()) return `Vez de ${getPlayerName(player)} · jogada pendente`;
   if (kind === "dots-and-boxes") {
     const score = { X: 0, O: 0 };
     owners.flat().forEach((owner) => {
@@ -353,353 +301,12 @@ function getGameMessage() {
   return `Vez de ${getPlayerName(player)} · jogada pendente`;
 }
 
-function showOnlineError(error) {
-  elements.onlineCopyStatus.hidden = true;
-  elements.onlineError.textContent = error instanceof Error ? error.message : String(error);
-  elements.onlineError.hidden = false;
-}
-
-function showCopySuccess() {
-  elements.onlineError.hidden = true;
-  elements.onlineCopyStatus.textContent = "Código copiado. Envie o texto completo ao outro jogador.";
-  elements.onlineCopyStatus.hidden = false;
-}
-
-function clearPeerConnection() {
-  const channel = dataChannel;
-  const connection = peerConnection;
-  dataChannel = undefined;
-  peerConnection = undefined;
-  if (channel) channel.close();
-  if (connection) connection.close();
-}
-
-function resetOnlineConnection() {
-  onlineGame = false;
-  onlineRole = undefined;
-  onlineGameKind = undefined;
-  onlineBoardSize = 3;
-  clearPeerConnection();
-  setStatus("Pronto para jogar");
-}
-
-function clearOnlineDialogData() {
-  for (const id of ["offer-code", "answer-input", "offer-input", "answer-code"]) {
-    document.querySelector(`#${id}`).value = "";
-  }
-  elements.onlineError.textContent = "";
-  elements.onlineError.hidden = true;
-  elements.onlineCopyStatus.textContent = "";
-  elements.onlineCopyStatus.hidden = true;
-  elements.onlineInstructions.textContent = "Os dois jogadores trocam códigos de conexão. Não é preciso criar conta.";
-  elements.onlineOptions.hidden = false;
-  elements.hostPanel.hidden = true;
-  elements.guestPanel.hidden = true;
-  if (!onlineGame) resetOnlineConnection();
-}
-
-function openOnlineDialog(kind, size = 3) {
-  if (!window.RTCPeerConnection) {
-    showToast("Este navegador não oferece suporte a WebRTC.");
-    return;
-  }
-  onlineGameKind = kind;
-  onlineBoardSize = kind === "dots-and-boxes" ? size : 3;
-  elements.onlineError.hidden = true;
-  elements.onlineError.textContent = "";
-  elements.onlineCopyStatus.hidden = true;
-  elements.onlineCopyStatus.textContent = "";
-  elements.onlineOptions.hidden = false;
-  elements.hostPanel.hidden = true;
-  elements.guestPanel.hidden = true;
-  const secureContextWarning = window.isSecureContext
-    ? ""
-    : " Atenção: o site foi aberto por HTTP/IP local; alguns navegadores bloqueiam conexões WebRTC nesse contexto. Use HTTPS com certificado confiável.";
-  elements.onlineInstructions.textContent = `Jogo: ${gameNames[kind]}. Troque os códigos com o outro jogador para conectar.${secureContextWarning}`;
-  elements.onlineDialog.showModal();
-}
-
-function showConnectionPanel(role) {
-  onlineRole = role;
-  elements.onlineOptions.hidden = true;
-  elements.hostPanel.hidden = role !== "host";
-  elements.guestPanel.hidden = role !== "guest";
-  elements.onlineError.hidden = true;
-  elements.onlineCopyStatus.hidden = true;
-  elements.onlineInstructions.textContent = role === "host"
-    ? "Gere o convite e envie o código ao outro jogador. Depois, cole aqui a resposta dele."
-    : "Cole o convite recebido, gere a resposta e envie o novo código de volta.";
-}
-
-function encodeBase64Url(bytes) {
-  let binary = "";
-  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
-    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
-  }
-  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
-}
-
-function decodeBase64Url(value) {
-  const base64 = value.replaceAll("-", "+").replaceAll("_", "/");
-  const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
-  const binary = atob(padded);
-  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
-}
-
-async function serializeDescription(description, metadata = {}) {
-  const payload = JSON.stringify({ type: description.type, sdp: description.sdp, ...metadata });
-  if (!("CompressionStream" in window)) return payload;
-
-  const compressedStream = new Blob([payload]).stream().pipeThrough(new CompressionStream("deflate"));
-  const bytes = new Uint8Array(await new Response(compressedStream).arrayBuffer());
-  const compactCode = `${CONNECTION_CODE_PREFIX}${encodeBase64Url(bytes)}`;
-  return compactCode.length < payload.length ? compactCode : payload;
-}
-
-async function parseDescription(code, expectedType) {
-  let payload = code;
-  if (code.startsWith(CONNECTION_CODE_PREFIX)) {
-    if (!("DecompressionStream" in window)) {
-      throw new Error("Este navegador não consegue abrir códigos compactados. Atualize o navegador e tente novamente.");
-    }
-    try {
-      const bytes = decodeBase64Url(code.slice(CONNECTION_CODE_PREFIX.length));
-      const compressedStream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate"));
-      payload = await new Response(compressedStream).text();
-    } catch (error) {
-      throw new Error(`Não foi possível descompactar o convite: ${error.message}`);
-    }
-  }
-
-  let description;
-  try {
-    description = JSON.parse(payload);
-  } catch {
-    throw new Error("Código inválido. Confira se copiou o convite ou a resposta completa.");
-  }
-  if (description.type !== expectedType || typeof description.sdp !== "string" || !description.sdp) {
-    throw new Error("O código não é uma conexão válida. Confira se copiou o convite/resposta correto.");
-  }
-  return description;
-}
-
-function waitForIceGathering(connection) {
-  if (connection.iceGatheringState === "complete") return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    const timer = window.setTimeout(() => {
-      connection.removeEventListener("icegatheringstatechange", onStateChange);
-      reject(new Error("A coleta de candidatos de rede demorou demais. Tente gerar o código novamente."));
-    }, 30000);
-    function onStateChange() {
-      if (connection.iceGatheringState === "complete") {
-        window.clearTimeout(timer);
-        connection.removeEventListener("icegatheringstatechange", onStateChange);
-        resolve();
-      }
-    }
-    connection.addEventListener("icegatheringstatechange", onStateChange);
-  });
-}
-
-function createPeerConnection() {
-  const connection = new RTCPeerConnection(peerConfiguration);
-  connection.addEventListener("connectionstatechange", () => {
-    if (connection.connectionState !== "failed") return;
-    const message = window.isSecureContext
-      ? "A conexão direta falhou. No mesmo Wi-Fi, confira se os dois aparelhos estão na mesma rede e se o firewall permite WebRTC. Algumas redes exigem retransmissão TURN, que não está disponível no modo sem servidor."
-      : "A conexão falhou porque o site está em HTTP por IP local, que não é um contexto seguro. Hospede o site em HTTPS com certificado confiável e gere novos códigos.";
-    const error = new Error(message);
-    setStatus("Falha na conexão online", "error");
-    if (onlineGame) showToast(error.message);
-    else showOnlineError(error);
-  });
-  return connection;
-}
-
-function attachDataChannel(channel) {
-  dataChannel = channel;
-  channel.addEventListener("open", () => {
-    onlineGame = true;
-    elements.onlineDialog.close();
-    setStatus("Partida online conectada");
-    newGame(onlineGameKind, onlineBoardSize, "X");
-    if (onlineRole === "host") sendCurrentGame();
-  });
-  channel.addEventListener("message", (event) => {
-    try {
-      const message = JSON.parse(event.data);
-      if (message.type !== "state" || message.state?.kind !== onlineGameKind) {
-        throw new Error("O outro jogador enviou um estado de partida inválido.");
-      }
-      const previousWinner = currentGame?.winner;
-      const previousStarter = currentGame?.starting_player;
-      currentGame = message.state;
-      if (currentGame.player_names && (
-        playerNames.X !== currentGame.player_names.X
-        || playerNames.O !== currentGame.player_names.O
-      )) {
-        setPlayerNames(currentGame.player_names);
-      }
-      if (previousStarter && previousStarter !== currentGame.starting_player) {
-        showToast(`${getPlayerName(currentGame.starting_player)} começa a nova partida.`);
-      }
-      recordWinner(previousWinner, currentGame.winner);
-      renderGame();
-    } catch (error) {
-      console.error("Mensagem inválida recebida pela conexão:", error);
-      showToast(error.message || "Não foi possível atualizar a partida online.");
-    }
-  });
-  channel.addEventListener("close", () => {
-    if (!onlineGame) return;
-    setStatus("Conexão online perdida", "error");
-    if (currentGame) renderGame();
-  });
-}
-
-function sendCurrentGame() {
-  if (dataChannel?.readyState === "open") {
-    dataChannel.send(JSON.stringify({ type: "state", state: currentGame }));
-  }
-}
-
-async function copyCode(targetId) {
-  const codeField = document.querySelector(`#${targetId}`);
-  const code = codeField.value;
-  if (!code) {
-    showOnlineError(new Error("Gere o código antes de copiá-lo."));
-    return;
-  }
-
-  let clipboardError;
-  try {
-    if (!navigator.clipboard?.writeText) throw new Error("A API de área de transferência não está disponível.");
-    await navigator.clipboard.writeText(code);
-    showCopySuccess();
-    showToast("Código copiado.");
-    return;
-  } catch (error) {
-    clipboardError = error;
-    console.warn("A cópia pela API do navegador falhou; tentando o método compatível.", error);
-  }
-
-  let copied = false;
-  const previousFocus = document.activeElement;
-  try {
-    codeField.focus();
-    codeField.select();
-    codeField.setSelectionRange(0, codeField.value.length);
-    copied = document.execCommand("copy");
-  } catch (error) {
-    console.warn("A cópia compatível também falhou.", error);
-  } finally {
-    if (previousFocus instanceof HTMLElement) previousFocus.focus();
-  }
-
-  if (copied) {
-    showCopySuccess();
-    showToast("Código copiado.");
-  } else {
-    showOnlineError(new Error(
-      `Não foi possível copiar automaticamente${clipboardError ? `: ${clipboardError.message}` : ""}. Selecione o texto e copie manualmente.`,
-    ));
-  }
-}
-
-async function createOffer() {
-  elements.onlineError.hidden = true;
-  elements.onlineCopyStatus.hidden = true;
-  clearPeerConnection();
-  const button = document.querySelector("#create-offer-button");
-  button.disabled = true;
-  document.querySelector("#offer-code").value = "";
-  try {
-    peerConnection = createPeerConnection();
-    attachDataChannel(peerConnection.createDataChannel("game-state"));
-    const offer = await peerConnection.createOffer();
-    await peerConnection.setLocalDescription(offer);
-    await waitForIceGathering(peerConnection);
-    const code = await serializeDescription(peerConnection.localDescription, {
-      game: { kind: onlineGameKind, pointsPerSide: onlineBoardSize + 1 },
-      playerXName: getPlayerName("X"),
-    });
-    document.querySelector("#offer-code").value = code;
-    elements.onlineInstructions.textContent = `${code.startsWith(CONNECTION_CODE_PREFIX) ? "Convite compactado" : "Convite pronto"} (${code.length.toLocaleString("pt-BR")} caracteres). Copie e envie o texto completo.`;
-  } catch (error) {
-    clearPeerConnection();
-    showOnlineError(error);
-  } finally {
-    button.disabled = false;
-  }
-}
-
-async function createAnswer() {
-  elements.onlineError.hidden = true;
-  elements.onlineCopyStatus.hidden = true;
-  clearPeerConnection();
-  const button = document.querySelector("#create-answer-button");
-  button.disabled = true;
-  document.querySelector("#answer-code").value = "";
-  try {
-    const offer = await parseDescription(document.querySelector("#offer-input").value.trim(), "offer");
-    if (!offer.game || !["tic-tac-toe", "dots-and-boxes"].includes(offer.game.kind)) {
-      throw new Error("O convite não contém um jogo compatível.");
-    }
-    const pointsPerSide = Number(offer.game.pointsPerSide);
-    if (offer.game.kind === "dots-and-boxes" && (!Number.isInteger(pointsPerSide) || pointsPerSide < 4 || pointsPerSide > 8)) {
-      throw new Error("O convite deve ter entre 4×4 e 8×8 pontos.");
-    }
-    onlineGameKind = offer.game.kind;
-    onlineBoardSize = offer.game.kind === "dots-and-boxes" ? pointsPerSide - 1 : 3;
-    setPlayerNames({
-      X: normalizePlayerName(offer.playerXName, defaultPlayerNames.X),
-      O: getPlayerName("O"),
-    });
-    elements.onlineInstructions.textContent = `Jogo: ${gameNames[onlineGameKind]}${onlineGameKind === "dots-and-boxes" ? ` (${onlineBoardSize} × ${onlineBoardSize})` : ""}. Gere e envie sua resposta.`;
-    peerConnection = createPeerConnection();
-    peerConnection.addEventListener("datachannel", (event) => attachDataChannel(event.channel));
-    await peerConnection.setRemoteDescription(offer);
-    const answer = await peerConnection.createAnswer();
-    await peerConnection.setLocalDescription(answer);
-    await waitForIceGathering(peerConnection);
-    const code = await serializeDescription(peerConnection.localDescription, {
-      playerOName: getPlayerName("O"),
-    });
-    document.querySelector("#answer-code").value = code;
-    elements.onlineInstructions.textContent = `${code.startsWith(CONNECTION_CODE_PREFIX) ? "Resposta compactada" : "Resposta pronta"} (${code.length.toLocaleString("pt-BR")} caracteres). Copie e envie o texto completo.`;
-  } catch (error) {
-    clearPeerConnection();
-    showOnlineError(error);
-  } finally {
-    button.disabled = false;
-  }
-}
-
-async function finishHostConnection() {
-  elements.onlineError.hidden = true;
-  try {
-    if (!peerConnection) throw new Error("Gere um convite antes de conectar.");
-    const answer = await parseDescription(document.querySelector("#answer-input").value.trim(), "answer");
-    setPlayerNames({
-      X: getPlayerName("X"),
-      O: normalizePlayerName(answer.playerOName, defaultPlayerNames.O),
-    });
-    await peerConnection.setRemoteDescription(answer);
-    elements.onlineInstructions.textContent = "Código aceito. Aguardando a conexão direta com o outro jogador...";
-  } catch (error) {
-    showOnlineError(error);
-  }
-}
-
 function selectedBoardSize(kind) {
   return kind === "dots-and-boxes" ? Number(document.querySelector("#dots-size").value) - 1 : 3;
 }
 
 document.querySelectorAll(".game-launch").forEach((button) => {
   button.addEventListener("click", () => newGame(button.dataset.game, selectedBoardSize(button.dataset.game)));
-});
-document.querySelectorAll(".online-launch").forEach((button) => {
-  button.addEventListener("click", () => openOnlineDialog(button.dataset.game, selectedBoardSize(button.dataset.game)));
 });
 for (const [mark, input] of [["X", elements.playerXName], ["O", elements.playerOName]]) {
   input.addEventListener("change", () => {
@@ -709,24 +316,13 @@ for (const [mark, input] of [["X", elements.playerXName], ["O", elements.playerO
   });
 }
 document.querySelector("#back-button").addEventListener("click", () => {
-  resetOnlineConnection();
   elements.game.hidden = true;
   elements.home.hidden = false;
   currentGame = undefined;
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 document.querySelector("#restart-button").addEventListener("click", restartGame);
-document.querySelector("#online-close").addEventListener("click", () => elements.onlineDialog.close());
-elements.onlineDialog.addEventListener("close", clearOnlineDialogData);
-document.querySelector("#create-room-button").addEventListener("click", () => showConnectionPanel("host"));
-document.querySelector("#join-room-button").addEventListener("click", () => showConnectionPanel("guest"));
-document.querySelector("#create-offer-button").addEventListener("click", createOffer);
-document.querySelector("#create-answer-button").addEventListener("click", createAnswer);
-document.querySelector("#finish-host-button").addEventListener("click", finishHostConnection);
 document.querySelector("#clear-player-names-button").addEventListener("click", clearPlayerNames);
-document.querySelectorAll(".copy-code-button").forEach((button) => {
-  button.addEventListener("click", () => copyCode(button.dataset.copyTarget));
-});
 elements.install.addEventListener("click", async () => {
   if (!installPrompt) return;
   await installPrompt.prompt();

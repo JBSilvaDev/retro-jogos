@@ -32,6 +32,8 @@ Abra `http://localhost:8000`. Esse servidor serve arquivos; não executa lógica
 
 ## Publicação no Firebase Hosting
 
+Site publicado: [Jogos de Papel](https://jogosdepapel.web.app/).
+
 O `firebase.json` publica os arquivos do site a partir da raiz do projeto, excluindo documentação e testes. Os cabeçalhos `Cache-Control: no-cache` permitem que o navegador verifique atualizações do app e do service worker. Não há rewrite de rotas: este app é estático e usa apenas `index.html`.
 
 Confirme que o projeto padrão em `.firebaserc` corresponde ao projeto Firebase desejado, autentique o Firebase CLI e publique:
@@ -47,17 +49,7 @@ O Firebase Hosting fornece HTTPS, necessário para instalação do PWA e service
 
 A primeira visita precisa de internet para carregar o runtime Pyodide e armazená-lo no cache. Em visitas seguintes, os arquivos do app e o runtime podem ser carregados offline. A instalação e os service workers requerem HTTPS ou localhost.
 
-Os nomes dos jogadores ficam no armazenamento local do navegador e podem ser removidos pelo botão **Limpar nomes**, que restaura os nomes padrão. Na conexão online, o criador envia o nome de X no convite e o segundo jogador envia o nome de O na resposta. O reinício alterna o marcador inicial entre X e O e sincroniza o estado com o adversário.
-
-Fechar a janela de conexão limpa os campos de códigos e encerra uma negociação que ainda não conectou. O fechamento automático após conectar limpa os campos, mas preserva o DataChannel ativo.
-
-## Multiplayer WebRTC
-
-A conexão usa WebRTC DataChannel e troca manual de oferta/resposta. Os dados SDP e metadados são compactados com a API Compression Streams (`deflate`) e codificados em Base64 URL-safe, reduzindo o tamanho sem depender de bibliotecas ou servidores. Códigos JSON de versões anteriores continuam aceitos. A compressão não transforma a negociação em um código curto; isso exigiria sinalização remota.
-
-O botão de copiar tenta a Clipboard API e usa `document.execCommand("copy")` como alternativa para navegadores que a bloqueiam. Para multiplayer em outros dispositivos, sirva o site por HTTPS com certificado confiável. `http://192.168.x.x` não é um contexto seguro e pode impedir WebRTC; `localhost` é uma exceção para desenvolvimento no próprio aparelho. O app mostra um aviso quando detecta uma origem insegura.
-
-O navegador usa o serviço STUN público `stun.l.google.com:19302` para descobrir candidatos de rede; nenhum servidor de aplicação ou sinalização recebe o estado do jogo. O endereço IP público é usado na negociação WebRTC. Sem um servidor TURN, firewalls, VPNs e alguns tipos de NAT podem impedir a conexão mesmo quando ambos os aparelhos usam HTTPS. Ambos os jogadores precisam de internet.
+Os nomes dos jogadores ficam no armazenamento local do navegador e podem ser removidos pelo botão **Limpar nomes**, que restaura os nomes padrão. As partidas são locais, entre duas pessoas no mesmo dispositivo. O reinício alterna o marcador inicial entre X e O.
 
 ## Testes
 

@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#101522">
-    <meta name="description" content="Jogos clássicos para jogar online ou no mesmo dispositivo.">
+    <meta name="description" content="Jogos clássicos para jogar no mesmo dispositivo, com suporte offline.">
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="./src/styles.css">
@@ -14,10 +14,10 @@
     <header class="site-header">
       <a class="brand" href="./" aria-label="Jogos de Papel, início">
         <span class="brand-mark" aria-hidden="true">P</span>
-        <span>Jogos <span class="brand-accent">De Papel</span></span>
+        <span>Jogos <span class="brand-accent">de Papel</span></span>
       </a>
       <div class="header-actions">
-        <span id="connection-status" class="connection-status" role="status">Iniciando jogos...</span>
+        <span id="app-status" class="app-status" role="status">Iniciando jogos...</span>
         <button id="install-button" class="button button-quiet" type="button" hidden>Instalar app</button>
       </div>
     </header>
@@ -30,7 +30,6 @@
           <p class="hero-copy">Jogos rápidos para desafiar alguém aí do lado. Sem cadastro, sem complicação.</p>
           <div class="play-modes">
             <span class="mode-pill"><span aria-hidden="true">◉</span> No mesmo dispositivo</span>
-            <span class="mode-pill"><span aria-hidden="true">↗</span> Online por WebRTC</span>
           </div>
         </div>
 
@@ -59,7 +58,6 @@
               <div class="card-copy"><h3>Jogo da velha</h3><p>Três em linha. Uma mente afiada. Quem leva a melhor?</p></div>
               <div class="card-actions">
                 <button class="button button-primary game-launch" data-game="tic-tac-toe" type="button">Jogar local <span aria-hidden="true">→</span></button>
-                <button class="button button-online online-launch" data-game="tic-tac-toe" type="button">Jogar online</button>
               </div>
             </article>
             <article class="game-card game-card-dots">
@@ -83,7 +81,6 @@
               </label>
               <div class="card-actions">
                 <button class="button button-primary game-launch" data-game="dots-and-boxes" type="button">Jogar local <span aria-hidden="true">→</span></button>
-                <button class="button button-online online-launch" data-game="dots-and-boxes" type="button">Jogar online</button>
               </div>
             </article>
           </div>
@@ -118,39 +115,6 @@
       </section>
     </main>
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-    <dialog id="online-dialog" class="online-dialog" aria-labelledby="online-title">
-      <div class="dialog-heading">
-        <div>
-          <p class="eyebrow">CONEXÃO DIRETA</p>
-          <h2 id="online-title">Partida online</h2>
-        </div>
-        <button id="online-close" class="dialog-close" type="button" aria-label="Fechar">×</button>
-      </div>
-      <p id="online-instructions" class="dialog-copy">Os dois jogadores trocam códigos de conexão. Não é preciso criar conta.</p>
-      <div id="online-options" class="online-options">
-        <button id="create-room-button" class="button button-primary" type="button">Criar convite</button>
-        <button id="join-room-button" class="button button-quiet" type="button">Tenho um convite</button>
-      </div>
-      <section id="host-panel" class="connection-panel" hidden>
-        <button id="create-offer-button" class="button button-primary" type="button">Gerar convite</button>
-        <label class="code-label" for="offer-code">1. Envie este convite ao outro jogador</label>
-        <textarea id="offer-code" class="connection-code" readonly rows="4" placeholder="O convite aparecerá aqui"></textarea>
-        <button class="button button-quiet copy-code-button" data-copy-target="offer-code" type="button">Copiar convite</button>
-        <label class="code-label" for="answer-input">2. Cole aqui a resposta que receber</label>
-        <textarea id="answer-input" class="connection-code" rows="4" placeholder="Cole a resposta do outro jogador"></textarea>
-        <button id="finish-host-button" class="button button-primary" type="button">Conectar</button>
-      </section>
-      <section id="guest-panel" class="connection-panel" hidden>
-        <label class="code-label" for="offer-input">1. Cole o convite recebido</label>
-        <textarea id="offer-input" class="connection-code" rows="4" placeholder="Cole o convite aqui"></textarea>
-        <button id="create-answer-button" class="button button-primary" type="button">Gerar resposta</button>
-        <label class="code-label" for="answer-code">2. Envie esta resposta a quem criou o convite</label>
-        <textarea id="answer-code" class="connection-code" readonly rows="4" placeholder="A resposta aparecerá aqui"></textarea>
-        <button class="button button-quiet copy-code-button" data-copy-target="answer-code" type="button">Copiar resposta</button>
-      </section>
-      <p id="online-error" class="online-error" role="alert" hidden></p>
-      <p id="online-copy-status" class="online-copy-status" role="status" aria-live="polite" hidden></p>
-    </dialog>
 
     <script src="./src/app.js"></script>
   </body>
