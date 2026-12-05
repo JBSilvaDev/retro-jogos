@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101522">
+    <meta name="description" content="Jogos simples para jogar junto, online ou no mesmo dispositivo.">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./src/styles.css">
+    <title>Joga Junto</title>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="./" aria-label="Joga Junto, início">
+        <span class="brand-mark" aria-hidden="true">J</span>
+        <span>joga<span class="brand-accent">junto</span></span>
+      </a>
+      <div class="header-actions">
+        <span id="connection-status" class="connection-status" role="status">Iniciando jogos...</span>
+        <button id="install-button" class="button button-quiet" type="button" hidden>Instalar app</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="home-screen" class="screen">
+        <div class="hero">
+          <p class="eyebrow">JOGAR É MELHOR JUNTO</p>
+          <h1>Uma pausa.<br><span>Uma revanche.</span></h1>
+          <p class="hero-copy">Jogos rápidos para desafiar alguém aí do lado. Sem cadastro, sem complicação.</p>
+          <div class="play-modes">
+            <span class="mode-pill"><span aria-hidden="true">◉</span> No mesmo dispositivo</span>
+            <span class="mode-pill"><span aria-hidden="true">↗</span> Online por WebRTC</span>
+          </div>
+        </div>
+
+        <section class="games-section" aria-labelledby="games-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">ESCOLHA SEU JOGO</p>
+              <h2 id="games-title">Começa a disputa</h2>
+            </div>
+            <span class="game-count">02 JOGOS</span>
+          </div>
+          <div class="game-grid">
+            <article class="game-card game-card-tic">
+              <div class="card-topline"><span class="game-icon" aria-hidden="true">✕<i>○</i></span><span class="card-tag">ESTRATÉGIA</span></div>
+              <div class="card-art tic-art" aria-hidden="true"><span>×</span><span>○</span><span>×</span><span>○</span><span>×</span><span>○</span><span>×</span><span>○</span><span>×</span></div>
+              <div class="card-copy"><h3>Jogo da velha</h3><p>Três em linha. Uma mente afiada. Quem leva a melhor?</p></div>
+              <div class="card-actions">
+                <button class="button button-primary game-launch" data-game="tic-tac-toe" type="button">Jogar local <span aria-hidden="true">→</span></button>
+                <button class="button button-online online-launch" data-game="tic-tac-toe" type="button">Jogar online</button>
+              </div>
+            </article>
+            <article class="game-card game-card-dots">
+              <div class="card-topline"><span class="game-icon dots-icon" aria-hidden="true">⠿</span><span class="card-tag">TERRITÓRIO</span></div>
+              <div class="card-art dots-art" aria-hidden="true">
+                <span>•</span><span>•</span><span>•</span><span>•</span>
+                <span>•</span><span>•</span><span>•</span><span>•</span>
+                <span>•</span><span>•</span><span>•</span><span>•</span>
+                <span>•</span><span>•</span><span>•</span><span>•</span>
+              </div>
+              <div class="card-copy"><h3>Complete os quadrados</h3><p>Ligue os pontos, feche quadrados e conquiste o tabuleiro.</p></div>
+              <div class="card-actions">
+                <button class="button button-primary game-launch" data-game="dots-and-boxes" type="button">Jogar local <span aria-hidden="true">→</span></button>
+                <button class="button button-online online-launch" data-game="dots-and-boxes" type="button">Jogar online</button>
+              </div>
+            </article>
+          </div>
+        </section>
+        <footer class="home-footer"><span>Feito para jogar junto.</span><span>Instale no seu dispositivo e jogue offline.</span></footer>
+      </section>
+
+      <section id="game-screen" class="screen game-screen" hidden>
+        <button id="back-button" class="back-button" type="button"><span aria-hidden="true">←</span> Todos os jogos</button>
+        <div class="game-layout">
+          <section class="game-panel">
+            <div class="game-heading">
+              <div>
+                <p id="game-eyebrow" class="eyebrow">DUELO LOCAL</p>
+                <h1 id="game-title">Jogo da velha</h1>
+              </div>
+              <button id="restart-button" class="button button-quiet" type="button">Reiniciar</button>
+            </div>
+            <p id="game-message" class="game-message" role="status" aria-live="polite"></p>
+            <div id="board" class="board" aria-label="Tabuleiro"></div>
+            <p class="turn-hint">Passe o dispositivo para o próximo jogador.</p>
+          </section>
+          <aside class="score-panel">
+            <p class="eyebrow">PLACAR DA PARTIDA</p>
+            <div class="player-score player-x"><span class="player-symbol">X</span><span class="player-label">Jogador X</span><strong id="score-x">0</strong></div>
+            <div class="player-score player-o"><span class="player-symbol">O</span><span class="player-label">Jogador O</span><strong id="score-o">0</strong></div>
+            <div class="score-note"><span aria-hidden="true">✦</span> O placar fica salvo neste dispositivo.</div>
+          </aside>
+        </div>
+      </section>
+    </main>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <dialog id="online-dialog" class="online-dialog" aria-labelledby="online-title">
+      <div class="dialog-heading">
+        <div>
+          <p class="eyebrow">CONEXÃO DIRETA</p>
+          <h2 id="online-title">Partida online</h2>
+        </div>
+        <button id="online-close" class="dialog-close" type="button" aria-label="Fechar">×</button>
+      </div>
+      <p id="online-instructions" class="dialog-copy">Os dois jogadores trocam códigos de conexão. Não é preciso criar conta.</p>
+      <div id="online-options" class="online-options">
+        <button id="create-room-button" class="button button-primary" type="button">Criar convite</button>
+        <button id="join-room-button" class="button button-quiet" type="button">Tenho um convite</button>
+      </div>
+      <section id="host-panel" class="connection-panel" hidden>
+        <button id="create-offer-button" class="button button-primary" type="button">Gerar convite</button>
+        <label class="code-label" for="offer-code">1. Envie este convite ao outro jogador</label>
+        <textarea id="offer-code" class="connection-code" readonly rows="4" placeholder="O convite aparecerá aqui"></textarea>
+        <button class="button button-quiet copy-code-button" data-copy-target="offer-code" type="button">Copiar convite</button>
+        <label class="code-label" for="answer-input">2. Cole aqui a resposta que receber</label>
+        <textarea id="answer-input" class="connection-code" rows="4" placeholder="Cole a resposta do outro jogador"></textarea>
+        <button id="finish-host-button" class="button button-primary" type="button">Conectar</button>
+      </section>
+      <section id="guest-panel" class="connection-panel" hidden>
+        <label class="code-label" for="offer-input">1. Cole o convite recebido</label>
+        <textarea id="offer-input" class="connection-code" rows="4" placeholder="Cole o convite aqui"></textarea>
+        <button id="create-answer-button" class="button button-primary" type="button">Gerar resposta</button>
+        <label class="code-label" for="answer-code">2. Envie esta resposta a quem criou o convite</label>
+        <textarea id="answer-code" class="connection-code" readonly rows="4" placeholder="A resposta aparecerá aqui"></textarea>
+        <button class="button button-quiet copy-code-button" data-copy-target="answer-code" type="button">Copiar resposta</button>
+      </section>
+      <p id="online-error" class="online-error" role="alert" hidden></p>
+    </dialog>
+
+    <script src="./src/app.js"></script>
+  </body>
+</html>

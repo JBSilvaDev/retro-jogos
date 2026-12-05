@@ -1,0 +1,18 @@
+# Joga Junto
+
+Jogos rápidos para desafiar outra pessoa — no mesmo dispositivo ou pela internet. Sem conta e sem cadastro.
+
+## Jogos
+
+- **Jogo da velha**: disputas rápidas de X contra O, com placar salvo no dispositivo.
+- **Complete os quadrados**: ligue os pontos, feche quadrados e marque pontos extras ao completar um.
+
+## Como jogar
+
+Escolha **Jogar local** para passar o dispositivo entre duas pessoas. Para jogar pela internet, escolha **Jogar online**: uma pessoa cria e envia um convite; a outra cola esse código, gera uma resposta e a envia de volta. Quem criou a partida cola a resposta para começar.
+
+## Jogar offline
+
+Abra o site conectado à internet uma vez e instale-o pelo botão **Instalar app**, quando disponível. Depois, os jogos locais ficam acessíveis offline neste dispositivo. Partidas online precisam de internet.
+
+Para detalhes de execução, arquitetura e testes, consulte o [guia técnico](./TECHNICAL_README.md).

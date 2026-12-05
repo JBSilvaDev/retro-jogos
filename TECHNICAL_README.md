@@ -1,0 +1,40 @@
+# Guia técnico
+
+## Arquitetura
+
+Aplicação estática sem backend de aplicação. A interface é feita em HTML, CSS e JavaScript; as regras são modeladas por classes Python em `src/games.py` e executadas no navegador pelo Pyodide.
+
+- `index.html`: estrutura e telas.
+- `src/app.js`: inicialização do Pyodide, renderização e interação.
+- `src/games.py`: classes e regras para Jogo da velha e Complete os quadrados.
+- `src/styles.css`: layout responsivo.
+- `service-worker.js` e `manifest.webmanifest`: instalação PWA e cache offline.
+- `tests/test_games.py`: testes das regras Python.
+
+## Dependências e recursos externos
+
+O motor Python é carregado no navegador pelo Pyodide 0.27.7, servido pelo CDN jsDelivr. A interface também carrega as fontes DM Sans e Space Grotesk do Google Fonts; se elas não estiverem disponíveis, o navegador usa fontes alternativas. Não há etapa de build nem dependências npm.
+
+## Execução local
+
+Use Python para servir os arquivos estáticos em localhost:
+
+```powershell
+python -m http.server 8000
+```
+
+Abra `http://localhost:8000`. Esse servidor serve arquivos; não executa lógica de backend. `file://` não oferece o contexto necessário para service workers e WebRTC.
+
+## PWA e cache
+
+A primeira visita precisa de internet para carregar o runtime Pyodide e armazená-lo no cache. Em visitas seguintes, os arquivos do app e o runtime podem ser carregados offline. A instalação e os service workers requerem HTTPS ou localhost.
+
+## Multiplayer WebRTC
+
+A conexão usa WebRTC DataChannel e troca manual de oferta/resposta. O navegador usa o serviço STUN público `stun.l.google.com:19302` para descobrir candidatos de rede; nenhum servidor de aplicação ou sinalização recebe o estado do jogo. O endereço IP público é usado na negociação WebRTC. Sem um servidor TURN, firewalls, VPNs e alguns tipos de NAT podem impedir a conexão. Ambos os jogadores precisam de internet e de um contexto seguro.
+
+## Testes
+
+```powershell
+python -m unittest discover -s tests
+```

@@ -1,0 +1,78 @@
+const SHELL_CACHE_NAME = "joga-junto-shell-v4";
+const RUNTIME_CACHE_NAME = "joga-junto-runtime-v1";
+const APP_ASSETS = [
+  "./",
+  "./index.html",
+  "./manifest.webmanifest",
+  "./src/styles.css",
+  "./src/app.js",
+  "./src/games.py",
+  "./assets/icon.svg",
+];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(SHELL_CACHE_NAME).then((cache) => cache.addAll(APP_ASSETS)),
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    const legacyCacheName = "joga-junto-v1";
+    if (keys.includes(legacyCacheName)) {
+      const legacy = await caches.open(legacyCacheName);
+      const runtime = await caches.open(RUNTIME_CACHE_NAME);
+      for (const request of await legacy.keys()) {
+        if (new URL(request.url).origin !== self.location.origin) {
+          const response = await legacy.match(request);
+          if (response) await runtime.put(request, response);
+        }
+      }
+    }
+    await Promise.all(
+      keys
+        .filter((key) => key.startsWith("joga-junto-") && key !== SHELL_CACHE_NAME && key !== RUNTIME_CACHE_NAME)
+        .map((key) => caches.delete(key)),
+    );
+  })());
+  self.clients.claim();
+});
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "GET") return;
+
+  if (new URL(request.url).origin !== self.location.origin) {
+    event.respondWith(
+      caches.open(RUNTIME_CACHE_NAME).then(async (cache) => {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+        const response = await fetch(request);
+        if (response.ok || response.type === "opaque") {
+          try {
+            await cache.put(request, response.clone());
+          } catch (error) {
+            console.warn("Não foi possível guardar um recurso offline:", request.url, error);
+          }
+        }
+        return response;
+      }),
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(request).then((cached) => {
+      if (cached) return cached;
+      return fetch(request).then((response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(SHELL_CACHE_NAME).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      });
+    }),
+  );
+});
