@@ -6,7 +6,7 @@ Aplicação estática sem backend de aplicação. A interface é feita em HTML, 
 
 - `index.html`: estrutura e telas.
 - `src/app.js`: inicialização do Pyodide, renderização e interação.
-- `src/games.py`: classes e regras para Jogo da velha e Complete os quadrados; o tabuleiro de quadrados aceita de 3×3 a 10×10.
+- `src/games.py`: classes e regras para Jogo da velha e Complete os quadrados; a grade aceita 4×4 a 8×8 pontos (3×3 a 7×7 quadros).
 - `src/styles.css`: layout responsivo.
 - `service-worker.js` e `manifest.webmanifest`: instalação PWA e cache offline.
 - `tests/test_games.py`: testes das regras Python.

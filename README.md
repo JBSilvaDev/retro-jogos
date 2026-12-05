@@ -5,7 +5,7 @@ Jogos rápidos para desafiar outra pessoa — no mesmo dispositivo ou pela inter
 ## Jogos
 
 - **Jogo da velha**: disputas rápidas de X contra O, com placar salvo no dispositivo.
-- **Complete os quadrados**: escolha um tabuleiro de 3×3 até 10×10, ligue os pontos e marque pontos extras ao completar um.
+- **Complete os quadrados**: escolha uma grade de 4×4 a 8×8 pontos, equivalente a 3×3 a 7×7 quadros. A seleção informa as duas medidas.
 
 Personalize os nomes dos dois jogadores. O jogo destaca de quem é a vez; no jogo da velha, uma linha marca a combinação vencedora.
 

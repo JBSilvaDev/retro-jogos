@@ -61,8 +61,8 @@ class TicTacToe(Game):
 class DotsAndBoxes(Game):
     def __init__(self, state=None, size=3, starting_player="X"):
         if state is None:
-            if not isinstance(size, int) or isinstance(size, bool) or not 3 <= size <= 10:
-                raise ValueError("O tabuleiro deve ter entre 3 e 10 quadros por lado.")
+            if not isinstance(size, int) or isinstance(size, bool) or not 3 <= size <= 7:
+                raise ValueError("O tabuleiro deve ter entre 3×3 e 7×7 quadros (4×4 a 8×8 pontos).")
             rows = size
             columns = size
             state = {

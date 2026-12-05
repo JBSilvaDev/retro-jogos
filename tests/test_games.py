@@ -36,16 +36,16 @@ class TicTacToeTests(unittest.TestCase):
 
 
 class DotsAndBoxesTests(unittest.TestCase):
-    def test_board_can_be_created_at_maximum_size(self):
-        state = create_game("dots-and-boxes", size=10)
-        self.assertEqual(len(state["owners"]), 10)
-        self.assertEqual(len(state["owners"][0]), 10)
-        self.assertEqual(len(state["horizontal"]), 11)
-        self.assertEqual(len(state["vertical"][0]), 11)
+    def test_board_can_be_created_with_eight_points_per_side(self):
+        state = create_game("dots-and-boxes", size=7)
+        self.assertEqual(len(state["owners"]), 7)
+        self.assertEqual(len(state["owners"][0]), 7)
+        self.assertEqual(len(state["horizontal"]), 8)
+        self.assertEqual(len(state["vertical"][0]), 8)
 
-    def test_board_size_cannot_exceed_ten(self):
-        with self.assertRaises(ValueError):
-            create_game("dots-and-boxes", size=11)
+    def test_board_size_cannot_exceed_eight_points_per_side(self):
+        with self.assertRaisesRegex(ValueError, "8×8 pontos"):
+            create_game("dots-and-boxes", size=8)
 
     def test_completed_box_awards_point_and_keeps_turn(self):
         state = create_game("dots-and-boxes")

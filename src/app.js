@@ -504,7 +504,7 @@ async function createOffer() {
     await peerConnection.setLocalDescription(offer);
     await waitForIceGathering(peerConnection);
     document.querySelector("#offer-code").value = serializeDescription(peerConnection.localDescription, {
-      game: { kind: onlineGameKind, size: onlineBoardSize },
+      game: { kind: onlineGameKind, pointsPerSide: onlineBoardSize + 1 },
       playerXName: getPlayerName("X"),
     });
   } catch (error) {
@@ -526,12 +526,12 @@ async function createAnswer() {
     if (!offer.game || !["tic-tac-toe", "dots-and-boxes"].includes(offer.game.kind)) {
       throw new Error("O convite não contém um jogo compatível.");
     }
-    const size = Number(offer.game.size);
-    if (offer.game.kind === "dots-and-boxes" && (!Number.isInteger(size) || size < 3 || size > 10)) {
-      throw new Error("O tamanho do tabuleiro do convite não é válido.");
+    const pointsPerSide = Number(offer.game.pointsPerSide);
+    if (offer.game.kind === "dots-and-boxes" && (!Number.isInteger(pointsPerSide) || pointsPerSide < 4 || pointsPerSide > 8)) {
+      throw new Error("O convite deve ter entre 4×4 e 8×8 pontos.");
     }
     onlineGameKind = offer.game.kind;
-    onlineBoardSize = offer.game.kind === "dots-and-boxes" ? size : 3;
+    onlineBoardSize = offer.game.kind === "dots-and-boxes" ? pointsPerSide - 1 : 3;
     setPlayerNames({
       X: normalizePlayerName(offer.playerXName, defaultPlayerNames.X),
       O: getPlayerName("O"),
@@ -571,7 +571,7 @@ async function finishHostConnection() {
 }
 
 function selectedBoardSize(kind) {
-  return kind === "dots-and-boxes" ? Number(document.querySelector("#dots-size").value) : 3;
+  return kind === "dots-and-boxes" ? Number(document.querySelector("#dots-size").value) - 1 : 3;
 }
 
 document.querySelectorAll(".game-launch").forEach((button) => {
