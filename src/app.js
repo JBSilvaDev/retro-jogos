@@ -115,6 +115,20 @@ function setPlayerNames(names) {
   savePlayerNames();
 }
 
+function clearPlayerNames() {
+  try {
+    localStorage.removeItem(PLAYER_NAMES_KEY);
+  } catch (error) {
+    console.error("Não foi possível limpar os nomes salvos:", error);
+    showToast("Não foi possível limpar os nomes neste dispositivo.");
+    return;
+  }
+  playerNames = { ...defaultPlayerNames };
+  elements.playerXName.value = playerNames.X;
+  elements.playerOName.value = playerNames.O;
+  showToast("Nomes personalizados removidos.");
+}
+
 function getPlayerName(mark) {
   return playerNames[mark] || defaultPlayerNames[mark];
 }
@@ -367,6 +381,21 @@ function resetOnlineConnection() {
   onlineBoardSize = 3;
   clearPeerConnection();
   setStatus("Pronto para jogar");
+}
+
+function clearOnlineDialogData() {
+  for (const id of ["offer-code", "answer-input", "offer-input", "answer-code"]) {
+    document.querySelector(`#${id}`).value = "";
+  }
+  elements.onlineError.textContent = "";
+  elements.onlineError.hidden = true;
+  elements.onlineCopyStatus.textContent = "";
+  elements.onlineCopyStatus.hidden = true;
+  elements.onlineInstructions.textContent = "Os dois jogadores trocam códigos de conexão. Não é preciso criar conta.";
+  elements.onlineOptions.hidden = false;
+  elements.hostPanel.hidden = true;
+  elements.guestPanel.hidden = true;
+  if (!onlineGame) resetOnlineConnection();
 }
 
 function openOnlineDialog(kind, size = 3) {
@@ -687,18 +716,14 @@ document.querySelector("#back-button").addEventListener("click", () => {
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 document.querySelector("#restart-button").addEventListener("click", restartGame);
-document.querySelector("#online-close").addEventListener("click", () => {
-  elements.onlineDialog.close();
-  if (!onlineGame) resetOnlineConnection();
-});
-elements.onlineDialog.addEventListener("cancel", () => {
-  if (!onlineGame) resetOnlineConnection();
-});
+document.querySelector("#online-close").addEventListener("click", () => elements.onlineDialog.close());
+elements.onlineDialog.addEventListener("close", clearOnlineDialogData);
 document.querySelector("#create-room-button").addEventListener("click", () => showConnectionPanel("host"));
 document.querySelector("#join-room-button").addEventListener("click", () => showConnectionPanel("guest"));
 document.querySelector("#create-offer-button").addEventListener("click", createOffer);
 document.querySelector("#create-answer-button").addEventListener("click", createAnswer);
 document.querySelector("#finish-host-button").addEventListener("click", finishHostConnection);
+document.querySelector("#clear-player-names-button").addEventListener("click", clearPlayerNames);
 document.querySelectorAll(".copy-code-button").forEach((button) => {
   button.addEventListener("click", () => copyCode(button.dataset.copyTarget));
 });

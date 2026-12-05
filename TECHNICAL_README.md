@@ -34,7 +34,9 @@ Abra `http://localhost:8000`. Esse servidor serve arquivos; não executa lógica
 
 A primeira visita precisa de internet para carregar o runtime Pyodide e armazená-lo no cache. Em visitas seguintes, os arquivos do app e o runtime podem ser carregados offline. A instalação e os service workers requerem HTTPS ou localhost.
 
-Os nomes dos jogadores ficam no armazenamento local do navegador. Na conexão online, o criador envia o nome de X no convite e o segundo jogador envia o nome de O na resposta. O reinício alterna o marcador inicial entre X e O e sincroniza o estado com o adversário.
+Os nomes dos jogadores ficam no armazenamento local do navegador e podem ser removidos pelo botão **Limpar nomes**, que restaura os nomes padrão. Na conexão online, o criador envia o nome de X no convite e o segundo jogador envia o nome de O na resposta. O reinício alterna o marcador inicial entre X e O e sincroniza o estado com o adversário.
+
+Fechar a janela de conexão limpa os campos de códigos e encerra uma negociação que ainda não conectou. O fechamento automático após conectar limpa os campos, mas preserva o DataChannel ativo.
 
 ## Multiplayer WebRTC
 
