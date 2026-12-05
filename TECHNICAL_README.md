@@ -10,6 +10,7 @@ Aplicação estática sem backend de aplicação. A interface é feita em HTML, 
 - `src/games/base.py`: comportamento compartilhado entre jogos.
 - `src/games/tic_tac_toe.py`: estado e regras do Jogo da velha.
 - `src/games/dots_and_boxes.py`: estado e regras de Complete os quadrados; a grade aceita 4×4 a 8×8 pontos (3×3 a 7×7 quadros).
+- `src/games/hangman.py`: fases, validação de palavras/letras e regras de vitória do Jogo da forca.
 - `src/games/__init__.py`: interface pública e fábrica de jogos, mantendo os métodos usados pela interface e pelos testes.
 - `src/styles.css`: layout responsivo.
 - `service-worker.js` e `manifest.webmanifest`: instalação PWA e cache offline.
@@ -17,7 +18,9 @@ Aplicação estática sem backend de aplicação. A interface é feita em HTML, 
 
 O carregamento no navegador busca cada módulo Python separadamente e instala o pacote no sistema de arquivos virtual do Pyodide. O service worker inclui todos os módulos no cache do app para preservar o uso offline.
 
-Os cards apontam para URLs como `game.html?game=tic-tac-toe` e `game.html?game=dots-and-boxes`. Para adicionar um jogo, registre seus dados em `gameCatalog` no `src/app.js`; o card, a URL e o contador são gerados automaticamente. Controles de tamanho definidos em `sizeControl` aparecem na tela do jogo, não no card; somem durante a partida e não voltam em **Nova partida**. Ficam disponíveis ao abrir um jogo ainda não iniciado ou depois de **Reiniciar jogo**. Os dois botões ficam disponíveis para todos os jogos: **Nova partida** preserva o placar e alterna quem começa; **Reiniciar jogo** zera o placar do jogo atual e reinicia com X, após confirmação personalizada quando há progresso ou pontos. Também é necessário implementar as regras no pacote `src/games/`, registrar o jogo na fábrica Python e incluir o módulo em `GAME_MODULES` e na lista do service worker.
+Os cards apontam para URLs como `game.html?game=tic-tac-toe`, `game.html?game=dots-and-boxes` e `game.html?game=hangman`. Para adicionar um jogo, registre seus dados em `gameCatalog` no `src/app.js`; o card, a URL e o contador são gerados automaticamente. Controles de tamanho definidos em `sizeControl` aparecem na tela do jogo, não no card; somem durante a partida e não voltam em **Nova partida**. Ficam disponíveis ao abrir um jogo ainda não iniciado ou depois de **Reiniciar jogo**. Os dois botões ficam disponíveis para todos os jogos: **Nova partida** preserva o placar e alterna quem começa; na forca, alterna quem escolhe a palavra e quem adivinha. **Reiniciar jogo** zera o placar do jogo atual e reinicia com X, após confirmação personalizada quando há progresso ou pontos. Também é necessário implementar as regras no pacote `src/games/`, registrar o jogo na fábrica Python e incluir o módulo em `GAME_MODULES` e na lista do service worker.
+
+Na forca, o estado Python controla a escolha secreta da palavra, a troca do dispositivo e os palpites. A palavra aceita de 1 a 32 letras; letras acentuadas são comparadas sem diferenciar acentos. Cada letra incorreta adiciona um erro até o limite de seis; errar a palavra completa aplica imediatamente os seis erros. O placar vai para quem adivinha ao revelar a palavra, ou para quem a escolheu quando o boneco é completado.
 
 ## Dependências e recursos externos
 

@@ -58,6 +58,28 @@
             <div class="score-note"><span aria-hidden="true">✦</span> O placar fica salvo neste dispositivo.</div>
           </aside>
         </div>
+        <figure id="hangman-companion" class="hangman-companion" hidden aria-hidden="true">
+          <svg viewBox="0 0 180 220" role="presentation">
+            <path class="hangman-scaffold" d="M25 202h130M48 202V22h91v18M123 22h16v18" />
+            <path class="hangman-rope" d="M139 40v3" />
+            <circle class="hangman-part" data-error-step="1" cx="139" cy="61" r="18" />
+            <g class="face-happy">
+              <circle cx="133" cy="57" r="2" />
+              <circle cx="145" cy="57" r="2" />
+              <path d="M133 66q6 6 12 0" />
+            </g>
+            <path class="hangman-part" data-error-step="2" d="M139 79v48" />
+            <path class="hangman-part" data-error-step="3" d="m139 92-27 21" />
+            <path class="hangman-part" data-error-step="4" d="m139 92 27 21" />
+            <path class="hangman-part" data-error-step="5" d="m139 127-23 32" />
+            <path class="hangman-part" data-error-step="6" d="m139 127 23 32" />
+            <g class="face-dead">
+              <path d="m130 53 6 6m0-6-6 6m12-6 6 6m0-6-6 6" />
+              <path d="M133 69q6-6 12 0" />
+            </g>
+          </svg>
+          <figcaption id="hangman-caption">0 de 6 erros</figcaption>
+        </figure>
       </section>
     </main>
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>

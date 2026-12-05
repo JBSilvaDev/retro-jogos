@@ -66,5 +66,48 @@ class DotsAndBoxesTests(unittest.TestCase):
             apply_move(state, {"orientation": "h", "row": 0, "column": 0})
 
 
+class HangmanTests(unittest.TestCase):
+    def start_guessing(self, word, starting_player="X"):
+        state = create_game("hangman", starting_player=starting_player)
+        state = apply_move(state, {"action": "set-word", "word": word})
+        state = apply_move(state, {"action": "start-guessing"})
+        return state
+
+    def test_roles_alternate_and_accented_letters_match(self):
+        state = self.start_guessing("Árvore", starting_player="O")
+        self.assertEqual(state["word_setter"], "O")
+        self.assertEqual(state["guesser"], "X")
+        state = apply_move(state, {"action": "guess-letter", "letter": "a"})
+        self.assertEqual(state["mistakes"], 0)
+        self.assertIn("A", state["guessed_letters"])
+
+    def test_correct_letter_can_win_and_reveals_accented_word(self):
+        state = self.start_guessing("á")
+        state = apply_move(state, {"action": "guess-letter", "letter": "a"})
+        self.assertEqual(state["winner"], "O")
+        self.assertEqual(state["phase"], "finished")
+
+    def test_wrong_full_word_finishes_with_all_body_parts(self):
+        state = self.start_guessing("casa")
+        state = apply_move(state, {"action": "guess-word", "word": "caso"})
+        self.assertEqual(state["mistakes"], state["max_mistakes"])
+        self.assertEqual(state["winner"], "X")
+        self.assertEqual(state["phase"], "finished")
+
+    def test_six_wrong_letters_award_win_to_word_setter(self):
+        state = self.start_guessing("b")
+        for letter in "ACDEFG":
+            state = apply_move(state, {"action": "guess-letter", "letter": letter})
+        self.assertEqual(state["mistakes"], 6)
+        self.assertEqual(state["winner"], "X")
+
+    def test_duplicate_letter_is_rejected_without_extra_mistake(self):
+        state = self.start_guessing("b")
+        state = apply_move(state, {"action": "guess-letter", "letter": "a"})
+        with self.assertRaisesRegex(ValueError, "já foi tentada"):
+            apply_move(state, {"action": "guess-letter", "letter": "A"})
+        self.assertEqual(state["mistakes"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()

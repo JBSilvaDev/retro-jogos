@@ -1,7 +1,7 @@
 const PYODIDE_VERSION = "0.27.7";
 const STORAGE_KEY = "joga-junto-scores";
 const PLAYER_NAMES_KEY = "joga-junto-player-names";
-const GAME_MODULES = ["__init__.py", "base.py", "tic_tac_toe.py", "dots_and_boxes.py"];
+const GAME_MODULES = ["__init__.py", "base.py", "tic_tac_toe.py", "dots_and_boxes.py", "hangman.py"];
 const defaultPlayerNames = { X: "Jogador X", O: "Jogador O" };
 const gameCatalog = [
   {
@@ -38,6 +38,17 @@ const gameCatalog = [
       ],
     },
   },
+  {
+    kind: "hangman",
+    title: "Jogo da forca",
+    category: "PALAVRAS",
+    description: "Descubra a palavra letra por letra antes que o bonequinho complete a forca.",
+    icon: { primary: "A", secondary: "?", className: "hangman-icon" },
+    artwork: {
+      className: "hangman-art",
+      symbols: ["A", "_", "_", "_"],
+    },
+  },
 ];
 const gameNames = Object.fromEntries(gameCatalog.map(({ kind, title }) => [kind, title]));
 
@@ -49,6 +60,7 @@ const elements = {
   title: document.querySelector("#game-title"),
   gameEyebrow: document.querySelector("#game-eyebrow"),
   message: document.querySelector("#game-message"),
+  hangmanCompanion: document.querySelector("#hangman-companion"),
   status: document.querySelector("#app-status"),
   newGameButton: document.querySelector("#new-game-button"),
   resetGameButton: document.querySelector("#restart-button"),
@@ -78,6 +90,7 @@ function loadScores() {
     return {
       "tic-tac-toe": stored["tic-tac-toe"] || { X: 0, O: 0 },
       "dots-and-boxes": stored["dots-and-boxes"] || { X: 0, O: 0 },
+      hangman: stored.hangman || { X: 0, O: 0 },
     };
   } catch (error) {
     console.error("Não foi possível carregar o placar salvo:", error);
@@ -85,6 +98,7 @@ function loadScores() {
     return {
       "tic-tac-toe": { X: 0, O: 0 },
       "dots-and-boxes": { X: 0, O: 0 },
+      hangman: { X: 0, O: 0 },
     };
   }
 }
@@ -272,6 +286,7 @@ function selectedGameSize(game) {
 }
 
 function gameHasMoves(game) {
+  if (game.kind === "hangman") return game.phase !== "setting-word";
   if (game.kind === "dots-and-boxes") {
     return game.horizontal.flat().some(Boolean) || game.vertical.flat().some(Boolean);
   }
@@ -305,7 +320,10 @@ function startNewMatch() {
   const startingPlayer = currentGame.starting_player === "X" ? "O" : "X";
   sizeSelectionLocked.add(currentGame.kind);
   newGame(currentGame.kind, currentGame.columns || 3, startingPlayer);
-  showToast(`${getPlayerName(startingPlayer)} começa a nova partida. Placar mantido.`);
+  const message = currentGame.kind === "hangman"
+    ? `${getPlayerName(startingPlayer)} escolhe a palavra na nova partida. Placar mantido.`
+    : `${getPlayerName(startingPlayer)} começa a nova partida. Placar mantido.`;
+  showToast(message);
 }
 
 function playMove(move) {
@@ -334,13 +352,17 @@ function recordWinner(previousWinner, winner) {
 
 function renderGame() {
   const isTicTacToe = currentGame.kind === "tic-tac-toe";
+  const isDotsAndBoxes = currentGame.kind === "dots-and-boxes";
   renderGameOptions();
   elements.board.replaceChildren();
-  elements.board.className = `board ${isTicTacToe ? "board-tic" : "board-dots"}`;
+  elements.board.className = `board ${isTicTacToe ? "board-tic" : isDotsAndBoxes ? "board-dots" : "board-hangman"}`;
   elements.board.setAttribute("aria-label", gameNames[currentGame.kind]);
+  elements.boardScroll.classList.toggle("board-scroll-hangman", currentGame.kind === "hangman");
+  elements.hangmanCompanion.hidden = currentGame.kind !== "hangman";
 
   if (isTicTacToe) renderTicTacToe();
-  else renderDotsAndBoxes();
+  else if (isDotsAndBoxes) renderDotsAndBoxes();
+  else renderHangman();
 
   elements.scoreX.textContent = scores[currentGame.kind].X;
   elements.scoreO.textContent = scores[currentGame.kind].O;
@@ -349,14 +371,20 @@ function renderGame() {
   for (const mark of ["X", "O"]) {
     const playerRow = document.querySelector(`.player-${mark.toLowerCase()}`);
     const isTurn = currentGame.current_player === mark && !currentGame.winner && !currentGame.draw;
+    const activity = currentGame.kind === "hangman"
+      ? mark === currentGame.word_setter ? "DEFINE A PALAVRA" : "ADIVINHA"
+      : "";
     playerRow.classList.toggle("is-turn", isTurn);
+    playerRow.dataset.activity = activity;
     playerRow.setAttribute("aria-label", `${getPlayerName(mark)}${isTurn ? ", jogada pendente" : ""}`);
   }
   elements.message.textContent = getGameMessage();
   const turnHint = "Passe o dispositivo para o próximo jogador.";
-  document.querySelector(".turn-hint").textContent = currentGame.kind === "dots-and-boxes" && currentGame.columns >= 7
-    ? `${turnHint} Deslize o tabuleiro para ver tudo.`
-    : turnHint;
+  document.querySelector(".turn-hint").textContent = currentGame.kind === "hangman"
+    ? "Passe o dispositivo na troca de papéis; a palavra fica escondida durante os palpites."
+    : currentGame.kind === "dots-and-boxes" && currentGame.columns >= 7
+      ? `${turnHint} Deslize o tabuleiro para ver tudo.`
+      : turnHint;
 }
 
 function renderGameOptions() {
@@ -461,6 +489,122 @@ function renderDotsAndBoxes() {
   }
 }
 
+function renderHangman() {
+  const { phase, word, guessed_letters: guessedLetters, mistakes, max_mistakes: maxMistakes } = currentGame;
+  const content = document.createElement("div");
+  content.className = "hangman-content";
+  const mistakeCounter = document.createElement("p");
+  mistakeCounter.className = "hangman-mistakes";
+  mistakeCounter.textContent = `Erros: ${mistakes} de ${maxMistakes}`;
+  content.append(mistakeCounter);
+
+  const isFinished = phase === "finished";
+  const visibleLetters = new Set(guessedLetters);
+  const wordDisplay = document.createElement("div");
+  wordDisplay.className = "hangman-word";
+  wordDisplay.setAttribute(
+    "aria-label",
+    isFinished ? `Palavra: ${word}` : `Palavra secreta com ${word?.length || 0} letras`,
+  );
+  if (word) {
+    for (const character of word) {
+      const letter = document.createElement("span");
+      letter.className = "hangman-word-letter";
+      const canonical = character.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+      const isRevealed = isFinished || visibleLetters.has(canonical);
+      letter.textContent = isRevealed ? character : "\u00a0";
+      letter.classList.toggle("is-revealed", isRevealed);
+      wordDisplay.append(letter);
+    }
+  }
+  content.append(wordDisplay);
+
+  if (phase === "setting-word") {
+    content.append(createHangmanForm({
+      labelText: "Palavra secreta (1 a 32 letras, sem espaços)",
+      placeholder: "Digite a palavra",
+      inputType: "password",
+      action: "set-word",
+      buttonText: "Guardar palavra",
+    }));
+  } else if (phase === "passing-device") {
+    const passButton = document.createElement("button");
+    passButton.type = "button";
+    passButton.className = "button button-primary hangman-pass-button";
+    passButton.textContent = `Começar (${getPlayerName(currentGame.guesser)} vai adivinhar)`;
+    passButton.addEventListener("click", () => playMove({ action: "start-guessing" }));
+    content.append(passButton);
+  } else if (phase === "guessing") {
+    const keyboard = document.createElement("div");
+    keyboard.className = "hangman-alphabet";
+    keyboard.setAttribute("aria-label", "Escolha uma letra");
+    for (const letter of "ABCDEFGHIJKLMNOPQRSTUVWXYZ") {
+      const button = document.createElement("button");
+      const wasGuessed = visibleLetters.has(letter);
+      button.type = "button";
+      button.className = "hangman-key";
+      button.textContent = letter;
+      button.disabled = wasGuessed;
+      button.setAttribute("aria-pressed", String(wasGuessed));
+      button.addEventListener("click", () => playMove({ action: "guess-letter", letter }));
+      keyboard.append(button);
+    }
+    content.append(keyboard, createHangmanForm({
+      labelText: "Digite uma letra",
+      placeholder: "Ex.: A",
+      inputType: "text",
+      action: "guess-letter",
+      buttonText: "Tentar letra",
+      maxLength: 2,
+    }), createHangmanForm({
+      labelText: "Ou tente a palavra completa",
+      placeholder: "Digite seu palpite",
+      inputType: "text",
+      action: "guess-word",
+      buttonText: "Tentar palavra",
+    }));
+  }
+
+  elements.board.append(content);
+  elements.hangmanCompanion.classList.toggle(
+    "is-dead",
+    currentGame.winner === currentGame.word_setter && mistakes >= maxMistakes,
+  );
+  elements.hangmanCompanion.querySelectorAll("[data-error-step]").forEach((part) => {
+    part.classList.toggle("is-visible", mistakes >= Number(part.dataset.errorStep));
+  });
+  elements.hangmanCompanion.querySelector(".face-happy").classList.toggle("is-visible", mistakes > 0);
+  elements.hangmanCompanion.querySelector("#hangman-caption").textContent =
+    `${mistakes} de ${maxMistakes} erros`;
+}
+
+function createHangmanForm({ labelText, placeholder, inputType, action, buttonText, maxLength = 32 }) {
+  const form = document.createElement("form");
+  form.className = "hangman-form";
+  const label = document.createElement("label");
+  label.className = "hangman-input-label";
+  const input = document.createElement("input");
+  input.type = inputType;
+  input.maxLength = maxLength;
+  input.required = true;
+  input.autocomplete = "off";
+  input.autocapitalize = "characters";
+  input.spellcheck = false;
+  input.placeholder = placeholder;
+  label.append(document.createTextNode(labelText), input);
+  const button = document.createElement("button");
+  button.type = "submit";
+  button.className = "button button-primary";
+  button.textContent = buttonText;
+  form.append(label, button);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const field = action === "guess-letter" ? "letter" : "word";
+    playMove({ action, [field]: input.value });
+  });
+  return form;
+}
+
 function createEdgeButton(className, used, label, move) {
   const button = document.createElement("button");
   button.type = "button";
@@ -473,6 +617,16 @@ function createEdgeButton(className, used, label, move) {
 
 function getGameMessage() {
   const { current_player: player, winner, draw, kind, owners } = currentGame;
+  if (kind === "hangman") {
+    if (winner) {
+      return winner === currentGame.guesser
+        ? `${getPlayerName(winner)} acertou! A palavra era ${currentGame.word}.`
+        : `${getPlayerName(winner)} venceu! A palavra era ${currentGame.word}.`;
+    }
+    if (currentGame.phase === "setting-word") return `${getPlayerName(currentGame.word_setter)}, escolha uma palavra secreta.`;
+    if (currentGame.phase === "passing-device") return `Palavra guardada. Passe o dispositivo para ${getPlayerName(currentGame.guesser)}.`;
+    return `Vez de ${getPlayerName(currentGame.guesser)}: tente uma letra ou a palavra completa.`;
+  }
   if (winner === "draw" || draw) return "Deu velha! Que tal uma revanche?";
   if (winner) return `${getPlayerName(winner)} venceu! Que tal uma revanche?`;
   if (kind === "dots-and-boxes") {

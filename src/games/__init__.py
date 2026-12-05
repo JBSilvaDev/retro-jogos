@@ -3,6 +3,7 @@
 import json
 
 from .dots_and_boxes import DotsAndBoxes
+from .hangman import Hangman
 from .tic_tac_toe import TicTacToe
 
 
@@ -13,6 +14,8 @@ def create_game(kind, size=3, starting_player="X"):
         return TicTacToe(starting_player=starting_player).state
     if kind == "dots-and-boxes":
         return DotsAndBoxes(size=size, starting_player=starting_player).state
+    if kind == "hangman":
+        return Hangman(starting_player=starting_player).state
     raise ValueError("Jogo desconhecido.")
 
 
@@ -21,6 +24,8 @@ def apply_move(state, move):
         game = TicTacToe(state)
     elif state["kind"] == "dots-and-boxes":
         game = DotsAndBoxes(state)
+    elif state["kind"] == "hangman":
+        game = Hangman(state)
     else:
         raise ValueError("Jogo desconhecido.")
     return game.apply_move(move)

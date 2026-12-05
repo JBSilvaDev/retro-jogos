@@ -8,8 +8,9 @@ Jogos rápidos para desafiar outra pessoa no mesmo dispositivo. Sem conta e sem 
 
 - **Jogo da velha**: disputas rápidas de X contra O, com placar salvo no dispositivo.
 - **Complete os quadrados**: escolha ao abrir um jogo novo uma grade de 4×4 a 8×8 pontos, equivalente a 3×3 a 7×7 quadros.
+- **Jogo da forca**: uma pessoa escolhe uma palavra e a outra tenta adivinhar letra por letra ou arrisca a palavra inteira. Cada erro desenha uma parte do bonequinho; errar a palavra completa encerra a rodada na hora.
 
-Personalize os nomes dos dois jogadores e use **Limpar nomes** para remover os nomes salvos e voltar aos padrões. O jogo destaca de quem é a vez; no jogo da velha, uma linha marca a combinação vencedora. **Nova partida** começa outra rodada sem alterar o placar; **Reiniciar jogo** zera a pontuação do jogo atual.
+Personalize os nomes dos dois jogadores e use **Limpar nomes** para remover os nomes salvos e voltar aos padrões. O jogo destaca de quem é a vez; no jogo da velha, uma linha marca a combinação vencedora. Na forca, os papéis se alternam a cada nova partida. **Nova partida** começa outra rodada sem alterar o placar; **Reiniciar jogo** zera a pontuação do jogo atual.
 
 ## Como jogar
 
