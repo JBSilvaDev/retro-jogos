@@ -3,10 +3,43 @@ const STORAGE_KEY = "joga-junto-scores";
 const PLAYER_NAMES_KEY = "joga-junto-player-names";
 const GAME_MODULES = ["__init__.py", "base.py", "tic_tac_toe.py", "dots_and_boxes.py"];
 const defaultPlayerNames = { X: "Jogador X", O: "Jogador O" };
-const gameNames = {
-  "tic-tac-toe": "Jogo da velha",
-  "dots-and-boxes": "Complete os quadrados",
-};
+const gameCatalog = [
+  {
+    kind: "tic-tac-toe",
+    title: "Jogo da velha",
+    category: "ESTRATÉGIA",
+    description: "Três em linha. Uma mente afiada. Quem leva a melhor?",
+    icon: { primary: "✕", secondary: "○" },
+    artwork: {
+      className: "tic-art",
+      symbols: ["×", "○", "×", "○", "×", "○", "×", "○", "×"],
+    },
+  },
+  {
+    kind: "dots-and-boxes",
+    title: "Complete os quadrados",
+    category: "TERRITÓRIO",
+    description: "Ligue os pontos, feche quadrados e conquiste o tabuleiro.",
+    icon: { primary: "⠿", className: "dots-icon" },
+    artwork: {
+      className: "dots-art",
+      symbols: Array(16).fill("•"),
+    },
+    sizeControl: {
+      id: "dots-size",
+      label: "Pontos por lado (quadros = pontos − 1)",
+      ariaLabel: "Tamanho do tabuleiro de Complete os quadrados",
+      options: [
+        { value: 4, gameSize: 3, label: "4 × 4 pontos · 3 × 3 quadros" },
+        { value: 5, gameSize: 4, label: "5 × 5 pontos · 4 × 4 quadros" },
+        { value: 6, gameSize: 5, label: "6 × 6 pontos · 5 × 5 quadros" },
+        { value: 7, gameSize: 6, label: "7 × 7 pontos · 6 × 6 quadros" },
+        { value: 8, gameSize: 7, label: "8 × 8 pontos · 7 × 7 quadros" },
+      ],
+    },
+  },
+];
+const gameNames = Object.fromEntries(gameCatalog.map(({ kind, title }) => [kind, title]));
 
 const elements = {
   home: document.querySelector("#home-screen"),
@@ -132,6 +165,96 @@ function newGame(kind, size = 3, startingPlayer = "X") {
   elements.game.hidden = false;
   window.scrollTo({ top: 0, behavior: "smooth" });
   renderGame();
+}
+
+function createGameCard(game) {
+  const card = document.createElement("article");
+  card.className = "game-card";
+
+  const topLine = document.createElement("div");
+  topLine.className = "card-topline";
+  const icon = document.createElement("span");
+  icon.className = `game-icon${game.icon.className ? ` ${game.icon.className}` : ""}`;
+  icon.setAttribute("aria-hidden", "true");
+  icon.append(document.createTextNode(game.icon.primary));
+  if (game.icon.secondary) {
+    const secondaryIcon = document.createElement("i");
+    secondaryIcon.textContent = game.icon.secondary;
+    icon.append(secondaryIcon);
+  }
+  const category = document.createElement("span");
+  category.className = "card-tag";
+  category.textContent = game.category;
+  topLine.append(icon, category);
+
+  const artwork = document.createElement("div");
+  artwork.className = `card-art ${game.artwork?.className || "generic-art"}`;
+  artwork.setAttribute("aria-hidden", "true");
+  const symbols = game.artwork?.symbols || [game.icon.primary];
+  for (const symbol of symbols) {
+    const item = document.createElement("span");
+    item.textContent = symbol;
+    artwork.append(item);
+  }
+
+  const copy = document.createElement("div");
+  copy.className = "card-copy";
+  const title = document.createElement("h3");
+  title.textContent = game.title;
+  const description = document.createElement("p");
+  description.textContent = game.description;
+  copy.append(title, description);
+
+  const cardContent = [topLine, artwork, copy];
+  if (game.sizeControl) cardContent.push(createSizeControl(game.sizeControl));
+
+  const actions = document.createElement("div");
+  actions.className = "card-actions";
+  const playButton = document.createElement("button");
+  playButton.className = "button button-primary game-launch";
+  playButton.type = "button";
+  playButton.dataset.game = game.kind;
+  playButton.append(document.createTextNode("Jogar"));
+  const arrow = document.createElement("span");
+  arrow.setAttribute("aria-hidden", "true");
+  arrow.textContent = "→";
+  playButton.append(arrow);
+  playButton.addEventListener("click", () => newGame(game.kind, selectedGameSize(game)));
+  actions.append(playButton);
+  cardContent.push(actions);
+  card.append(...cardContent);
+  return card;
+}
+
+function createSizeControl(control) {
+  const label = document.createElement("label");
+  label.className = "game-size-control";
+  label.htmlFor = control.id;
+  label.append(document.createTextNode(control.label));
+  const select = document.createElement("select");
+  select.id = control.id;
+  select.setAttribute("aria-label", control.ariaLabel);
+  for (const optionData of control.options) {
+    const option = document.createElement("option");
+    option.value = optionData.value;
+    option.dataset.gameSize = optionData.gameSize;
+    option.textContent = optionData.label;
+    select.append(option);
+  }
+  label.append(select);
+  return label;
+}
+
+function renderGameCards() {
+  const grid = document.querySelector(".game-grid");
+  grid.replaceChildren(...gameCatalog.map(createGameCard));
+  document.querySelector(".game-count").textContent = `${String(gameCatalog.length).padStart(2, "0")} JOGOS`;
+}
+
+function selectedGameSize(game) {
+  if (!game.sizeControl) return 3;
+  const selectedOption = document.getElementById(game.sizeControl.id).selectedOptions[0];
+  return Number(selectedOption.dataset.gameSize);
 }
 
 function restartGame() {
@@ -301,13 +424,8 @@ function getGameMessage() {
   return `Vez de ${getPlayerName(player)} · jogada pendente`;
 }
 
-function selectedBoardSize(kind) {
-  return kind === "dots-and-boxes" ? Number(document.querySelector("#dots-size").value) - 1 : 3;
-}
+renderGameCards();
 
-document.querySelectorAll(".game-launch").forEach((button) => {
-  button.addEventListener("click", () => newGame(button.dataset.game, selectedBoardSize(button.dataset.game)));
-});
 for (const [mark, input] of [["X", elements.playerXName], ["O", elements.playerOName]]) {
   input.addEventListener("change", () => {
     playerNames[mark] = normalizePlayerName(input.value, defaultPlayerNames[mark]);

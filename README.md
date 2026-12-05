@@ -13,7 +13,7 @@ Personalize os nomes dos dois jogadores e use **Limpar nomes** para remover os n
 
 ## Como jogar
 
-Escolha **Jogar local** e passe o dispositivo entre as duas pessoas. Os jogos são para duas pessoas no mesmo dispositivo.
+Escolha **Jogar** no card do jogo desejado e passe o dispositivo entre as duas pessoas. Os jogos são para duas pessoas no mesmo dispositivo.
 
 ## Jogar offline
 

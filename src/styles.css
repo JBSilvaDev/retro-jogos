@@ -60,6 +60,8 @@ h1, h2, h3, p { margin-top: 0; }
 .dots-icon { color: var(--lime); font-size: 20px; letter-spacing: 0; }
 .card-tag { color: #8890a0; font-size: 9px; font-weight: 700; letter-spacing: 1.3px; }
 .card-art { height: 115px; display: grid; place-content: center; margin: 15px -4px 17px; }
+.generic-art { color: var(--lime); font-size: 52px; }
+.generic-art span { text-shadow: 0 0 16px rgb(215 247 91 / 35%); }
 .tic-art { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 34px); }
 .tic-art span { display: grid; place-items: center; color: var(--pink); font-family: "Space Grotesk", sans-serif; font-size: 23px; font-weight: 600; }
 .tic-art span:nth-child(3n + 2), .tic-art span:nth-child(3n) { border-left: 1px solid #3d4659; }
