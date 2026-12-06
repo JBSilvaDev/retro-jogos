@@ -213,12 +213,15 @@ h1, h2, h3, p { margin-top: 0; }
 .race-scenery { position: absolute; display: grid; place-items: stretch; overflow: visible; transform: translateX(-50%); filter: drop-shadow(0 5px 5px rgb(0 0 0 / 35%)); pointer-events: none; }
 .race-scenery.is-unrevealed, .race-road-sign.is-unrevealed { visibility: hidden; }
 .race-scenery-art { display: block; width: 100%; height: 100%; overflow: visible; }
-.race-road-sign { position: absolute; display: block; transform: translateX(-50%); filter: drop-shadow(0 3px 3px rgb(0 0 0 / 42%)); pointer-events: none; }
+.race-road-sign { position: absolute; display: block; padding: 0; border: 0; appearance: none; background: transparent; color: inherit; font: inherit; transform: translateX(-50%); filter: drop-shadow(0 3px 3px rgb(0 0 0 / 42%)); cursor: pointer; pointer-events: auto; }
+.race-road-sign:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+.race-road-sign:not(.is-detail-visible) .race-road-sign-board { grid-template-columns: 1fr; }
+.race-road-sign:not(.is-detail-visible) .race-road-sign-label { display: none; }
 .race-road-sign-post { position: absolute; top: 40%; bottom: 0; left: 50%; width: 5%; border: 1px solid #5b5241; border-radius: 2px; background: linear-gradient(90deg, #705f45, #d0bd88 48%, #78674c); transform: translateX(-50%); }
 .race-road-sign-board { position: absolute; top: 0; left: 0; z-index: 1; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 3%; width: 100%; height: 58%; padding: 2% 4%; border: 1px solid #e8dfb0; border-radius: 5px; background: linear-gradient(145deg, #355c50, #1d3d3a); box-shadow: inset 0 1px rgb(255 255 255 / 22%), inset 0 -3px rgb(0 0 0 / 28%), 0 2px 0 #152a2a; color: #f3edc5; font-size: var(--sign-font-size); font-weight: 800; line-height: 1.05; text-align: center; }
 .race-road-sign-icon { color: #e6d77c; font-size: 1.2em; }
 .race-road-sign-label { overflow-wrap: anywhere; text-shadow: 0 1px 2px #122321; }
-.race-cell { position: absolute; display: grid; place-items: center; border: 1px solid #748777; border-radius: 22px; background: linear-gradient(155deg, #637d70, #435d55 58%, #344949); box-shadow: inset 0 2px rgb(255 255 255 / 24%), inset 0 -4px rgb(0 0 0 / 22%), 0 var(--cell-shadow-y) 0 #17232c, 0 var(--cell-shadow-fall) var(--cell-shadow-blur) rgb(0 0 0 / 42%); transform: translate(-50%, -50%); transform-origin: center; transition: filter .2s, border-color .2s; }
+.race-cell { position: absolute; display: grid; place-items: center; border: 1px solid #748777; border-radius: 22px; background: linear-gradient(155deg, #637d70, #435d55 58%, #344949); box-shadow: inset 0 2px rgb(255 255 255 / 24%), inset 0 -4px rgb(0 0 0 / 22%), 0 var(--cell-shadow-y) 0 #17232c, 0 var(--cell-shadow-fall) var(--cell-shadow-blur) rgb(0 0 0 / 42%); transform: translate(-50%, -50%); transform-origin: center; transition: filter .2s, border-color .2s; cursor: pointer; pointer-events: auto; }
 .race-cell.is-unrevealed { visibility: hidden; pointer-events: none; }
 .race-cell.is-unveiling { animation: race-house-reveal .14s cubic-bezier(.18, .8, .22, 1) both; }
 .race-cell.is-alt { background: linear-gradient(155deg, #5b7467, #3d554e 58%, #2c4140); }

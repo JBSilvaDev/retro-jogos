@@ -112,6 +112,8 @@ let raceCameraOffsetY = 0;
 let raceCameraAnchorHouse = 1;
 let raceCameraHouseSpacing = 70;
 let raceManualCameraHouse;
+let raceSelectedHouse;
+let raceIgnoreNextClick = false;
 let raceFurthestHouseReached = 1;
 let raceLastVisibleHouse = 0;
 let raceExploredHouseThrough = 1;
@@ -236,6 +238,7 @@ function newGame(kind, size = 3, startingPlayer = "X") {
     raceCameraAnchorHouse = 1;
     raceCameraHouseSpacing = 70;
     raceManualCameraHouse = undefined;
+    raceSelectedHouse = undefined;
   }
   currentGame = JSON.parse(pyodide.globals.get("create_game_json")(kind, size, startingPlayer));
   currentGame.player_names = { ...playerNames };
@@ -354,11 +357,14 @@ function createRaceScenery(type, house, point, side, visibleThrough) {
   return scenery;
 }
 
-function createRaceRoadSign(effect, house, point, side, scenePixelRatio, visibleThrough) {
-  const sign = document.createElement("div");
+function createRaceRoadSign(effect, house, point, side, scenePixelRatio, visibleThrough, showLabel) {
+  const sign = document.createElement("button");
+  sign.type = "button";
   sign.className = "race-road-sign";
   sign.dataset.house = String(house);
-  sign.setAttribute("aria-hidden", "true");
+  sign.setAttribute("aria-label", `Ver efeito da casa ${house}: ${effect.label}`);
+  sign.setAttribute("aria-expanded", String(showLabel));
+  sign.classList.toggle("is-detail-visible", showLabel);
   const scale = point.scale;
   const centerX = point.x + side * 180 * scale;
   const topY = point.y - 71 * scale;
@@ -603,6 +609,7 @@ function startRaceRoll() {
   if (currentGame?.kind !== "board-race" || raceAnimationActive || currentGame.winner) return;
   elements.raceFloatingDie.blur();
   raceManualCameraHouse = undefined;
+  raceSelectedHouse = undefined;
   raceCameraOffsetX = 0;
   raceCameraOffsetY = 0;
   if (currentGame.skip_turns[currentGame.current_player]) {
@@ -881,6 +888,16 @@ function revealRaceHousesInViewport() {
   );
 }
 
+function focusRaceCameraOnHouse(house, showDetails = false) {
+  raceManualCameraHouse = house;
+  raceSelectedHouse = showDetails ? house : undefined;
+  raceCameraAnchorHouse = house;
+  raceCameraHouseSpacing = 70;
+  raceCameraOffsetX = 0;
+  raceCameraOffsetY = 0;
+  renderGame();
+}
+
 function focusRaceCameraOnVisibleHouse() {
   const viewport = elements.board.getBoundingClientRect();
   const focusX = viewport.left + viewport.width / 2;
@@ -901,12 +918,7 @@ function focusRaceCameraOnVisibleHouse() {
   }
 
   if (closestHouse === undefined) return;
-  raceManualCameraHouse = closestHouse;
-  raceCameraAnchorHouse = closestHouse;
-  raceCameraHouseSpacing = 70;
-  raceCameraOffsetX = 0;
-  raceCameraOffsetY = 0;
-  renderGame();
+  focusRaceCameraOnHouse(closestHouse);
 }
 
 function initializeRaceBoardNavigation() {
@@ -916,9 +928,11 @@ function initializeRaceBoardNavigation() {
   viewport.addEventListener("pointerdown", (event) => {
     if (
       currentGame?.kind !== "board-race" ||
+      raceAnimationActive ||
       event.button !== 0 ||
       event.target.closest("button, a, input")
     ) return;
+    raceIgnoreNextClick = false;
     pointerStart = {
       pointerId: event.pointerId,
       x: event.clientX,
@@ -952,13 +966,19 @@ function initializeRaceBoardNavigation() {
     if (viewport.hasPointerCapture(event.pointerId)) {
       viewport.releasePointerCapture(event.pointerId);
     }
-    if (shouldRefocus) focusRaceCameraOnVisibleHouse();
+    if (shouldRefocus) {
+      raceIgnoreNextClick = true;
+      window.setTimeout(() => {
+        raceIgnoreNextClick = false;
+      }, 0);
+      focusRaceCameraOnVisibleHouse();
+    }
   };
   viewport.addEventListener("pointerup", stopDragging);
   viewport.addEventListener("pointercancel", stopDragging);
   viewport.addEventListener("lostpointercapture", stopDragging);
   viewport.addEventListener("keydown", (event) => {
-    if (currentGame?.kind !== "board-race") return;
+    if (currentGame?.kind !== "board-race" || raceAnimationActive) return;
     const distance = event.shiftKey ? 180 : 60;
     if (event.key === "ArrowUp") raceCameraOffsetY += distance;
     else if (event.key === "ArrowDown") raceCameraOffsetY -= distance;
@@ -969,6 +989,12 @@ function initializeRaceBoardNavigation() {
     applyRaceCameraTransform();
     revealRaceHousesInViewport();
     focusRaceCameraOnVisibleHouse();
+  });
+  viewport.addEventListener("click", (event) => {
+    if (raceIgnoreNextClick || raceAnimationActive) return;
+    const target = event.target.closest(".race-road-sign, .race-cell");
+    if (!target || target.classList.contains("is-unrevealed")) return;
+    focusRaceCameraOnHouse(Number(target.dataset.house), true);
   });
 }
 
@@ -1337,7 +1363,17 @@ function renderBoardRace() {
     }
     if (effect) {
       const signSide = sceneryType ? -scenerySide : point.x >= RACE_SCENE_WIDTH / 2 ? -1 : 1;
-      track.append(createRaceRoadSign(effect, house, point, signSide, scenePixelRatio, visibleThrough));
+      const hasOccupant = positions.X === house || positions.O === house;
+      const showLabel = hasOccupant || raceSelectedHouse === house;
+      track.append(createRaceRoadSign(
+        effect,
+        house,
+        point,
+        signSide,
+        scenePixelRatio,
+        visibleThrough,
+        showLabel,
+      ));
     }
     const cell = document.createElement("div");
     const alternatingSurface = house % 4 === 2 || house % 4 === 3;
@@ -1380,7 +1416,6 @@ function renderBoardRace() {
       effectIcon.className = "race-effect-icon";
       effectIcon.textContent = effectSymbols[effect.type];
       effectIcon.setAttribute("aria-hidden", "true");
-      cell.title = effect.label;
       cell.append(effectIcon);
     }
     for (const mark of occupants) {
