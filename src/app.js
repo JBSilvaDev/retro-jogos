@@ -105,6 +105,22 @@ let raceVisualPositions;
 let raceAnimationActive = false;
 let raceAnimationPlayer;
 let raceHopPlayer;
+let raceBoardIsDragging = false;
+let raceCameraBase = { x: 0, y: 0, zoom: 1 };
+let raceCameraOffsetX = 0;
+let raceCameraOffsetY = 0;
+let raceCameraAnchorHouse = 1;
+let raceCameraHouseSpacing = 70;
+let raceFurthestHouseReached = 1;
+let raceLastVisibleHouse = 0;
+let raceExploredHouseThrough = 1;
+const RACE_HOUSE_LOOKAHEAD = 6;
+const RACE_SCENE_WIDTH = 1000;
+const RACE_SCENE_HEIGHT = 3000;
+const RACE_CAMERA_PERSPECTIVE = 3000;
+const RACE_CAMERA_TILT = 14 * Math.PI / 180;
+const RACE_CAMERA_MAX_ZOOM = 4;
+const RACE_CAMERA_MAX_NEAR_SCALE = 1;
 const sizeSelectionLocked = new Set();
 let scores = loadScores();
 let playerNames = loadPlayerNames();
@@ -209,6 +225,16 @@ function newGame(kind, size = 3, startingPlayer = "X") {
   raceAnimationActive = false;
   raceAnimationPlayer = undefined;
   raceHopPlayer = undefined;
+  if (kind === "board-race") {
+    raceFurthestHouseReached = 1;
+    raceLastVisibleHouse = 0;
+    raceExploredHouseThrough = 1;
+    raceCameraOffsetX = 0;
+    raceCameraOffsetY = 0;
+    raceCameraBase = { x: 0, y: 0, zoom: 1 };
+    raceCameraAnchorHouse = 1;
+    raceCameraHouseSpacing = 70;
+  }
   currentGame = JSON.parse(pyodide.globals.get("create_game_json")(kind, size, startingPlayer));
   currentGame.player_names = { ...playerNames };
   elements.newGameButton.disabled = false;
@@ -219,6 +245,34 @@ function newGame(kind, size = 3, startingPlayer = "X") {
   elements.gameContent.hidden = false;
   window.scrollTo({ top: 0, behavior: "smooth" });
   renderGame();
+}
+
+function getRaceScenePoint(progress) {
+  const house = 1 + progress * (currentGame.finish - 1);
+  const houseOffset = house - raceCameraAnchorHouse;
+  const scale = Math.min(
+    RACE_CAMERA_MAX_NEAR_SCALE,
+    0.13 + 0.87 * Math.exp(-houseOffset / 5),
+  );
+  return {
+    x: RACE_SCENE_WIDTH / 2 + Math.sin(progress * Math.PI * 5) * 320 * scale,
+    y: RACE_SCENE_HEIGHT * 0.62 - houseOffset * raceCameraHouseSpacing,
+    scale,
+  };
+}
+
+function getRaceTrailPath(points, sideDepth = 0) {
+  const leftEdge = points.map(({ x, y, scale }) => ({
+    x: x - 90 * scale,
+    y: y + sideDepth * scale,
+  }));
+  const rightEdge = [...points].reverse().map(({ x, y, scale }) => ({
+    x: x + 90 * scale,
+    y: y + sideDepth * scale,
+  }));
+  return [...leftEdge, ...rightEdge]
+    .map(({ x, y }, index) => `${index === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`)
+    .join(" ") + " Z";
 }
 
 function renderRaceDieFace(die, value) {
@@ -430,6 +484,7 @@ function playMove(move, { deferRaceAnimation = false } = {}) {
 
 function startRaceRoll() {
   if (currentGame?.kind !== "board-race" || raceAnimationActive || currentGame.winner) return;
+  elements.raceFloatingDie.blur();
   if (currentGame.skip_turns[currentGame.current_player]) {
     playMove({ action: "roll" });
     return;
@@ -584,6 +639,176 @@ function finishRaceAnimation() {
   renderGame();
 }
 
+function getRaceCameraPoint(house, sceneWidth, sceneHeight) {
+  const point = getRaceScenePoint((house - 1) / (currentGame.finish - 1));
+  const pixelRatio = sceneWidth / RACE_SCENE_WIDTH;
+  const distanceFromCamera = sceneHeight - point.y * pixelRatio;
+  const perspectiveScale = RACE_CAMERA_PERSPECTIVE /
+    (RACE_CAMERA_PERSPECTIVE + distanceFromCamera * Math.sin(RACE_CAMERA_TILT));
+
+  return {
+    x: sceneWidth / 2 + (point.x * pixelRatio - sceneWidth / 2) * perspectiveScale,
+    y: sceneHeight - distanceFromCamera * Math.cos(RACE_CAMERA_TILT) * perspectiveScale,
+    width: 110 * point.scale * pixelRatio * perspectiveScale,
+    height: 58 * point.scale * pixelRatio * perspectiveScale,
+    scale: point.scale * perspectiveScale,
+  };
+}
+
+function applyRaceCameraTransform(scene = elements.board.querySelector(".race-scene")) {
+  if (!scene) return;
+  scene.style.transform =
+    `translate3d(${raceCameraBase.x + raceCameraOffsetX}px, ${raceCameraBase.y + raceCameraOffsetY}px, 0) scale(${raceCameraBase.zoom})`;
+}
+
+function updateRaceCamera(scene, positions) {
+  if (!raceBoardIsDragging) {
+    const sceneWidth = scene.clientWidth;
+    const sceneHeight = scene.clientHeight;
+    const viewportWidth = elements.board.clientWidth;
+    const viewportHeight = elements.board.clientHeight;
+    const points = ["X", "O"].map((mark) => {
+      const point = getRaceCameraPoint(positions[mark], sceneWidth, sceneHeight);
+      return {
+        scale: point.scale,
+        left: point.x - point.width / 2,
+        right: point.x + point.width / 2,
+        top: point.y - point.height / 2,
+        bottom: point.y + point.height / 2,
+      };
+    });
+    const bounds = {
+      left: Math.min(...points.map(({ left }) => left)),
+      right: Math.max(...points.map(({ right }) => right)),
+      top: Math.min(...points.map(({ top }) => top)),
+      bottom: Math.max(...points.map(({ bottom }) => bottom)),
+    };
+    const averageHouseScale = points.reduce((total, point) => total + point.scale, 0) / points.length;
+    const desiredZoom = Math.min(RACE_CAMERA_MAX_ZOOM, 1.4 / averageHouseScale);
+    const fitZoom = Math.min(
+      (viewportWidth - 48) / (bounds.right - bounds.left),
+      (viewportHeight - 108) / (bounds.bottom - bounds.top),
+    );
+    const zoom = Math.min(desiredZoom, fitZoom);
+    const centerX = (bounds.left + bounds.right) / 2;
+    const centerY = (bounds.top + bounds.bottom) / 2;
+    const visibleHeight = (bounds.bottom - bounds.top) * zoom;
+    const anchorY = Math.max(
+      24 + visibleHeight / 2,
+      Math.min(viewportHeight - 76 - visibleHeight / 2, viewportHeight * 0.68),
+    );
+    raceCameraBase = {
+      x: viewportWidth / 2 - centerX * zoom,
+      y: anchorY - centerY * zoom,
+      zoom,
+    };
+    raceCameraOffsetX = 0;
+    raceCameraOffsetY = 0;
+  }
+  applyRaceCameraTransform(scene);
+}
+
+function revealRaceHousesInViewport() {
+  if (currentGame?.kind !== "board-race") return;
+  const viewport = elements.boardScroll.getBoundingClientRect();
+  let furthestVisibleHouse = raceExploredHouseThrough;
+
+  for (const cell of elements.board.querySelectorAll(".race-cell.is-unrevealed")) {
+    const bounds = cell.getBoundingClientRect();
+    const intersectsViewport =
+      bounds.bottom > viewport.top &&
+      bounds.top < viewport.bottom &&
+      bounds.right > viewport.left &&
+      bounds.left < viewport.right;
+    if (intersectsViewport) {
+      furthestVisibleHouse = Math.max(furthestVisibleHouse, Number(cell.dataset.house));
+    }
+  }
+
+  if (furthestVisibleHouse <= raceExploredHouseThrough) return;
+  const previousExploredHouse = raceExploredHouseThrough;
+  raceExploredHouseThrough = furthestVisibleHouse;
+  const naturalHorizon = Math.min(
+    currentGame.finish,
+    raceFurthestHouseReached + RACE_HOUSE_LOOKAHEAD,
+  );
+  const visibleThrough = Math.min(
+    currentGame.finish,
+    Math.max(naturalHorizon, raceExploredHouseThrough),
+  );
+  for (const cell of elements.board.querySelectorAll(".race-cell")) {
+    const house = Number(cell.dataset.house);
+    if (house > visibleThrough) continue;
+    cell.classList.remove("is-unrevealed");
+    cell.removeAttribute("aria-hidden");
+    if (house > previousExploredHouse) cell.classList.add("is-unveiling");
+  }
+  raceLastVisibleHouse = Math.max(raceLastVisibleHouse, visibleThrough);
+  const track = elements.board.querySelector(".race-track");
+  track?.setAttribute(
+    "aria-label",
+    visibleThrough === currentGame.finish
+      ? `Trilha completa com ${currentGame.finish} casas`
+      : `Trilha com ${currentGame.finish} casas; visíveis até a casa ${visibleThrough}`,
+  );
+}
+
+function initializeRaceBoardNavigation() {
+  const viewport = elements.boardScroll;
+  let pointerStart;
+
+  viewport.addEventListener("pointerdown", (event) => {
+    if (
+      currentGame?.kind !== "board-race" ||
+      event.button !== 0 ||
+      event.target.closest("button, a, input")
+    ) return;
+    pointerStart = {
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      offsetX: raceCameraOffsetX,
+      offsetY: raceCameraOffsetY,
+    };
+    raceBoardIsDragging = true;
+    viewport.classList.add("is-dragging");
+    viewport.setPointerCapture(event.pointerId);
+  });
+
+  viewport.addEventListener("pointermove", (event) => {
+    if (!pointerStart || event.pointerId !== pointerStart.pointerId) return;
+    raceCameraOffsetX = pointerStart.offsetX + event.clientX - pointerStart.x;
+    raceCameraOffsetY = pointerStart.offsetY + event.clientY - pointerStart.y;
+    applyRaceCameraTransform();
+    revealRaceHousesInViewport();
+  });
+
+  const stopDragging = (event) => {
+    if (!pointerStart || event.pointerId !== pointerStart.pointerId) return;
+    pointerStart = undefined;
+    raceBoardIsDragging = false;
+    viewport.classList.remove("is-dragging");
+    if (viewport.hasPointerCapture(event.pointerId)) {
+      viewport.releasePointerCapture(event.pointerId);
+    }
+  };
+  viewport.addEventListener("pointerup", stopDragging);
+  viewport.addEventListener("pointercancel", stopDragging);
+  viewport.addEventListener("lostpointercapture", stopDragging);
+  viewport.addEventListener("keydown", (event) => {
+    if (currentGame?.kind !== "board-race") return;
+    const distance = event.shiftKey ? 180 : 60;
+    if (event.key === "ArrowUp") raceCameraOffsetY += distance;
+    else if (event.key === "ArrowDown") raceCameraOffsetY -= distance;
+    else if (event.key === "ArrowLeft") raceCameraOffsetX += distance;
+    else if (event.key === "ArrowRight") raceCameraOffsetX -= distance;
+    else return;
+    event.preventDefault();
+    applyRaceCameraTransform();
+    revealRaceHousesInViewport();
+  });
+}
+
 function recordWinner(previousWinner, winner) {
   if (!previousWinner && winner && winner !== "draw") {
     scores[currentGame.kind][winner] += 1;
@@ -602,6 +827,17 @@ function renderGame() {
   elements.board.setAttribute("aria-label", gameNames[currentGame.kind]);
   elements.boardScroll.classList.toggle("board-scroll-hangman", currentGame.kind === "hangman");
   elements.boardScroll.classList.toggle("board-scroll-race", isBoardRace);
+  if (isBoardRace) {
+    elements.boardScroll.setAttribute("role", "region");
+    elements.boardScroll.setAttribute("aria-label", "Trilha arrastável; use as setas para navegar");
+    elements.boardScroll.tabIndex = 0;
+  } else {
+    raceBoardIsDragging = false;
+    elements.boardScroll.classList.remove("is-dragging");
+    elements.boardScroll.removeAttribute("role");
+    elements.boardScroll.removeAttribute("aria-label");
+    elements.boardScroll.removeAttribute("tabindex");
+  }
   elements.hangmanCompanion.hidden = !isHangman;
   if (!isBoardRace) elements.raceFloatingDie.hidden = true;
 
@@ -838,11 +1074,86 @@ function renderBoardRace() {
   );
   renderRaceDieFace(elements.raceFloatingDieFace, currentGame.last_roll);
 
+  const positions = raceVisualPositions || currentGame.positions;
+  raceCameraAnchorHouse = (positions.X + positions.O) / 2;
+  raceCameraHouseSpacing = Math.min(
+    70,
+    (RACE_SCENE_HEIGHT * 0.72) / Math.max(1, Math.abs(positions.X - positions.O)),
+  );
+  raceFurthestHouseReached = Math.max(
+    raceFurthestHouseReached,
+    positions.X,
+    positions.O,
+  );
+  const naturalHorizon = Math.min(
+    currentGame.finish,
+    raceFurthestHouseReached + RACE_HOUSE_LOOKAHEAD,
+  );
+  const previousVisibleHouse = raceLastVisibleHouse;
+  const animateNewHouses = Boolean(raceVisualPositions) && previousVisibleHouse > 0;
+  const visibleThrough = Math.min(
+    currentGame.finish,
+    Math.max(naturalHorizon, raceExploredHouseThrough),
+  );
+  const scenePixelRatio = Math.min(elements.board.clientWidth || 520, 520) / RACE_SCENE_WIDTH;
+
   const track = document.createElement("div");
   track.className = "race-track";
   track.setAttribute("role", "list");
-  track.setAttribute("aria-label", "Trilha com 50 casas");
-  const positions = raceVisualPositions || currentGame.positions;
+  const sceneNamespace = "http://www.w3.org/2000/svg";
+  const trailSamples = Array.from({ length: 301 }, (_, index) =>
+    getRaceScenePoint(index / 300));
+  const trailSvg = document.createElementNS(sceneNamespace, "svg");
+  trailSvg.classList.add("race-trail");
+  trailSvg.setAttribute("viewBox", `0 0 ${RACE_SCENE_WIDTH} ${RACE_SCENE_HEIGHT}`);
+  trailSvg.setAttribute("preserveAspectRatio", "none");
+  trailSvg.setAttribute("aria-hidden", "true");
+
+  const definitions = document.createElementNS(sceneNamespace, "defs");
+  const surfaceGradient = document.createElementNS(sceneNamespace, "linearGradient");
+  surfaceGradient.id = "race-trail-surface";
+  surfaceGradient.setAttribute("x1", "0");
+  surfaceGradient.setAttribute("y1", "0");
+  surfaceGradient.setAttribute("x2", "0");
+  surfaceGradient.setAttribute("y2", String(RACE_SCENE_HEIGHT));
+  surfaceGradient.setAttribute("gradientUnits", "userSpaceOnUse");
+  for (const [offset, color] of [
+    ["0%", "#687b68"],
+    ["45%", "#536c58"],
+    ["100%", "#344b4d"],
+  ]) {
+    const stop = document.createElementNS(sceneNamespace, "stop");
+    stop.setAttribute("offset", offset);
+    stop.setAttribute("stop-color", color);
+    surfaceGradient.append(stop);
+  }
+  definitions.append(surfaceGradient);
+
+  const trailSide = document.createElementNS(sceneNamespace, "path");
+  trailSide.setAttribute("d", getRaceTrailPath(trailSamples, 42));
+  trailSide.setAttribute("fill", "#17232c");
+
+  const trailSurface = document.createElementNS(sceneNamespace, "path");
+  trailSurface.setAttribute("d", getRaceTrailPath(trailSamples));
+  trailSurface.setAttribute("fill", "url(#race-trail-surface)");
+  trailSurface.setAttribute("stroke", "#879579");
+  trailSurface.setAttribute("stroke-width", "9");
+  trailSurface.setAttribute("stroke-linejoin", "round");
+
+  const trailCenter = document.createElementNS(sceneNamespace, "polyline");
+  trailCenter.setAttribute(
+    "points",
+    trailSamples.map(({ x, y }) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" "),
+  );
+  trailCenter.setAttribute("fill", "none");
+  trailCenter.setAttribute("stroke", "#d4d89a");
+  trailCenter.setAttribute("stroke-width", "8");
+  trailCenter.setAttribute("stroke-dasharray", "3 34");
+  trailCenter.setAttribute("stroke-linecap", "round");
+  trailCenter.setAttribute("opacity", ".36");
+  trailSvg.append(definitions, trailSide, trailSurface, trailCenter);
+  track.append(trailSvg);
+
   const effectSymbols = {
     advance: "↗",
     back: "↙",
@@ -852,15 +1163,29 @@ function renderBoardRace() {
     "return-to-house": "⇣",
   };
   for (let house = 1; house <= currentGame.finish; house += 1) {
-    const rowFromBottom = Math.floor((house - 1) / 5);
-    const offset = (house - 1) % 5;
-    const column = rowFromBottom % 2 === 0 ? offset + 1 : 5 - offset;
-    const row = 10 - rowFromBottom;
+    const point = getRaceScenePoint((house - 1) / (currentGame.finish - 1));
     const effect = currentGame.special_spaces[String(house)];
     const cell = document.createElement("div");
     cell.className = `race-cell${effect ? " has-effect" : ""}${house === 1 ? " is-start" : ""}${house === currentGame.finish ? " is-finish" : ""}`;
-    cell.style.gridRow = row;
-    cell.style.gridColumn = column;
+    cell.dataset.house = String(house);
+    cell.style.left = `${(point.x / RACE_SCENE_WIDTH) * 100}%`;
+    cell.style.top = `${(point.y / RACE_SCENE_HEIGHT) * 100}%`;
+    cell.style.zIndex = String(Math.round(point.scale * 100));
+    cell.style.width = `${(110 * point.scale / RACE_SCENE_WIDTH) * 100}%`;
+    cell.style.height = `${(58 * point.scale / RACE_SCENE_HEIGHT) * 100}%`;
+    const typeScale = point.scale * scenePixelRatio;
+    cell.style.setProperty("--cell-shadow-y", `${Math.max(1.5, 16 * typeScale)}px`);
+    cell.style.setProperty("--cell-shadow-fall", `${Math.max(3, 22 * typeScale)}px`);
+    cell.style.setProperty("--cell-shadow-blur", `${Math.max(2, 12 * typeScale)}px`);
+    cell.style.setProperty("--cell-label-size", `${Math.max(4, 17 * typeScale)}px`);
+    cell.style.setProperty("--cell-icon-size", `${Math.max(7, 24 * typeScale)}px`);
+    cell.style.setProperty("--cell-icon-font-size", `${Math.max(6, 16 * typeScale)}px`);
+    const isUnrevealed = house > visibleThrough;
+    cell.classList.toggle("is-unrevealed", isUnrevealed);
+    cell.toggleAttribute("aria-hidden", isUnrevealed);
+    if (animateNewHouses && house > previousVisibleHouse && house <= visibleThrough) {
+      cell.classList.add("is-unveiling");
+    }
     cell.setAttribute("role", "listitem");
     const occupants = ["X", "O"].filter((mark) => positions[mark] === house);
     if (currentGame.winner && positions[currentGame.winner] === house) cell.classList.add("has-winner");
@@ -908,7 +1233,19 @@ function renderBoardRace() {
     item.textContent = `${symbol} ${description}`;
     legend.append(item);
   }
-  elements.board.append(track, legend);
+
+  raceLastVisibleHouse = visibleThrough;
+  track.setAttribute(
+    "aria-label",
+    visibleThrough === currentGame.finish
+      ? `Trilha completa com ${currentGame.finish} casas`
+      : `Trilha com ${currentGame.finish} casas; visíveis até a casa ${visibleThrough}`,
+  );
+  const scene = document.createElement("div");
+  scene.className = "race-scene";
+  scene.append(track);
+  elements.board.append(scene, legend);
+  updateRaceCamera(scene, positions);
 }
 
 function createRaceMascot(mark) {
@@ -1072,6 +1409,7 @@ function initializeGamePage() {
   elements.confirmResetButton.addEventListener("click", confirmGameReset);
   if (game.kind === "board-race") {
     elements.raceFloatingDie.addEventListener("click", startRaceRoll);
+    initializeRaceBoardNavigation();
   }
   return game;
 }
