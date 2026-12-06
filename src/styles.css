@@ -203,12 +203,13 @@ h1, h2, h3, p { margin-top: 0; }
 .race-roll-overlay.is-leaving .race-roll-die { animation: race-die-vanish .24s ease-in both; }
 .race-roll-caption { margin: 0; color: #f2f4e8; font-family: "Space Grotesk", sans-serif; font-size: 17px; font-weight: 700; letter-spacing: .2px; opacity: 0; transform: translateY(5px); transition: opacity .18s, transform .18s; }
 .race-roll-overlay.is-landed .race-roll-caption { opacity: 1; transform: translateY(0); }
-.race-track { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; width: min(100%, 520px); margin: 0 auto; padding: 9px; border: 1px solid #39465a; border-radius: 21px; background: radial-gradient(ellipse at 50% 20%, #263b45, #1a2b36 70%); box-shadow: inset 0 1px rgb(255 255 255 / 7%), inset 0 -7px 15px rgb(0 0 0 / 24%), 0 12px 25px rgb(0 0 0 / 24%); }
-.race-cell { position: relative; display: grid; min-width: 0; aspect-ratio: 1.18; place-items: center; overflow: hidden; border: 1px solid #526478; border-radius: 11px; background: linear-gradient(145deg, #344452, #263542); box-shadow: inset 0 2px rgb(255 255 255 / 9%), inset 0 -2px rgb(0 0 0 / 18%), 0 3px 0 #111b26, 0 6px 9px rgb(0 0 0 / 25%); transition: filter .2s, border-color .2s, transform .2s; }
+.race-track { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; width: min(100%, 520px); margin: 0 auto; padding: 9px; border: 1px solid #39465a; border-radius: 21px; background: radial-gradient(ellipse at 50% 20%, #263b45, #1a2b36 70%); box-shadow: inset 0 1px rgb(255 255 255 / 7%), inset 0 -7px 15px rgb(0 0 0 / 24%), 0 12px 25px rgb(0 0 0 / 24%); transform: perspective(1300px) rotateX(7deg); transform-origin: 50% 46%; transform-style: preserve-3d; }
+.race-track::before { position: absolute; inset: 0 0 -8px; z-index: 0; border: 1px solid #64758a; border-radius: inherit; background: linear-gradient(180deg, #64758a, #34495a 15%, #192734); box-shadow: 0 8px 0 #101923, 0 17px 22px rgb(0 0 0 / 32%); content: ""; pointer-events: none; transform: translateY(5px); }
+.race-cell { position: relative; z-index: 1; display: grid; min-width: 0; aspect-ratio: 1.18; place-items: center; overflow: hidden; border: 1px solid #526478; border-radius: 11px; background: linear-gradient(145deg, #344452, #263542); box-shadow: inset 0 2px rgb(255 255 255 / 9%), inset 0 -2px rgb(0 0 0 / 18%), 0 4px 0 #111b26, 0 8px 11px rgb(0 0 0 / 28%); transform: translateZ(4px); transition: filter .2s, border-color .2s, transform .2s; }
 .race-cell:nth-child(4n + 2), .race-cell:nth-child(4n + 3) { background: linear-gradient(145deg, #3a4b51, #2a3b43); }
-.race-cell.has-effect { border-color: #bbbd79; background: linear-gradient(145deg, #4a5143, #303d37); box-shadow: inset 0 2px rgb(255 255 255 / 11%), 0 3px 0 #1b2724, 0 0 11px rgb(215 247 91 / 12%); }
+.race-cell.has-effect { border-color: #bbbd79; background: linear-gradient(145deg, #4a5143, #303d37); box-shadow: inset 0 2px rgb(255 255 255 / 11%), 0 4px 0 #1b2724, 0 0 11px rgb(215 247 91 / 12%); }
 .race-cell.is-start { border-color: #f4a17e; background: linear-gradient(145deg, #694b48, #453743); }
-.race-cell.is-finish { border-color: #d7f75b; background: linear-gradient(145deg, #586444, #344738); box-shadow: inset 0 2px rgb(255 255 255 / 13%), 0 3px 0 #1c2927, 0 0 14px rgb(215 247 91 / 19%); }
+.race-cell.is-finish { border-color: #d7f75b; background: linear-gradient(145deg, #586444, #344738); box-shadow: inset 0 2px rgb(255 255 255 / 13%), 0 4px 0 #1c2927, 0 0 14px rgb(215 247 91 / 19%); }
 .race-cell.has-winner { animation: race-goal-glow .8s ease-in-out infinite alternate; }
 .race-cell-number { position: absolute; top: 4px; left: 6px; color: #c4cfce; font-size: clamp(8px, 1.8vw, 11px); font-weight: 800; line-height: 1; text-shadow: 0 1px 2px #17222a; }
 .race-effect-icon { display: grid; width: 22px; height: 22px; place-items: center; border: 1px solid rgb(215 247 91 / 25%); border-radius: 50%; background: rgb(16 24 28 / 35%); color: #e4f68e; font-size: clamp(11px, 2.4vw, 16px); font-weight: 800; line-height: 1; text-shadow: 0 1px 4px #17222a; }
@@ -334,7 +335,8 @@ h1, h2, h3, p { margin-top: 0; }
   .race-cube-face { padding: 18px; border-radius: 18px; }
   .race-roll-die .race-cube-face .race-die-dot { width: 10px; height: 10px; }
   .race-roll-caption { font-size: 15px; }
-  .race-track { gap: 4px; padding: 7px; border-radius: 17px; }
+  .race-track { gap: 4px; padding: 7px; border-radius: 17px; transform: perspective(1100px) rotateX(5deg); }
+  .race-track::before { inset: 0 0 -6px; transform: translateY(4px); }
   .race-cell { border-radius: 9px; }
   .race-cell-number { top: 3px; left: 4px; }
   .race-effect-icon { width: 19px; height: 19px; }
