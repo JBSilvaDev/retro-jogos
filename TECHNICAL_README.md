@@ -38,7 +38,7 @@ O modo de jogo contra o computador opera de forma totalmente desacoplada de rede
 
 - **Jogo da Velha:** Estratégia de prioridades clássica (vencer em 1 lance -> bloquear vitória do oponente -> ocupar centro -> ocupar cantos -> ocupar laterais).
 - **Complete os Quadrados:** Heurística de busca em grade (completar caixas com 3 lados -> jogar em bordas seguras com 0 ou 1 lado adjacente -> sacrifício tático minimizando perdas caso obrigado).
-- **Jogo da Forca:** Dicionário offline embutido de palavras em português para sorteio automático quando o computador escolhe a palavra; heurística de frequência de letras no português (`A, E, O, S, R, I, N, D, M, T...`) para palpites automáticos quando o computador adivinha.
+- **Jogo da Forca:** No modo contra o computador, a máquina sempre escolhe a palavra e o jogador humano sempre adivinha. Um banco de dados offline com mais de 100 palavras e dicas em português (`HANGMAN_WORDS_WITH_HINTS`) sorteia uma palavra aleatória e apresenta um card com a dica temática (`💡 Dica`) para guiar os palpites do jogador.
 - **Corrida das Casas:** Rolagem automatizada e cadenciada do dado no turno do computador.
 - **Fluxo e Interações:** O método `checkTriggerComputerMove()` monitora o estado e dispara a ação da máquina com delay de ~500ms para simular tempo de resposta natural, bloqueando cliques do usuário enquanto o computador joga.
 
@@ -81,7 +81,7 @@ O Firebase Hosting fornece HTTPS, necessário para instalação do PWA e service
 - `CURRENT_APP_VERSION`, `VERSION_MANIFEST_URL` e `GITHUB_RELEASE_APK_URL` em `src/updater.js`: versão local, manifesto de atualização e fallback público do APK.
 - `version.json`: atualize `version`, `versionCode`, `apkUrl`, `minRequiredVersion`, `releaseNotes` e `publishedAt` ao publicar uma versão. Não coloque tokens, senhas ou credenciais nesse arquivo.
 - Os nomes e placares usam `localStorage` com as chaves `joga-junto-player-names`, `joga-junto-scores` e `joga-junto-play-mode` (para alternar entre modo 2 jogadores local `pvp` e contra computador `pvc`); os dados são locais ao navegador ou ao app instalado.
-- O `service-worker.js` usa caches versionados (`joga-junto-shell-v26` e `joga-junto-runtime-v1`). Incremente o nome do shell quando alterar os arquivos essenciais do app.
+- O `service-worker.js` usa caches versionados (`joga-junto-shell-v27` e `joga-junto-runtime-v1`). Incremente o nome do shell quando alterar os arquivos essenciais do app.
 
 ## PWA e cache
 

@@ -17,7 +17,7 @@ Jogos clássicos e rápidos para desafiar outra pessoa no mesmo dispositivo, com
 
 - **Jogo da velha**: disputas rápidas de X contra O, com traço animado na combinação vencedora e placar salvo no dispositivo.
 - **Complete os quadrados**: escolha ao abrir um jogo novo uma grade de 4×4 a 8×8 pontos (3×3 a 7×7 quadros).
-- **Jogo da forca**: uma pessoa escolhe uma palavra secreta e a outra tenta adivinhar pelo teclado virtual ou palavra completa. Inclui animações dinâmicas e cena comemorativa de velório ao esgotar as tentativas.
+- **Jogo da forca**: no modo 2 jogadores, uma pessoa escolhe a palavra e a outra adivinha; no modo contra o computador, a máquina sorteia a palavra e apresenta uma dica temática para você tentar descobrir letra por letra ou arriscar a palavra completa. Inclui animações dinâmicas e cena comemorativa de velório ao esgotar as tentativas.
 - **Corrida das Casas**: role o dado flutuante com física de cubo 3D e acompanhe os mascotes em uma trilha com efeitos especiais, zoom inteligente e exploração de cenário interativo.
 
 Personalize os nomes dos dois jogadores e use **Limpar nomes** para voltar aos padrões. **Nova partida** começa outra rodada sem alterar o placar acumulado; **Reiniciar jogo** zera a pontuação do jogo atual após confirmação.

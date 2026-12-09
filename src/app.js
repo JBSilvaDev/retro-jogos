@@ -103,6 +103,7 @@ const elements = {
 const PLAY_MODE_KEY = "joga-junto-play-mode";
 let playMode = loadPlayMode();
 let computerMoveTimer;
+let currentHangmanHint = "";
 
 function loadPlayMode() {
   try {
@@ -121,20 +122,128 @@ function savePlayMode(mode) {
   }
 }
 
-const OFFLINE_HANGMAN_WORDS = [
-  "ABACAXI", "AVENTURA", "BANANA", "BICICLETA", "CACHORRO", "CAMINHO", "CASTELO",
-  "CHOCOLATE", "COMPUTADOR", "CORAGEM", "DINOSSAURO", "DRAGAO", "ELEFANTE",
-  "ESMERALDA", "ESTRELA", "FANTASMA", "FLORESTA", "FOGUETE", "FUTEBOL", "GALAXIA",
-  "GIRASSOL", "GUITARRA", "HISTORIA", "HORIZONTE", "ILHA", "INTERNET", "JACARE",
-  "JARDIM", "LABIRINTO", "LAMPADA", "LIVRARIA", "MAGIA", "MELANCIA", "MONTANHA",
-  "MUSICA", "NAVIO", "OCEANO", "ORQUESTRA", "PALAVRA", "PAPAGAIO", "PASSARINHO",
-  "PIRATA", "PLANETA", "ROBO", "SABEDORIA", "TESOURO", "TIGRE", "UNIVERSO",
-  "VAMPIRO", "VIAGEM", "VULCAO", "XADREZ", "ZELADOR", "ARCOIRIS", "BORBOLETA",
-  "CARNAVAL", "DIAMANTE", "FESTIVAL", "GIRAFA", "HARMONIA", "INVENTO", "JANELA",
-  "MELODIA", "NATUREZA", "PINTURA", "QUADRADO", "RELOGIO", "SAPATO", "TELEFONE",
-  "URSO", "VENTANIA", "ZEBRA", "AQUARELA", "BRINQUEDO", "CORACAO", "DESENHO",
-  "ESPELHO", "FAROL", "GAIVOTA", "HOTEL", "JANGADA", "LUA", "MISTERIO",
-  "NUVEM", "PINGUIM", "QUARTO", "RIO", "SORRISO", "TAMBOR", "VAGALUME"
+const HANGMAN_WORDS_WITH_HINTS = [
+  { word: "ABACAXI", hint: "Fruta tropical com casca áspera e coroa de folhas." },
+  { word: "ABELHA", hint: "Inseto voador produtor de mel e pólen." },
+  { word: "AEROPORTO", hint: "Local estruturado para pouso e decolagem de aviões." },
+  { word: "ALMOFADA", hint: "Objeto macio usado para apoio e conforto." },
+  { word: "ANCORA", hint: "Objeto pesado de metal usado para fixar embarcações." },
+  { word: "ANEL", hint: "Pequeno aro ornamental usado no dedo." },
+  { word: "ARANHA", hint: "Animal invertebrado de oito patas que tece teias." },
+  { word: "ARCOIRIS", hint: "Fenômeno óptico que exibe um arco colorido no céu." },
+  { word: "ARVORE", hint: "Planta perene com tronco de madeira e folhas." },
+  { word: "ASTRONAUTA", hint: "Profissional treinado para viajar e trabalhar no espaço." },
+  { word: "AUTOMOVEL", hint: "Veículo motorizado de quatro rodas para transporte." },
+  { word: "BALAO", hint: "Objeto inflável leve que flutua no ar." },
+  { word: "BANANA", hint: "Fruta amarela e curva rica em potássio." },
+  { word: "BARCO", hint: "Embarcação utilizada para navegar sobre as águas." },
+  { word: "BATERIA", hint: "Dispositivo que armazena energia elétrica ou instrumento musical." },
+  { word: "BICICLETA", hint: "Veículo de duas rodas movido pela força dos pedais." },
+  { word: "BINOCULO", hint: "Instrumento óptico para aproximar a visão de objetos distantes." },
+  { word: "BORBOLETA", hint: "Inseto de asas coloridas que passa por metamorfose." },
+  { word: "BUSSOLA", hint: "Instrumento de navegação com agulha magnética que aponta para o norte." },
+  { word: "CABELO", hint: "Fios que crescem no couro cabeludo humano." },
+  { word: "CACHORRO", hint: "Animal domesticado conhecido como o melhor amigo do homem." },
+  { word: "CADEIRA", hint: "Móvel com assento e encosto feito para sentar." },
+  { word: "CAFE", hint: "Bebida quente e escura preparada a partir de grãos moídos." },
+  { word: "CALCULADORA", hint: "Aparelho utilizado para efetuar cálculos matemáticos." },
+  { word: "CAMELO", hint: "Animal com corcovas adaptado ao clima do deserto." },
+  { word: "CAMISA", hint: "Peça de vestuário usada para cobrir o tronco do corpo." },
+  { word: "CANETA", hint: "Instrumento utilizado para escrever ou desenhar com tinta." },
+  { word: "CANGURU", hint: "Marsupial australiano que se locomove aos saltos." },
+  { word: "CARACOL", hint: "Molusco com concha espiral nas costas que se move devagar." },
+  { word: "CASTELO", hint: "Grande fortificação medieval com muralhas e torres." },
+  { word: "CEBOLA", hint: "Vegetal em camadas usado como tempero que pode arder os olhos." },
+  { word: "CELULAR", hint: "Dispositivo eletrônico portátil para comunicação e internet." },
+  { word: "CEREJA", hint: "Pequena fruta avermelhada, redonda e com caroço." },
+  { word: "CHOCOLATE", hint: "Alimento doce preparado à base de cacau." },
+  { word: "CHUVA", hint: "Precipitação de gotas de água vindas das nuvens." },
+  { word: "COELHO", hint: "Pequeno mamífero orelhudo que se alimenta de vegetais." },
+  { word: "COMPUTADOR", hint: "Máquina eletrônica que processa dados e executa programas." },
+  { word: "CORACAO", hint: "Órgão muscular responsável por bombear o sangue pelo corpo." },
+  { word: "CORUJA", hint: "Ave de hábitos noturnos com grandes olhos e excelente visão." },
+  { word: "DADO", hint: "Pequeno cubo com faces numeradas de 1 a 6." },
+  { word: "DIAMANTE", hint: "Mineral brilhante, extremamente duro e de alto valor." },
+  { word: "DINOSSAURO", hint: "Réptil pré-histórico que viveu há milhões de anos." },
+  { word: "DRAGAO", hint: "Criatura mitológica alada frequentemente associada ao fogo." },
+  { word: "ELEFANTE", hint: "Maior mamífero terrestre, caracterizado por sua longa tromba." },
+  { word: "ESCADA", hint: "Estrutura com degraus usada para subir ou descer níveis." },
+  { word: "ESCOVA", hint: "Objeto com cerdas usado para limpar dentes ou pentear cabelos." },
+  { word: "ESPADA", hint: "Arma branca com lâmina comprida e pontiaguda." },
+  { word: "ESPELHO", hint: "Superfície lisa e polida que reflete imagens." },
+  { word: "ESQUELETO", hint: "Conjunto de ossos que dá sustentação e protege o corpo." },
+  { word: "ESTRELA", hint: "Corpo celeste brilhante que emite luz própria no universo." },
+  { word: "FACA", hint: "Utensílio cortante com lâmina afiada usado na cozinha." },
+  { word: "FAROL", hint: "Torre iluminada na costa marítima para guiar embarcações." },
+  { word: "FERRADURA", hint: "Peça de metal curva fixada nos cascos dos cavalos." },
+  { word: "FLORESTA", hint: "Grande extensão de terra densamente coberta por árvores." },
+  { word: "FOGUEIRA", hint: "Fogo controlado feito ao ar livre com pilhas de madeira." },
+  { word: "FOGUETE", hint: "Veículo potente projetado para viajar fora da atmosfera terrestre." },
+  { word: "FORMIGA", hint: "Pequeno inseto que vive em colônias subterrâneas organizadas." },
+  { word: "FUTEBOL", hint: "Esporte coletivo jogado com uma bola entre duas equipes." },
+  { word: "GAIVOTA", hint: "Ave costeira com asas compridas comum perto do mar." },
+  { word: "GALAXIA", hint: "Vasto sistema composto por bilhões de estrelas, poeira e gás." },
+  { word: "GATO", hint: "Pequeno animal felino domesticado conhecido por sua agilidade." },
+  { word: "GAVETA", hint: "Compartimento deslizante em móveis para guardar pertences." },
+  { word: "GELO", hint: "Água em estado sólido sob temperaturas baixas." },
+  { word: "GIRAFA", hint: "Animal herbívoro conhecido pelo seu pescoço muito comprido." },
+  { word: "GIRASSOL", hint: "Flor amarela que gira acompanhando a posição do sol." },
+  { word: "GOLFINHO", hint: "Mamífero marinho inteligente conhecido por seus saltos na água." },
+  { word: "GUITARRA", hint: "Instrumento musical de cordas tocado com palheta ou dedos." },
+  { word: "HELICOPTERO", hint: "Aeronave com rotor de pás horizontais capaz de pairar no ar." },
+  { word: "HIPOPOTAMO", hint: "Grande mamífero semi-aquático africano com boca ampla." },
+  { word: "HOSPITAL", hint: "Local destinado ao atendimento e tratamento de pacientes e doentes." },
+  { word: "ILHA", hint: "Porção de terra cercada de água por todos os lados." },
+  { word: "JACARE", hint: "Réptil carnívoro de couro rígido que habita rios e lagos." },
+  { word: "JANELA", hint: "Abertura na parede de uma construção para entrada de luz e ar." },
+  { word: "JARDIM", hint: "Área externa cultivada com flores, grama e plantas ornamentais." },
+  { word: "JORNAL", hint: "Publicação impressa ou digital com notícias e reportagens diárias." },
+  { word: "LAMPADA", hint: "Dispositivo elétrico fabricado para produzir iluminação artificial." },
+  { word: "LARANJA", hint: "Fruta cítrica de cor alaranjada muito consumida em sucos." },
+  { word: "LEAO", hint: "Grande felino carnívoro conhecido como o rei da selva." },
+  { word: "LIVRO", hint: "Volume de páginas encadernadas com conteúdo escrito ou ilustrado." },
+  { word: "LOBO", hint: "Canídeo selvagem que vive e caça em alcateias." },
+  { word: "MACACO", hint: "Primata ágil habitante de copas de árvores e matas." },
+  { word: "MACARRAO", hint: "Massa alimentícia cozida em água, típica da culinária italiana." },
+  { word: "MARTELO", hint: "Ferramenta manual usada para bater ou fixar pregos." },
+  { word: "MELANCIA", hint: "Fruta grande e pesada com casca verde e interior vermelho e doce." },
+  { word: "MOCHILA", hint: "Bolsa resistente com alças usada para carregar itens nas costas." },
+  { word: "MOEDA", hint: "Pedaço circular de metal usado como meio de pagamento." },
+  { word: "MONTANHA", hint: "Grande elevação natural do relevo que atinge grandes altitudes." },
+  { word: "MORANGO", hint: "Pequena fruta vermelha com sabor levemente ácido e sementes externas." },
+  { word: "NAVIO", hint: "Grande embarcação concebida para transporte aquático de longa distância." },
+  { word: "OCEANO", hint: "Imensa massa de água salgada que cobre a maior parte da Terra." },
+  { word: "OCULOS", hint: "Acessório com lentes apoiado no rosto para auxílio da visão." },
+  { word: "ONIBUS", hint: "Veículo de grande porte destinado ao transporte de vários passageiros." },
+  { word: "PAPAGAIO", hint: "Ave de plumagem colorida com capacidade de reproduzir sons e palavras." },
+  { word: "PIANO", hint: "Instrumento musical de cordas percutidas acionadas por teclado." },
+  { word: "PINGUIM", hint: "Ave marinha adaptada ao frio que nada com rapidez mas não voa." },
+  { word: "PIRATA", hint: "Navegador fora-da-lei que saqueava outras embarcações no mar." },
+  { word: "PLANETA", hint: "Corpo celeste de formato arredondado que orbita uma estrela." },
+  { word: "PONTE", hint: "Estrutura elevada construída para transpor rios ou vales." },
+  { word: "QUEIJO", hint: "Alimento derivado do leite prensado e fermentado." },
+  { word: "RELOGIO", hint: "Aparelho mecânico ou digital utilizado para marcar as horas." },
+  { word: "RIO", hint: "Corrente contínua de água doce que desemboca em outro corpo aquático." },
+  { word: "ROBO", hint: "Dispositivo automático projetado para realizar tarefas mecânicas." },
+  { word: "SABONETE", hint: "Produto de higiene pessoal usado para lavar as mãos e o corpo." },
+  { word: "SAPATO", hint: "Calçado fechado usado para proteção e conforto dos pés." },
+  { word: "SAPO", hint: "Anfíbio sem rabo com pernas traseiras fortes para saltar." },
+  { word: "TAMBOR", hint: "Instrumento de percussão oco coberto por uma membrana tensa." },
+  { word: "TELEFONE", hint: "Aparelho eletrônico usado para conversar por voz a longa distância." },
+  { word: "TESOURA", hint: "Instrumento com duas lâminas articuladas usado para cortar." },
+  { word: "TIGRE", hint: "Maior felino do mundo, reconhecido por suas listras pretas." },
+  { word: "TINTA", hint: "Líquido pigmentado aplicado sobre superfícies para colorir ou proteger." },
+  { word: "TOALHA", hint: "Pano absorvente utilizado para secar o corpo ou louças." },
+  { word: "TREM", hint: "Comboio de veículos sobre trilhos puxado por uma locomotiva." },
+  { word: "TROVAO", hint: "Estrondo sonoro que acompanha a descarga de um raio." },
+  { word: "URSO", hint: "Mamífero de grande porte, pelos densos e garras fortes." },
+  { word: "VAMPIRO", hint: "Ser lendário noturno que evita a luz solar e bebe sangue." },
+  { word: "VASSOURA", hint: "Utensílio doméstico composto por haste e cerdas para varrer." },
+  { word: "VENTO", hint: "Movimentação natural de ar provocada por diferenças de pressão." },
+  { word: "VULCAO", hint: "Abertura geológica por onde lava e cinzas são expelidas do interior da Terra." },
+  { word: "XADREZ", hint: "Jogo clássico de estratégia disputado com peças em tabuleiro bicolor." },
+  { word: "XICARA", hint: "Pequeno recipiente com asa usado para servir café ou chá quente." },
+  { word: "ZEBRA", hint: "Animal da família dos cavalos nativo da África com listras pretas e brancas." }
 ];
 
 const LETTER_FREQ_PT = [
@@ -157,9 +266,10 @@ function isComputerTurn() {
 function checkTriggerComputerMove() {
   if (!isComputerTurn() || raceAnimationActive) return;
   window.clearTimeout(computerMoveTimer);
+  const delay = (currentGame.kind === "hangman" && currentGame.phase === "setting-word") ? 250 : 500;
   computerMoveTimer = window.setTimeout(() => {
     executeComputerMove();
-  }, 500);
+  }, delay);
 }
 
 function getComputerTicTacToeMove(board) {
@@ -250,8 +360,9 @@ function getComputerDotsAndBoxesMove(game) {
 
 function getComputerHangmanMove(game) {
   if (game.phase === "setting-word") {
-    const word = OFFLINE_HANGMAN_WORDS[Math.floor(Math.random() * OFFLINE_HANGMAN_WORDS.length)];
-    return { action: "set-word", word };
+    const selected = HANGMAN_WORDS_WITH_HINTS[Math.floor(Math.random() * HANGMAN_WORDS_WITH_HINTS.length)];
+    currentHangmanHint = selected.hint;
+    return { action: "set-word", word: selected.word };
   }
   if (game.phase === "passing-device") {
     return { action: "start-guessing" };
@@ -424,6 +535,12 @@ function newGame(kind, size = 3, startingPlayer = "X") {
   if (!pyodide) {
     showToast("Os jogos ainda estão carregando.");
     return;
+  }
+  if (kind === "hangman") {
+    currentHangmanHint = "";
+    if (playMode === "cpu") {
+      startingPlayer = "O";
+    }
   }
   closeRaceRollOverlay();
   raceVisualPositions = undefined;
@@ -752,17 +869,21 @@ function confirmGameReset() {
   scores[kind] = { X: 0, O: 0 };
   const scoresSaved = saveScores();
   sizeSelectionLocked.delete(kind);
-  newGame(kind, size, "X");
+  const startingPlayer = (kind === "hangman" && playMode === "cpu") ? "O" : "X";
+  newGame(kind, size, startingPlayer);
   if (scoresSaved) showToast("Jogo e placar zerados.");
 }
 
 function startNewMatch() {
   if (!currentGame) return;
-  const startingPlayer = currentGame.starting_player === "X" ? "O" : "X";
+  let startingPlayer = currentGame.starting_player === "X" ? "O" : "X";
+  if (currentGame.kind === "hangman" && playMode === "cpu") {
+    startingPlayer = "O";
+  }
   sizeSelectionLocked.add(currentGame.kind);
   newGame(currentGame.kind, currentGame.columns || 3, startingPlayer);
   const message = currentGame.kind === "hangman"
-    ? `${getPlayerName(startingPlayer)} escolhe a palavra na nova partida. Placar mantido.`
+    ? (playMode === "cpu" ? "Nova palavra sorteada pelo computador! Placar mantido." : `${getPlayerName(startingPlayer)} escolhe a palavra na nova partida. Placar mantido.`)
     : `${getPlayerName(startingPlayer)} começa a nova partida. Placar mantido.`;
   showToast(message);
 }
@@ -1407,6 +1528,22 @@ function renderHangman() {
   }
   content.append(wordDisplay);
 
+  if (currentHangmanHint && (playMode === "cpu" || phase === "guessing" || isFinished)) {
+    const hintCard = document.createElement("div");
+    hintCard.className = "hangman-hint-card";
+
+    const hintBadge = document.createElement("span");
+    hintBadge.className = "hangman-hint-badge";
+    hintBadge.textContent = "💡 Dica";
+
+    const hintText = document.createElement("p");
+    hintText.className = "hangman-hint-text";
+    hintText.textContent = currentHangmanHint;
+
+    hintCard.append(hintBadge, hintText);
+    content.append(hintCard);
+  }
+
   if (phase === "setting-word") {
     if (playMode === "cpu" && currentGame.word_setter === "O") {
       const waitMsg = document.createElement("p");
@@ -1793,7 +1930,9 @@ function getGameMessage() {
     }
     if (currentGame.phase === "passing-device") return `Palavra guardada. Vez de ${getPlayerName(currentGame.guesser)} adivinhar.`;
     if (isCpu && currentGame.guesser === "O") return "Computador pensando no palpite...";
-    return `Vez de ${getPlayerName(currentGame.guesser)}: tente uma letra ou a palavra completa.`;
+    return isCpu
+      ? "Sua vez de adivinhar! Use a dica e tente uma letra ou a palavra completa."
+      : `Vez de ${getPlayerName(currentGame.guesser)}: tente uma letra ou a palavra completa.`;
   }
   if (kind === "board-race") {
     if (winner) return `${getPlayerName(winner)} venceu! Chegou à casa final.`;
@@ -1902,7 +2041,8 @@ function initializeGamePage() {
       savePlayMode(nextMode);
       window.clearTimeout(computerMoveTimer);
       showToast(nextMode === "cpu" ? "Modo: Contra o Computador 🤖" : "Modo: 2 Jogadores 👥");
-      newGame(currentGame.kind, currentGame.columns || 3, "X");
+      const startingPlayer = (currentGame.kind === "hangman" && nextMode === "cpu") ? "O" : "X";
+      newGame(currentGame.kind, currentGame.columns || 3, startingPlayer);
     });
   }
 
