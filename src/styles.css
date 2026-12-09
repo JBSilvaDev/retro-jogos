@@ -690,16 +690,97 @@ h1, h2, h3, p {
   text-decoration: none;
 }
 
-.home-footer {
+.site-footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  margin: 36px 0 36px;
-  padding-top: 20px;
+  flex-wrap: wrap;
+  gap: 28px;
+  max-width: 1200px;
+  margin: 36px auto 0;
+  padding: 28px 20px calc(90px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 11px;
+}
+
+.footer-brand {
+  display: grid;
+  gap: 6px;
+}
+
+.footer-kicker {
+  color: var(--lime);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.footer-brand strong {
+  color: var(--text-main);
+  font-size: 20px;
+  letter-spacing: -0.5px;
+}
+
+.footer-brand strong span {
+  color: var(--lime);
+}
+
+.footer-brand small,
+.footer-link small {
+  font-size: 12px;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.footer-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-main);
+  text-decoration: none;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.footer-link:hover {
+  transform: translateY(-2px);
+  border-color: var(--lime);
+  background: rgba(215, 247, 91, 0.08);
+}
+
+.footer-link-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(215, 247, 91, 0.12);
+  color: var(--lime);
+  font-size: 20px;
+}
+
+.footer-link span:last-child {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.footer-link small {
+  color: var(--muted);
+}
+
+.footer-link b {
+  overflow-wrap: anywhere;
+  font-size: 13px;
 }
 
 /* ==========================================================================
@@ -2236,10 +2317,16 @@ h1, h2, h3, p {
   .card-copy p {
     min-height: 0;
   }
-  .home-footer {
-    flex-direction: column;
+  .site-footer {
+    align-items: stretch;
     text-align: center;
-    gap: 6px;
+  }
+  .footer-links {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .footer-link {
+    text-align: left;
   }
   .game-layout {
     grid-template-columns: 1fr;

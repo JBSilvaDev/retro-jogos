@@ -6,6 +6,7 @@ Aplicação estática sem backend de aplicação. A interface é feita em HTML, 
 
 - `index.html`: catálogo e tela inicial.
 - `game.html`: página compartilhada de jogo; o parâmetro `game` da URL identifica qual jogo abrir.
+- `index.html` e `game.html`: rodapé com crédito a JB Silva, link de e-mail e link para o repositório; `src/styles.css` mantém a apresentação responsiva e a distância da barra de instalação.
 - `src/app.js`: catálogo `gameCatalog`, renderização automática dos cards e inicialização contextual da página. O Pyodide só é carregado na página do jogo.
 - `src/games/base.py`: comportamento compartilhado entre jogos.
 - `src/games/tic_tac_toe.py`: estado e regras do Jogo da velha.
@@ -70,7 +71,7 @@ O Firebase Hosting fornece HTTPS, necessário para instalação do PWA e service
 - `CURRENT_APP_VERSION`, `VERSION_MANIFEST_URL` e `GITHUB_RELEASE_APK_URL` em `src/updater.js`: versão local, manifesto de atualização e fallback público do APK.
 - `version.json`: atualize `version`, `versionCode`, `apkUrl`, `minRequiredVersion`, `releaseNotes` e `publishedAt` ao publicar uma versão. Não coloque tokens, senhas ou credenciais nesse arquivo.
 - Os nomes e placares usam `localStorage` com as chaves `joga-junto-player-names` e `joga-junto-scores`; os dados são locais ao navegador ou ao app instalado.
-- O `service-worker.js` usa caches versionados (`joga-junto-shell-v22` e `joga-junto-runtime-v1`). Incremente o nome do shell quando alterar os arquivos essenciais do app.
+- O `service-worker.js` usa caches versionados (`joga-junto-shell-v25` e `joga-junto-runtime-v1`). Incremente o nome do shell quando alterar os arquivos essenciais do app.
 
 ## PWA e cache
 

@@ -34,4 +34,8 @@ Você pode jogar no seu celular ou computador mesmo sem internet:
 
 A barra de instalação aparece tanto no catálogo quanto na tela dos jogos. Para jogar offline pelo navegador, abra o jogo ao menos uma vez com internet; alguns recursos precisam ser carregados na primeira visita.
 
+## Contato e projeto
+
+Criado por **JB Silva**. Para entrar em contato, envie um e-mail para [jbsilva.dev@outlook.com](mailto:jbsilva.dev@outlook.com). Conheça o [repositório do projeto](https://github.com/JBSilvaDev/retro-jogos).
+
 Para detalhes de execução, arquitetura e testes, consulte o [guia técnico](./TECHNICAL_README.md).
