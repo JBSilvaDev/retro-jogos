@@ -1681,7 +1681,42 @@ window.addEventListener("appinstalled", () => {
   if (elements.install) elements.install.hidden = true;
 });
 
+let lastBackPressTime = 0;
+
+function setupNativeBackButton() {
+  const capacitor = window.Capacitor;
+  const AppPlugin = capacitor?.Plugins?.App;
+  if (!AppPlugin || typeof AppPlugin.addListener !== "function") return;
+
+  AppPlugin.addListener("backButton", () => {
+    // 1. Se houver algum diálogo modal aberto (<dialog open>), fecha-o primeiro
+    const openDialog = document.querySelector("dialog[open]");
+    if (openDialog) {
+      openDialog.close();
+      return;
+    }
+
+    // 2. Se estiver na tela de jogo, volta para a tela inicial
+    const page = document.body.dataset.page;
+    if (page === "game") {
+      window.location.href = "./index.html";
+      return;
+    }
+
+    // 3. Se estiver na tela inicial:
+    // Pressionar voltar duas vezes em até 2 segundos fecha o app nativo
+    const now = Date.now();
+    if (now - lastBackPressTime < 2000) {
+      AppPlugin.exitApp();
+    } else {
+      lastBackPressTime = now;
+      showToast("Pressione voltar novamente para sair");
+    }
+  });
+}
+
 async function start() {
+  setupNativeBackButton();
   try {
     if ("serviceWorker" in navigator && location.protocol !== "file:") {
       try {

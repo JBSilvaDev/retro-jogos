@@ -185,6 +185,12 @@ O arquivo de configuração define as propriedades de tempo de execução nativa
 * **`androidScheme` (`https`):** Força o carregamento da WebView interna via esquema HTTPS seguro (`https://localhost`), garantindo total compatibilidade com Service Workers, IndexedDB, Web Cryptography e chamadas ao Pyodide.
 * **`backgroundColor` (`#101522`):** Evita flash branco durante o carregamento inicial da WebView antes da renderização do CSS.
 
+### 3. Integração com o Botão Voltar Nativo (Hardware Back Button)
+O app integra o plugin `@capacitor/app` (`App.addListener('backButton')`) para replicar o comportamento nativo do Android:
+- **Diálogos Abertos:** Se houver modais abertos (como confirmação de reinício ou atualização), pressionar voltar fecha o diálogo.
+- **Tela de Jogo (`game.html`):** Pressionar voltar retorna à tela inicial de seleção de jogos.
+- **Tela Inicial (`index.html`):** Pressionar voltar duas vezes em até 2 segundos encerra o aplicativo (`App.exitApp()`), exibindo aviso tátil amigável contra fechamento acidental.
+
 ---
 
 ### 3. Compilação Local Alternativa (Desenvolvimento)
