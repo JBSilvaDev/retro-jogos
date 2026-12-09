@@ -86,29 +86,24 @@ function showUpdateDialog(data) {
 }
 
 /**
- * Configura o botão de download de APK (apenas Android fora do app nativo)
+ * Configura o botão fixo de download do APK (sempre visível em todos os dispositivos)
  */
 function setupApkDownloadButton() {
   const apkBtn = document.querySelector("#fixed-apk-button");
-
   if (!apkBtn) return;
 
-  if (isAndroidDevice() && !isNativeApp()) {
-    apkBtn.hidden = false;
-    apkBtn.addEventListener("click", (e) => {
-      e.preventDefault();
-      fetch(`${VERSION_MANIFEST_URL}?t=${Date.now()}`)
-        .then((res) => res.json())
-        .then((data) => {
-          window.location.href = data.apkUrl || GITHUB_RELEASE_APK_URL;
-        })
-        .catch(() => {
-          window.location.href = GITHUB_RELEASE_APK_URL;
-        });
-    });
-  } else {
-    apkBtn.hidden = true;
-  }
+  apkBtn.hidden = false;
+  apkBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    fetch(`${VERSION_MANIFEST_URL}?t=${Date.now()}`)
+      .then((res) => res.json())
+      .then((data) => {
+        window.location.href = data.apkUrl || GITHUB_RELEASE_APK_URL;
+      })
+      .catch(() => {
+        window.location.href = GITHUB_RELEASE_APK_URL;
+      });
+  });
 }
 
 // Inicialização

@@ -99,7 +99,7 @@ const elements = {
 
 let pyodide;
 let currentGame;
-let installPrompt;
+let installPrompt = window.deferredInstallPrompt;
 let toastTimer;
 let funeralAnimationTimer;
 let raceVisualPositions;
@@ -1630,27 +1630,39 @@ if (pageType === "home") initializeHomePage();
 const selectedGame = pageType === "game" ? initializeGamePage() : undefined;
 
 async function triggerPwaInstall() {
-  if (!installPrompt) return;
-  await installPrompt.prompt();
-  installPrompt = undefined;
-  if (elements.install) elements.install.hidden = true;
-  if (elements.fixedPwa) elements.fixedPwa.hidden = true;
+  const promptToUse = window.deferredInstallPrompt || installPrompt;
+  if (promptToUse) {
+    await promptToUse.prompt();
+    const choice = await promptToUse.userChoice;
+    if (choice && choice.outcome === "accepted") {
+      installPrompt = undefined;
+      window.deferredInstallPrompt = undefined;
+      if (elements.install) elements.install.hidden = true;
+    }
+    return;
+  }
+  showToast("Para instalar o PWA: abra o menu do navegador e clique em 'Instalar aplicativo' ou 'Adicionar à tela de início'.");
 }
 
-if (elements.install) elements.install.addEventListener("click", triggerPwaInstall);
-if (elements.fixedPwa) elements.fixedPwa.addEventListener("click", triggerPwaInstall);
+if (elements.install) {
+  if (window.deferredInstallPrompt) elements.install.hidden = false;
+  elements.install.addEventListener("click", triggerPwaInstall);
+}
+if (elements.fixedPwa) {
+  elements.fixedPwa.addEventListener("click", triggerPwaInstall);
+}
 
 window.addEventListener("beforeinstallprompt", (event) => {
   event.preventDefault();
+  window.deferredInstallPrompt = event;
   installPrompt = event;
   if (elements.install) elements.install.hidden = false;
-  if (elements.fixedPwa) elements.fixedPwa.hidden = false;
 });
 
 window.addEventListener("appinstalled", () => {
   installPrompt = undefined;
+  window.deferredInstallPrompt = undefined;
   if (elements.install) elements.install.hidden = true;
-  if (elements.fixedPwa) elements.fixedPwa.hidden = true;
 });
 
 async function start() {

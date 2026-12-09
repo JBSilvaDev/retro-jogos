@@ -8,6 +8,13 @@
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="./src/styles.css">
+    <script>
+      window.deferredInstallPrompt = undefined;
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        window.deferredInstallPrompt = e;
+      });
+    </script>
     <title>Jogos de Papel</title>
   </head>
   <body data-page="home">
@@ -18,7 +25,6 @@
       </a>
       <div class="header-actions">
         <span id="app-status" class="app-status" role="status">Iniciando jogos...</span>
-        <button id="install-button" class="button button-quiet" type="button" hidden>Instalar app</button>
       </div>
     </header>
 
@@ -29,7 +35,9 @@
           <h1>Uma pausa.<br><span>Uma revanche.</span></h1>
           <p class="hero-copy">Jogos rápidos para desafiar alguém aí do lado. Sem cadastro, sem complicação.</p>
           <div class="play-modes">
-            <span class="mode-pill"><span aria-hidden="true">◉</span> No mesmo dispositivo</span>
+            <span class="mode-pill"><span aria-hidden="true">◉</span> 2 Jogadores Local</span>
+            <span class="mode-pill"><span aria-hidden="true">⚡</span> 100% Offline</span>
+            <span class="mode-pill"><span aria-hidden="true">✨</span> Sem anúncios ou login</span>
           </div>
         </div>
 
@@ -60,11 +68,11 @@
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
     <div id="fixed-install-bar" class="fixed-install-bar" aria-label="Opções de instalação e download">
-      <button id="fixed-pwa-button" class="fixed-btn fixed-btn-pwa" type="button" aria-label="Instalar versão PWA" hidden>
+      <button id="fixed-pwa-button" class="fixed-btn fixed-btn-pwa" type="button" aria-label="Instalar versão PWA">
         <span class="btn-icon" aria-hidden="true">🌐</span>
         <span class="btn-text">Instalar PWA</span>
       </button>
-      <button id="fixed-apk-button" class="fixed-btn fixed-btn-apk" type="button" aria-label="Baixar App para Android (.APK)" hidden>
+      <button id="fixed-apk-button" class="fixed-btn fixed-btn-apk" type="button" aria-label="Baixar App para Android (.APK)">
         <span class="btn-icon" aria-hidden="true">🤖</span>
         <span class="btn-text">Baixar APK</span>
       </button>

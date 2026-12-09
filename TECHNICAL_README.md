@@ -13,7 +13,7 @@ Aplicação estática sem backend de aplicação. A interface é feita em HTML, 
 - `src/games/hangman.py`: fases, validação de palavras/letras e regras de vitória do Jogo da forca.
 - `src/games/board_race.py`: estado, rolagem do dado, efeitos de casas e vitória da Corrida das Casas.
 - `src/games/__init__.py`: interface pública e fábrica de jogos, mantendo os métodos usados pela interface e pelos testes.
-- `src/styles.css`: layout responsivo.
+- `src/styles.css`: sistema de design com tokens CSS, paleta Dark Arcade / Bento grid, efeitos glassmorphism, micro-interações táteis e responsividade adaptativa para mobile, tablet e desktop.
 - `src/updater.js`: verificação de atualizações do app via `version.json` e acionador de download do APK no mobile.
 - `version.json`: manifesto de versão e endpoint do binário `.apk` atualizado.
 - `capacitor.config.json` e `package.json`: configuração de empacotamento nativo Android com Capacitor.
