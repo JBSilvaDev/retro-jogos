@@ -131,7 +131,7 @@ flowchart TD
    - **Manual:** Via `workflow_dispatch` na aba *Actions* do GitHub, permitindo gerar o APK sob demanda sem realizar novos commits.
 
 2. **Provisionamento do Runner (`ubuntu-latest`):**
-   - **Java JDK 21 (Temurin):** Configurado via `actions/setup-java@v4`, atendendo aos requisitos das ferramentas mais recentes do Android Gradle Plugin (AGP).
+   - **Java JDK 21 (Temurin) & Gradle Cache:** Configurado via `actions/setup-java@v4` e `gradle/actions/setup-gradle@v4`, persistindo caches de dependências Maven e wrapper para evitar bloqueios de taxa (*HTTP 429 Too Many Requests*).
    - **Node.js 20:** Configurado via `actions/setup-node@v4` para execução do CLI do Capacitor.
    - **Python 3 & Pillow:** Instalado no runner para gerar dinamicamente os ícones rasterizados de alta fidelidade antes da compilação.
 

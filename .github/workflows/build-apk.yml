@@ -23,6 +23,10 @@ jobs:
         with:
           distribution: "temurin"
           java-version: "21"
+          cache: "gradle"
+
+      - name: 🐘 Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
 
       - name: 🟢 Configurar Node.js
         uses: actions/setup-node@v4
@@ -48,13 +52,18 @@ jobs:
           npx @capacitor/assets generate --android --assetPath assets || true
           npx cap sync android
 
-      - name: 🛠️ Dar permissão de execução ao Gradle
-        run: chmod +x android/gradlew
+      - name: 🛠️ Otimizar repositórios e permissões do Gradle
+        run: |
+          chmod +x android/gradlew
+          mkdir -p ~/.gradle
+          echo "org.gradle.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=512m" >> ~/.gradle/gradle.properties
+          echo "org.gradle.internal.http.socketTimeout=60000" >> ~/.gradle/gradle.properties
+          echo "org.gradle.internal.http.connectionTimeout=60000" >> ~/.gradle/gradle.properties
 
-      - name: 🚀 Compilar APK (Debug)
+      - name: 🚀 Compilar APK (Debug com Retry)
         run: |
           cd android
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon || (echo "Tentando novamente em 15s..." && sleep 15 && ./gradlew assembleDebug --no-daemon)
 
       - name: 🏷️ Renomear APK para nome oficial do app
         run: |
