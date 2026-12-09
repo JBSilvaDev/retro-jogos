@@ -318,6 +318,20 @@ h1, h2, h3, p { margin-top: 0; }
 .player-score strong { font-family: "Space Grotesk", sans-serif; font-size: 21px; }
 .score-note { margin-top: 15px; padding-top: 13px; border-top: 1px solid #2b3345; color: #8c94a5; font-size: 10px; line-height: 1.5; }
 .score-note span { margin-right: 4px; color: var(--lime); }
+
+/* Download do APK e Diálogo de Atualizações */
+.apk-download-box { margin-top: 18px; display: flex; justify-content: center; }
+.button-apk { display: inline-flex; align-items: center; gap: 8px; background: #252f44; border: 1px solid var(--lime); color: var(--lime); padding: 10px 18px; font-size: 13px; border-radius: 99px; text-decoration: none; box-shadow: 0 4px 14px rgb(215 247 91 / 15%); }
+.button-apk:hover { background: var(--lime); color: #101522; }
+.apk-icon { font-size: 16px; }
+
+.update-dialog { border: 1px solid #3c4558; border-radius: 16px; background: #1a2233; color: #f4f4f7; padding: 24px; max-width: 420px; width: calc(100vw - 32px); box-shadow: 0 16px 40px rgb(0 0 0 / 50%); }
+.update-dialog::backdrop { background: rgb(0 0 0 / 65%); backdrop-filter: blur(4px); }
+.update-dialog h3 { font-family: "Space Grotesk", sans-serif; font-size: 20px; margin: 0 0 10px; }
+.update-dialog .update-notes { color: #a4abbb; font-size: 13px; line-height: 1.6; margin-bottom: 20px; }
+.update-dialog .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.update-dialog .dialog-actions .button { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+
 .toast { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 82px); left: 50%; z-index: 20; width: max-content; max-width: min(390px, calc(100vw - 32px)); padding: 12px 16px; transform: translateX(-50%); border: 1px solid #414a60; border-radius: 10px; background: #242d40; color: #f2f3f6; box-shadow: 0 8px 28px rgb(0 0 0 / 25%); font-size: 12px; text-align: center; }
 @media (max-width: 650px) {
   .site-header { height: 66px; padding: 0 17px; }

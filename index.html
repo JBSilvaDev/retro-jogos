@@ -31,6 +31,12 @@
           <div class="play-modes">
             <span class="mode-pill"><span aria-hidden="true">◉</span> No mesmo dispositivo</span>
           </div>
+          <div id="apk-download-container" class="apk-download-box" hidden>
+            <button id="apk-download-button" class="button button-apk" type="button">
+              <span class="apk-icon" aria-hidden="true">📲</span>
+              <span>Baixar App para Android (.APK)</span>
+            </button>
+          </div>
         </div>
 
         <section class="players-setup" aria-label="Nomes dos jogadores">
@@ -59,6 +65,7 @@
     </main>
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
+    <script src="./src/updater.js"></script>
     <script src="./src/app.js"></script>
   </body>
 </html>

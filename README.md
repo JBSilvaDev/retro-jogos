@@ -17,8 +17,13 @@ Personalize os nomes dos dois jogadores e use **Limpar nomes** para remover os n
 
 Escolha **Jogar** no card do jogo desejado para abrir a página daquele jogo. Você pode voltar ao catálogo pelo botão da página ou pelo navegador. Os jogos são para duas pessoas no mesmo dispositivo.
 
-## Jogar offline
+## Jogar offline e Aplicativo para Celular
 
-Abra o site conectado à internet uma vez e instale-o pelo botão **Instalar app**, quando disponível. Depois, os jogos locais ficam acessíveis offline neste dispositivo.
+Você pode jogar no seu celular ou computador mesmo sem internet:
+
+- **Aplicativo para Android (.APK):** Ao acessar o site pelo celular, use o botão **Baixar App para Android (.APK)** para instalar o aplicativo dedicado no seu aparelho. O app funciona direto do seu celular e avisa automaticamente quando novas versões e jogos estiverem disponíveis.
+- **PWA no Navegador:** No computador ou navegador mobile, você também pode usar o botão **Instalar app** no topo da página para fixar o atalho no dispositivo.
+
+Abra o jogo conectado à internet uma vez para carregar o motor dos jogos e, depois disso, divirta-se offline onde estiver!
 
 Para detalhes de execução, arquitetura e testes, consulte o [guia técnico](./TECHNICAL_README.md).

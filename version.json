@@ -1,0 +1,8 @@
+{
+  "version": "1.0.0",
+  "versionCode": 1,
+  "apkUrl": "https://jogosdepapel.web.app/downloads/jogos-de-papel.apk",
+  "minRequiredVersion": "1.0.0",
+  "releaseNotes": "Versão inicial em formato APK nativo com suporte offline completo para os jogos clássicos.",
+  "publishedAt": "2026-12-09"
+}

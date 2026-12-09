@@ -14,6 +14,9 @@ Aplicação estática sem backend de aplicação. A interface é feita em HTML, 
 - `src/games/board_race.py`: estado, rolagem do dado, efeitos de casas e vitória da Corrida das Casas.
 - `src/games/__init__.py`: interface pública e fábrica de jogos, mantendo os métodos usados pela interface e pelos testes.
 - `src/styles.css`: layout responsivo.
+- `src/updater.js`: verificação de atualizações do app via `version.json` e acionador de download do APK no mobile.
+- `version.json`: manifesto de versão e endpoint do binário `.apk` atualizado.
+- `capacitor.config.json` e `package.json`: configuração de empacotamento nativo Android com Capacitor.
 - `service-worker.js` e `manifest.webmanifest`: instalação PWA e cache offline.
 - `tests/test_games.py`: testes das regras Python.
 
@@ -63,6 +66,36 @@ O Firebase Hosting fornece HTTPS, necessário para instalação do PWA e service
 A primeira partida precisa de internet para carregar o runtime Pyodide e armazená-lo no cache. O service worker mantém o catálogo e a página compartilhada de jogos disponíveis offline; os parâmetros da URL identificam o jogo sem exigir páginas HTML duplicadas. Em visitas seguintes, os arquivos do app e o runtime podem ser carregados offline. A instalação e os service workers requerem HTTPS ou localhost.
 
 Os nomes dos jogadores ficam no armazenamento local do navegador e podem ser removidos pelo botão **Limpar nomes**, que restaura os nomes padrão. As partidas são locais, entre duas pessoas no mesmo dispositivo. **Nova partida** mantém o placar acumulado; **Reiniciar jogo** apaga os pontos do jogo atual e inicia uma nova partida com X.
+
+## Empacotamento Android (Capacitor) e Gerenciamento de Atualizações
+
+O projeto utiliza o **Capacitor** para empacotar a aplicação web/PWA como um aplicativo Android nativo (`.apk`), garantindo armazenamento isolado dos saves e execução em tela cheia.
+
+### 1. Inicializar e sincronizar o projeto Android
+
+Para inicializar a plataforma Android pela primeira vez e sincronizar os assets:
+
+```powershell
+npm install
+npx cap add android
+npx cap sync android
+```
+
+### 2. Abrir e compilar o APK
+
+Abra o projeto gerado no Android Studio:
+
+```powershell
+npx cap open android
+```
+
+No Android Studio, acesse: **Build > Build Bundle(s) / APK(s) > Build APK(s)** para gerar o arquivo `.apk` final (localizado em `android/app/build/outputs/apk/debug/` ou `release/`).
+
+### 3. Distribuição e Atualização Automática (In-App Updater)
+
+- O arquivo `version.json` na raiz do site hospeda a versão mais recente e a URL de download do `.apk`.
+- Quando uma nova versão é lançada, basta atualizar o número de versão em `version.json` e colocar o novo `.apk` no diretório público ou Firebase Hosting (ex: `/downloads/jogos-de-papel.apk`).
+- O script `src/updater.js` consulta `version.json` a cada inicialização e abre automaticamente o diálogo modal de atualização caso uma versão superior seja detectada, permitindo que o usuário baixe o APK atualizado sem complicações.
 
 ## Testes
 

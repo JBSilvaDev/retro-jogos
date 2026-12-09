@@ -1,0 +1,29 @@
+{
+  "name": "jogos-de-papel",
+  "version": "1.0.0",
+  "description": "Jogos clássicos para jogar no mesmo dispositivo com suporte nativo Android (Capacitor) e PWA offline.",
+  "private": true,
+  "scripts": {
+    "cap:add:android": "cap add android",
+    "cap:sync": "cap sync android",
+    "cap:open:android": "cap open android",
+    "cap:build": "cap copy android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/app": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0"
+  },
+  "keywords": [
+    "pwa",
+    "capacitor",
+    "android",
+    "pyodide",
+    "retro-jogos"
+  ],
+  "author": "",
+  "license": "MIT"
+}
