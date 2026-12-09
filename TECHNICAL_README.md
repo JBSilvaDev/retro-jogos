@@ -78,39 +78,155 @@ A primeira partida precisa de internet para carregar o runtime Pyodide e armazen
 
 Os nomes dos jogadores ficam no armazenamento local do navegador e podem ser removidos pelo botão **Limpar nomes**, que restaura os nomes padrão. As partidas são locais, entre duas pessoas no mesmo dispositivo. **Nova partida** mantém o placar acumulado; **Reiniciar jogo** apaga os pontos do jogo atual e inicia uma nova partida com X.
 
-## Empacotamento Android (Capacitor) e Gerenciamento de Atualizações
+## Empacotamento Android (Capacitor) e Pipeline CI/CD no GitHub Actions
 
-O projeto utiliza o **Capacitor** para empacotar a aplicação web/PWA como um aplicativo Android nativo (`.apk`), garantindo armazenamento isolado dos saves e execução em tela cheia.
+O projeto utiliza o **Capacitor 7** para empacotar a aplicação web e seus módulos Python como um aplicativo nativo Android (`.apk`), fornecendo execução em tela cheia, retenção local de dados isolada e suporte total ao modo offline.
 
-### 1. Compilação e Publicação Automática via GitHub Releases (100% Nuvem)
+```mermaid
+flowchart TD
+    subgraph Trigger["1. Gatilho do Pipeline"]
+        A1["Git Push (main / master)"]
+        A2["Disparo Manual (workflow_dispatch)"]
+    end
 
-O workflow `.github/workflows/build-apk.yml` compila e publica o `.apk` automaticamente:
+    subgraph Provisioning["2. Ambiente do Runner (Ubuntu Latest)"]
+        B1["Checkout do Repositório (actions/checkout@v4)"]
+        B2["Configuração Java JDK 21 (Temurin)"]
+        B3["Configuração Node.js 20 & npm install"]
+        B4["Instalação do Python + Pillow"]
+    end
 
-1. Faça o push do seu código para o GitHub (`git push origin main` ou `master`).
-2. O workflow instala Node.js 20, JDK 21 e Pillow, prepara `www`, sincroniza o projeto Android e executa o Gradle em modo debug.
-3. O GitHub Actions publica o artefato por 30 dias e cria um **Release Público** com a tag `v1.0.0`.
-4. O download direto do APK fica disponível na URL pública:
-   `https://github.com/JBSilvaDev/retro-jogos/releases/latest/download/jogos-de-papel.apk`
-5. O botão na barra inferior e o verificador de versão usam `version.json` e apontam para esse link, sem exigir hospedagem manual do binário no Firebase.
+    subgraph AssetsAndBundle["3. Assets & Bundle Web"]
+        C1["python generate_icons.py<br/>(Gera PNGs 512, 192 e apple-touch)"]
+        C2["npm run prepare-www<br/>(Copia HTML, CSS, JS, Python e Assets para www/)"]
+        C3["@capacitor/assets generate<br/>(Gera mipmaps nativos no res/ do Android)"]
+        C4["npx cap sync android<br/>(Sincroniza bundle web com projeto nativo)"]
+    end
 
-Ao alterar a versão, atualize de forma coordenada a tag/nome do release no workflow, `version.json` e `CURRENT_APP_VERSION` em `src/updater.js`.
+    subgraph Compilation["4. Compilação Nativa"]
+        D1["chmod +x android/gradlew"]
+        D2["./gradlew assembleDebug --no-daemon<br/>(Compila APK nativo)"]
+        D3["Renomeia APK para jogos-de-papel.apk"]
+    end
 
-### 2. Compilação Local (Opcional)
+    subgraph Distribution["5. Distribuição e Entrega"]
+        E1["actions/upload-artifact@v4<br/>(Artefato temporário por 30 dias)"]
+        E2["softprops/action-gh-release@v2<br/>(Release pública no GitHub com binário)"]
+        E3["In-App Updater (updater.js)<br/>(Detecta nova versão via version.json)"]
+    end
 
-Caso prefira compilar na sua própria máquina com Android Studio ou Gradle:
-
-```powershell
-npm install
-npx cap add android
-npx cap sync android
-npx cap open android # ou cd android && ./gradlew assembleDebug
+    Trigger --> Provisioning
+    Provisioning --> AssetsAndBundle
+    AssetsAndBundle --> Compilation
+    Compilation --> Distribution
 ```
 
-### 3. Distribuição e Atualização Automática (In-App Updater)
+---
 
-- O arquivo `version.json` na raiz do site hospeda a versão mais recente e a URL de download do `.apk`.
-- Quando uma nova versão é lançada, basta atualizar o número de versão em `version.json` e colocar o novo `.apk` no diretório público ou Firebase Hosting (ex: `/downloads/jogos-de-papel.apk`).
-- O script `src/updater.js` consulta `version.json` a cada inicialização e abre automaticamente o diálogo modal de atualização caso uma versão superior seja detectada, permitindo que o usuário baixe o APK atualizado sem complicações.
+### 1. Etapas Detalhadas do Workflow (`.github/workflows/build-apk.yml`)
+
+1. **Gatilhos de Execução:**
+   - **Automático:** A cada `push` nas branches principais (`main` ou `master`).
+   - **Manual:** Via `workflow_dispatch` na aba *Actions* do GitHub, permitindo gerar o APK sob demanda sem realizar novos commits.
+
+2. **Provisionamento do Runner (`ubuntu-latest`):**
+   - **Java JDK 21 (Temurin):** Configurado via `actions/setup-java@v4`, atendendo aos requisitos das ferramentas mais recentes do Android Gradle Plugin (AGP).
+   - **Node.js 20:** Configurado via `actions/setup-node@v4` para execução do CLI do Capacitor.
+   - **Python 3 & Pillow:** Instalado no runner para gerar dinamicamente os ícones rasterizados de alta fidelidade antes da compilação.
+
+3. **Geração Automatizada de Ícones e Mipmaps:**
+   - O script `generate_icons.py` cria `assets/icon-512.png`, `assets/icon-192.png` e `assets/apple-touch-icon.png` a partir da geometria vetorial original.
+   - O comando `npx @capacitor/assets generate --android --assetPath assets` injeta automaticamente os ícones de launcher adaptativos em todas as densidades nativas do Android (`mipmap-mdpi`, `hdpi`, `xhdpi`, `xxhdpi`, `xxxhdpi` em `android/app/src/main/res/`).
+
+4. **Preparação do Bundle Web (`npm run prepare-www`):**
+   - Copia de forma limpa e isolada os arquivos essenciais para o diretório `www/`:
+     - `index.html`, `game.html`, `manifest.webmanifest`, `service-worker.js`, `version.json`
+     - Diretório de estilos e scripts (`src/`) e regras Python (`src/games/`)
+     - Diretório de mídias e ícones (`assets/`)
+
+5. **Sincronização com o Capacitor (`cap sync android`):**
+   - Cria o projeto nativo Android caso ainda não exista (`npx cap add android`).
+   - Atualiza a pasta `android/app/src/main/assets/public/` com o conteúdo recente de `www/` e sincroniza plugins nativos.
+
+6. **Compilação Gradle:**
+   - Garante permissões de execução para o script wrapper (`chmod +x android/gradlew`).
+   - Executa a compilação via Gradle em modo Debug: `./gradlew assembleDebug --no-daemon`.
+   - Gera o arquivo `.apk` em `android/app/build/outputs/apk/debug/app-debug.apk` e o renomeia para `release-apk/jogos-de-papel.apk`.
+
+7. **Publicação e Disponibilização:**
+   - **GitHub Artifacts:** Salva o binário na aba Actions por até 30 dias para download interno e inspeção.
+   - **GitHub Releases:** Cria ou atualiza a release pública com a tag correspondente (`v1.0.0`), anexando o arquivo `jogos-de-papel.apk` com download direto pelo endpoint `releases/latest/download/jogos-de-papel.apk`.
+
+---
+
+### 2. Configurações do Capacitor (`capacitor.config.json`)
+
+O arquivo de configuração define as propriedades de tempo de execução nativas:
+
+```json
+{
+  "appId": "com.jogosdepapel.app",
+  "appName": "Jogos de Papel",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": true,
+    "captureInput": true,
+    "backgroundColor": "#101522"
+  }
+}
+```
+
+* **`appId` (`com.jogosdepapel.app`):** Identificador exclusivo do pacote no Android.
+* **`webDir` (`www`):** Pasta contendo o bundle web preparado pelo script `prepare-www`.
+* **`androidScheme` (`https`):** Força o carregamento da WebView interna via esquema HTTPS seguro (`https://localhost`), garantindo total compatibilidade com Service Workers, IndexedDB, Web Cryptography e chamadas ao Pyodide.
+* **`backgroundColor` (`#101522`):** Evita flash branco durante o carregamento inicial da WebView antes da renderização do CSS.
+
+---
+
+### 3. Compilação Local Alternativa (Desenvolvimento)
+
+Caso possua o **Android Studio** ou o **Java JDK 17+** e o **Android SDK** instalados na sua máquina de desenvolvimento:
+
+```powershell
+# 1. Instalar dependências e preparar www
+npm install
+npm run build
+
+# 2. Abrir no Android Studio (para rodar em emulador ou dispositivo físico)
+npx cap open android
+
+# 3. Ou compilar diretamente pelo terminal via Gradle Wrapper
+cd android
+.\gradlew.bat assembleDebug
+```
+
+O arquivo gerado localmente estará em `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+---
+
+### 4. Sistema de Atualização In-App (In-App Updater)
+
+O aplicativo conta com verificação e download contínuo de novas versões sem intermediação obrigatória de lojas de aplicativos:
+
+1. **Manifesto Público (`version.json`):**
+   ```json
+   {
+     "version": "1.0.0",
+     "versionCode": 1,
+     "apkUrl": "https://github.com/JBSilvaDev/retro-jogos/releases/latest/download/jogos-de-papel.apk",
+     "minRequiredVersion": "1.0.0",
+     "releaseNotes": "Versão inicial com Jogo da Velha, Complete os Quadrados, Forca e Corrida das Casas.",
+     "publishedAt": "2026-12-09T00:00:00Z"
+   }
+   ```
+2. **Ciclo de Verificação (`src/updater.js`):**
+   - A cada inicialização, o script consulta `version.json` com `cache: "no-store"`.
+   - Compara a versão retornada com `CURRENT_APP_VERSION`.
+   - Se houver versão mais recente, um diálogo modal é apresentado ao usuário destacando as notas da versão e o botão direto para baixar e instalar o novo `.apk`.
 
 ## Testes
 
