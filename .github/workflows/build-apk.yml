@@ -32,6 +32,11 @@ jobs:
       - name: 📦 Instalar dependências
         run: npm install
 
+      - name: 🎨 Gerar Ícones e Assets do Aplicativo
+        run: |
+          python -m pip install Pillow
+          python generate_icons.py
+
       - name: 📂 Preparar arquivos estáticos (www)
         run: npm run prepare-www
 
@@ -40,6 +45,7 @@ jobs:
           if [ ! -d "android" ]; then
             npx cap add android
           fi
+          npx @capacitor/assets generate --android --assetPath assets || true
           npx cap sync android
 
       - name: 🛠️ Dar permissão de execução ao Gradle
