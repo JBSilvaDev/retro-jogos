@@ -11,6 +11,8 @@ jobs:
   build-apk:
     name: Compilar APK Android
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: 📥 Clonar repositório
@@ -48,9 +50,32 @@ jobs:
           cd android
           ./gradlew assembleDebug --no-daemon
 
-      - name: 📤 Disponibilizar APK para Download
+      - name: 🏷️ Renomear APK para nome oficial do app
+        run: |
+          mkdir -p release-apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk release-apk/jogos-de-papel.apk
+
+      - name: 📤 Disponibilizar APK nos Artefatos
         uses: actions/upload-artifact@v4
         with:
           name: jogos-de-papel-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: release-apk/jogos-de-papel.apk
           retention-days: 30
+
+      - name: 🚀 Publicar APK no GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: "Jogos de Papel v1.0.0 - APK Android"
+          make_latest: true
+          draft: false
+          prerelease: false
+          body: |
+            ## 📲 Jogos de Papel - Versão Android
+            
+            Baixe o aplicativo para o seu dispositivo Android e jogue offline!
+            - **Arquivo:** `jogos-de-papel.apk`
+            - **Build gerado automaticamente via GitHub Actions**
+          files: release-apk/jogos-de-papel.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

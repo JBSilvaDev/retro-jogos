@@ -71,16 +71,15 @@ Os nomes dos jogadores ficam no armazenamento local do navegador e podem ser rem
 
 O projeto utiliza o **Capacitor** para empacotar a aplicação web/PWA como um aplicativo Android nativo (`.apk`), garantindo armazenamento isolado dos saves e execução em tela cheia.
 
-### 1. Compilação Automática na Nuvem via GitHub Actions (Recomendado)
+### 1. Compilação e Publicação Automática via GitHub Releases (100% Nuvem)
 
-O projeto inclui o workflow `.github/workflows/build-apk.yml`. Você não precisa ter Java ou Android Studio instalados localmente:
+O workflow `.github/workflows/build-apk.yml` compila e publica o `.apk` automaticamente:
 
-1. Faça o push do seu código para o GitHub (`git push origin main`).
-2. Acesse a aba **Actions** no seu repositório do GitHub.
-3. O build será executado automaticamente em ~1 minuto.
-4. Ao finalizar, baixe o arquivo `.apk` pronto na seção **Artifacts** (`jogos-de-papel-apk`).
-
-Você também pode disparar o build manualmente a qualquer momento pela interface do GitHub Actions (**Run workflow**).
+1. Faça o push do seu código para o GitHub (`git push origin main` ou `master`).
+2. O GitHub Actions compilará o aplicativo e criará um **Release Público** no repositório.
+3. O download direto do APK fica disponível na URL pública:
+   `https://github.com/JBSilvaDev/retro-jogos/releases/latest/download/jogos-de-papel.apk`
+4. O botão no site mobile e as notificações de atualização apontam automaticamente para esse link direto, sem necessidade de hospedagem manual de arquivos pesados no Firebase.
 
 ### 2. Compilação Local (Opcional)
 

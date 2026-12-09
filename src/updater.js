@@ -78,7 +78,7 @@ function showUpdateDialog(data) {
 
   dialog.querySelector("#update-version-text").textContent = `v${data.version}`;
   dialog.querySelector("#update-dialog-notes").textContent = data.releaseNotes || "Novas melhorias e correções disponíveis.";
-  dialog.querySelector("#update-download-btn").href = data.apkUrl || "./downloads/jogos-de-papel.apk";
+  dialog.querySelector("#update-download-btn").href = data.apkUrl || "https://github.com/JBSilvaDev/retro-jogos/releases/latest/download/jogos-de-papel.apk";
 
   if (!dialog.open) {
     dialog.showModal();
@@ -109,10 +109,10 @@ function setupMobileApkDownload() {
       fetch(`${VERSION_MANIFEST_URL}?t=${Date.now()}`)
         .then((res) => res.json())
         .then((data) => {
-          window.location.href = data.apkUrl || "./downloads/jogos-de-papel.apk";
+          window.location.href = data.apkUrl || "https://github.com/JBSilvaDev/retro-jogos/releases/latest/download/jogos-de-papel.apk";
         })
         .catch(() => {
-          window.location.href = "./downloads/jogos-de-papel.apk";
+          window.location.href = "https://github.com/JBSilvaDev/retro-jogos/releases/latest/download/jogos-de-papel.apk";
         });
     });
   }
