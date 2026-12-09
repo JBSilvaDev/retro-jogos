@@ -95,7 +95,205 @@ const elements = {
   toast: document.querySelector("#toast"),
   install: document.querySelector("#install-button"),
   fixedPwa: document.querySelector("#fixed-pwa-button"),
+  modeP2P: document.querySelector("#mode-p2p"),
+  modeCpu: document.querySelector("#mode-cpu"),
+  modeToggle: document.querySelector("#mode-toggle-button"),
 };
+
+const PLAY_MODE_KEY = "joga-junto-play-mode";
+let playMode = loadPlayMode();
+let computerMoveTimer;
+
+function loadPlayMode() {
+  try {
+    return localStorage.getItem(PLAY_MODE_KEY) || "pvp";
+  } catch (error) {
+    return "pvp";
+  }
+}
+
+function savePlayMode(mode) {
+  playMode = mode;
+  try {
+    localStorage.setItem(PLAY_MODE_KEY, mode);
+  } catch (error) {
+    console.error("Não foi possível salvar o modo de jogo:", error);
+  }
+}
+
+const OFFLINE_HANGMAN_WORDS = [
+  "ABACAXI", "AVENTURA", "BANANA", "BICICLETA", "CACHORRO", "CAMINHO", "CASTELO",
+  "CHOCOLATE", "COMPUTADOR", "CORAGEM", "DINOSSAURO", "DRAGAO", "ELEFANTE",
+  "ESMERALDA", "ESTRELA", "FANTASMA", "FLORESTA", "FOGUETE", "FUTEBOL", "GALAXIA",
+  "GIRASSOL", "GUITARRA", "HISTORIA", "HORIZONTE", "ILHA", "INTERNET", "JACARE",
+  "JARDIM", "LABIRINTO", "LAMPADA", "LIVRARIA", "MAGIA", "MELANCIA", "MONTANHA",
+  "MUSICA", "NAVIO", "OCEANO", "ORQUESTRA", "PALAVRA", "PAPAGAIO", "PASSARINHO",
+  "PIRATA", "PLANETA", "ROBO", "SABEDORIA", "TESOURO", "TIGRE", "UNIVERSO",
+  "VAMPIRO", "VIAGEM", "VULCAO", "XADREZ", "ZELADOR", "ARCOIRIS", "BORBOLETA",
+  "CARNAVAL", "DIAMANTE", "FESTIVAL", "GIRAFA", "HARMONIA", "INVENTO", "JANELA",
+  "MELODIA", "NATUREZA", "PINTURA", "QUADRADO", "RELOGIO", "SAPATO", "TELEFONE",
+  "URSO", "VENTANIA", "ZEBRA", "AQUARELA", "BRINQUEDO", "CORACAO", "DESENHO",
+  "ESPELHO", "FAROL", "GAIVOTA", "HOTEL", "JANGADA", "LUA", "MISTERIO",
+  "NUVEM", "PINGUIM", "QUARTO", "RIO", "SORRISO", "TAMBOR", "VAGALUME"
+];
+
+const LETTER_FREQ_PT = [
+  "A", "E", "O", "S", "R", "I", "N", "D", "M", "U", "T", "C", "L", "P", "V", "G", "B", "F", "H", "Q", "Z", "J", "X", "K", "W", "Y"
+];
+
+function isComputerTurn() {
+  if (playMode !== "cpu" || !currentGame || currentGame.winner || currentGame.draw) {
+    return false;
+  }
+  if (currentGame.kind === "hangman") {
+    if (currentGame.phase === "setting-word" && currentGame.word_setter === "O") return true;
+    if (currentGame.phase === "passing-device") return true;
+    if (currentGame.phase === "guessing" && currentGame.guesser === "O") return true;
+    return false;
+  }
+  return currentGame.current_player === "O";
+}
+
+function checkTriggerComputerMove() {
+  if (!isComputerTurn() || raceAnimationActive) return;
+  window.clearTimeout(computerMoveTimer);
+  computerMoveTimer = window.setTimeout(() => {
+    executeComputerMove();
+  }, 500);
+}
+
+function getComputerTicTacToeMove(board) {
+  const lines = [
+    [0, 1, 2], [3, 4, 5], [6, 7, 8],
+    [0, 3, 6], [1, 4, 7], [2, 5, 8],
+    [0, 4, 8], [2, 4, 6]
+  ];
+  for (const [a, b, c] of lines) {
+    const marks = [board[a], board[b], board[c]];
+    if (marks.filter((m) => m === "O").length === 2 && marks.includes(null)) {
+      return { index: [a, b, c].find((idx) => board[idx] === null) };
+    }
+  }
+  for (const [a, b, c] of lines) {
+    const marks = [board[a], board[b], board[c]];
+    if (marks.filter((m) => m === "X").length === 2 && marks.includes(null)) {
+      return { index: [a, b, c].find((idx) => board[idx] === null) };
+    }
+  }
+  if (board[4] === null) return { index: 4 };
+  const corners = [0, 2, 6, 8].filter((i) => board[i] === null);
+  if (corners.length > 0) return { index: corners[Math.floor(Math.random() * corners.length)] };
+  const sides = [1, 3, 5, 7].filter((i) => board[i] === null);
+  if (sides.length > 0) return { index: sides[Math.floor(Math.random() * sides.length)] };
+  const free = board.map((m, i) => (m === null ? i : -1)).filter((i) => i !== -1);
+  return { index: free[0] };
+}
+
+function getComputerDotsAndBoxesMove(game) {
+  const { rows, columns, horizontal, vertical, owners } = game;
+  function countBoxEdges(r, c) {
+    if (owners[r][c] !== null) return 4;
+    let count = 0;
+    if (horizontal[r][c]) count++;
+    if (horizontal[r + 1][c]) count++;
+    if (vertical[r][c]) count++;
+    if (vertical[r][c + 1]) count++;
+    return count;
+  }
+  function getAdjacentBoxes(orientation, r, c) {
+    const adj = [];
+    if (orientation === "h") {
+      if (r > 0) adj.push([r - 1, c]);
+      if (r < rows) adj.push([r, c]);
+    } else {
+      if (c > 0) adj.push([r, c - 1]);
+      if (c < columns) adj.push([r, c]);
+    }
+    return adj.filter(([br, bc]) => owners[br][bc] === null);
+  }
+
+  const available = [];
+  for (let r = 0; r <= rows; r++) {
+    for (let c = 0; c < columns; c++) {
+      if (!horizontal[r][c]) available.push({ orientation: "h", row: r, column: c });
+    }
+  }
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c <= columns; c++) {
+      if (!vertical[r][c]) available.push({ orientation: "v", row: r, column: c });
+    }
+  }
+  if (!available.length) return null;
+
+  const captures = [];
+  const safeMoves = [];
+  const dangerousMoves = [];
+
+  for (const move of available) {
+    const adj = getAdjacentBoxes(move.orientation, move.row, move.column);
+    const box3Count = adj.filter(([br, bc]) => countBoxEdges(br, bc) === 3).length;
+    const box2Count = adj.filter(([br, bc]) => countBoxEdges(br, bc) === 2).length;
+
+    if (box3Count > 0) {
+      captures.push(move);
+    } else if (box2Count === 0) {
+      safeMoves.push(move);
+    } else {
+      dangerousMoves.push(move);
+    }
+  }
+
+  if (captures.length) return captures[Math.floor(Math.random() * captures.length)];
+  if (safeMoves.length) return safeMoves[Math.floor(Math.random() * safeMoves.length)];
+  return dangerousMoves[Math.floor(Math.random() * dangerousMoves.length)] || available[0];
+}
+
+function getComputerHangmanMove(game) {
+  if (game.phase === "setting-word") {
+    const word = OFFLINE_HANGMAN_WORDS[Math.floor(Math.random() * OFFLINE_HANGMAN_WORDS.length)];
+    return { action: "set-word", word };
+  }
+  if (game.phase === "passing-device") {
+    return { action: "start-guessing" };
+  }
+  if (game.phase === "guessing") {
+    const guessed = new Set(game.guessed_letters || []);
+    for (const letter of LETTER_FREQ_PT) {
+      if (!guessed.has(letter)) return { action: "guess-letter", letter };
+    }
+    for (let code = 65; code <= 90; code++) {
+      const letter = String.fromCharCode(code);
+      if (!guessed.has(letter)) return { action: "guess-letter", letter };
+    }
+  }
+  return null;
+}
+
+function executeComputerMove() {
+  if (!isComputerTurn() || raceAnimationActive) return;
+  const kind = currentGame.kind;
+
+  if (kind === "board-race") {
+    startRaceRoll();
+    return;
+  }
+
+  let move = null;
+  if (kind === "tic-tac-toe") {
+    move = getComputerTicTacToeMove(currentGame.board);
+  } else if (kind === "dots-and-boxes") {
+    move = getComputerDotsAndBoxesMove(currentGame);
+  } else if (kind === "hangman") {
+    move = getComputerHangmanMove(currentGame);
+  }
+
+  if (move) {
+    playMove(move);
+    if (kind === "hangman" && currentGame.phase === "passing-device" && playMode === "cpu") {
+      playMove({ action: "start-guessing" });
+    }
+  }
+}
 
 let pyodide;
 let currentGame;
@@ -202,6 +400,9 @@ function clearPlayerNames() {
 }
 
 function getPlayerName(mark) {
+  if (playMode === "cpu" && mark === "O") {
+    return "Computador 🤖";
+  }
   return playerNames[mark] || defaultPlayerNames[mark];
 }
 
@@ -247,7 +448,7 @@ function newGame(kind, size = 3, startingPlayer = "X") {
   elements.resetGameButton.disabled = false;
   elements.title.textContent = gameNames[kind];
   document.title = `${gameNames[kind]} | Jogos de Papel`;
-  elements.gameEyebrow.textContent = "DUELO LOCAL";
+  elements.gameEyebrow.textContent = playMode === "cpu" ? "1 JOGADOR · VS COMPUTADOR" : "DUELO LOCAL";
   elements.gameContent.hidden = false;
   window.scrollTo({ top: 0, behavior: "smooth" });
   renderGame();
@@ -1054,14 +1255,23 @@ function renderGame() {
     playerRow.setAttribute("aria-label", `${getPlayerName(mark)}${isTurn ? ", jogada pendente" : ""}`);
   }
   elements.message.textContent = getGameMessage();
-  const turnHint = "Passe o dispositivo para o próximo jogador.";
+  const isCpu = playMode === "cpu";
+  const defaultTurnHint = isCpu ? "Você está jogando contra o computador." : "Passe o dispositivo para o próximo jogador.";
   document.querySelector(".turn-hint").textContent = currentGame.kind === "hangman"
-    ? "Passe o dispositivo na troca de papéis; a palavra fica escondida durante os palpites."
+    ? isCpu ? "Adivinhe a palavra secreta sorteada pelo computador." : "Passe o dispositivo na troca de papéis; a palavra fica escondida durante os palpites."
     : isBoardRace
       ? "Se passar da casa 50, você vence ao chegar nela. Os efeitos só ativam na casa em que o dado parar."
     : currentGame.kind === "dots-and-boxes" && currentGame.columns >= 7
-      ? `${turnHint} Deslize o tabuleiro para ver tudo.`
-      : turnHint;
+      ? `${defaultTurnHint} Deslize o tabuleiro para ver tudo.`
+      : defaultTurnHint;
+
+  if (elements.modeToggle) {
+    elements.modeToggle.textContent = isCpu ? "🤖 vs Computador" : "👥 2 Jogadores";
+    elements.modeToggle.classList.toggle("is-cpu-active", isCpu);
+    elements.modeToggle.setAttribute("title", `Alternar modo (atual: ${isCpu ? "Computador" : "2 Jogadores"})`);
+  }
+
+  checkTriggerComputerMove();
 }
 
 function renderGameOptions() {
@@ -1082,12 +1292,13 @@ function renderGameOptions() {
 
 function renderTicTacToe() {
   const winningCells = new Set(currentGame.winning_line || []);
+  const isCpuBlocked = isComputerTurn();
   currentGame.board.forEach((mark, index) => {
     const cell = document.createElement("button");
     cell.type = "button";
     cell.className = `tic-cell${mark ? ` mark-${mark.toLowerCase()}` : ""}${winningCells.has(index) ? " winning-cell" : ""}`;
     cell.textContent = mark || "";
-    cell.disabled = Boolean(mark || currentGame.winner || currentGame.draw);
+    cell.disabled = Boolean(mark || currentGame.winner || currentGame.draw || isCpuBlocked);
     cell.setAttribute("aria-label", `Casa ${index + 1}${mark ? `, ${mark}` : ", vazia"}`);
     cell.addEventListener("click", () => playMove({ index }));
     elements.board.append(cell);
@@ -1197,21 +1408,31 @@ function renderHangman() {
   content.append(wordDisplay);
 
   if (phase === "setting-word") {
-    content.append(createHangmanForm({
-      labelText: "Palavra secreta (3 a 32 letras, sem espaços)",
-      placeholder: "Digite a palavra",
-      inputType: "password",
-      action: "set-word",
-      buttonText: "Guardar palavra",
-    }));
+    if (playMode === "cpu" && currentGame.word_setter === "O") {
+      const waitMsg = document.createElement("p");
+      waitMsg.className = "game-options-hint";
+      waitMsg.textContent = "Computador escolhendo a palavra secreta...";
+      content.append(waitMsg);
+    } else {
+      content.append(createHangmanForm({
+        labelText: "Palavra secreta (3 a 32 letras, sem espaços)",
+        placeholder: "Digite a palavra",
+        inputType: "password",
+        action: "set-word",
+        buttonText: "Guardar palavra",
+      }));
+    }
   } else if (phase === "passing-device") {
     const passButton = document.createElement("button");
     passButton.type = "button";
     passButton.className = "button button-primary hangman-pass-button";
-    passButton.textContent = `Começar (${getPlayerName(currentGame.guesser)} vai adivinhar)`;
+    passButton.textContent = playMode === "cpu"
+      ? "Começar adivinhação"
+      : `Começar (${getPlayerName(currentGame.guesser)} vai adivinhar)`;
     passButton.addEventListener("click", () => playMove({ action: "start-guessing" }));
     content.append(passButton);
   } else if (phase === "guessing") {
+    const isCpuGuesser = playMode === "cpu" && currentGame.guesser === "O";
     const keyboard = document.createElement("div");
     keyboard.className = "hangman-alphabet";
     keyboard.setAttribute("aria-label", "Escolha uma letra");
@@ -1221,18 +1442,22 @@ function renderHangman() {
       button.type = "button";
       button.className = "hangman-key";
       button.textContent = letter;
-      button.disabled = wasGuessed;
+      button.disabled = wasGuessed || isCpuGuesser;
       button.setAttribute("aria-pressed", String(wasGuessed));
       button.addEventListener("click", () => playMove({ action: "guess-letter", letter }));
       keyboard.append(button);
     }
-    content.append(keyboard, createHangmanForm({
-      labelText: "Ou tente a palavra completa",
-      placeholder: "Digite seu palpite",
-      inputType: "text",
-      action: "guess-word",
-      buttonText: "Tentar palavra",
-    }));
+    if (!isCpuGuesser) {
+      content.append(keyboard, createHangmanForm({
+        labelText: "Ou tente a palavra completa",
+        placeholder: "Digite seu palpite",
+        inputType: "text",
+        action: "guess-word",
+        buttonText: "Tentar palavra",
+      }));
+    } else {
+      content.append(keyboard);
+    }
   }
 
   elements.board.append(content);
@@ -1546,7 +1771,7 @@ function createEdgeButton(className, used, label, move) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = `${className}${used ? " edge-used" : ""}`;
-  button.disabled = Boolean(used || currentGame.winner);
+  button.disabled = Boolean(used || currentGame.winner || isComputerTurn());
   button.setAttribute("aria-label", label);
   button.addEventListener("click", () => playMove(move));
   return button;
@@ -1554,20 +1779,29 @@ function createEdgeButton(className, used, label, move) {
 
 function getGameMessage() {
   const { current_player: player, winner, draw, kind, owners } = currentGame;
+  const isCpu = playMode === "cpu";
   if (kind === "hangman") {
     if (winner) {
       return winner === currentGame.guesser
         ? `${getPlayerName(winner)} acertou! A palavra era ${currentGame.word}.`
         : `${getPlayerName(winner)} venceu! A palavra era ${currentGame.word}.`;
     }
-    if (currentGame.phase === "setting-word") return `${getPlayerName(currentGame.word_setter)}, escolha uma palavra secreta.`;
-    if (currentGame.phase === "passing-device") return `Palavra guardada. Passe o dispositivo para ${getPlayerName(currentGame.guesser)}.`;
+    if (currentGame.phase === "setting-word") {
+      return isCpu && currentGame.word_setter === "O"
+        ? "Computador escolhendo a palavra..."
+        : `${getPlayerName(currentGame.word_setter)}, escolha uma palavra secreta.`;
+    }
+    if (currentGame.phase === "passing-device") return `Palavra guardada. Vez de ${getPlayerName(currentGame.guesser)} adivinhar.`;
+    if (isCpu && currentGame.guesser === "O") return "Computador pensando no palpite...";
     return `Vez de ${getPlayerName(currentGame.guesser)}: tente uma letra ou a palavra completa.`;
   }
   if (kind === "board-race") {
     if (winner) return `${getPlayerName(winner)} venceu! Chegou à casa final.`;
     if (currentGame.skip_turns[player]) {
-      return `${getPlayerName(player)} perdeu a vez. Toque em “Passar vez” para continuar.`;
+      return `${getPlayerName(player)} perdeu a vez.${isCpu && player === "O" ? "" : " Toque em “Passar vez” para continuar."}`;
+    }
+    if (isCpu && player === "O" && !raceAnimationActive) {
+      return "Vez do Computador: rolando o dado...";
     }
     return currentGame.last_event
       ? currentGame.last_event.replace(/\b[XO]\b/g, (mark) => getPlayerName(mark))
@@ -1575,6 +1809,7 @@ function getGameMessage() {
   }
   if (winner === "draw" || draw) return "Deu velha! Que tal uma revanche?";
   if (winner) return `${getPlayerName(winner)} venceu! Que tal uma revanche?`;
+  if (isCpu && player === "O") return "Computador pensando na jogada...";
   if (kind === "dots-and-boxes") {
     const score = { X: 0, O: 0 };
     owners.flat().forEach((owner) => {
@@ -1586,10 +1821,47 @@ function getGameMessage() {
   return `Vez de ${getPlayerName(player)} · jogada pendente`;
 }
 
+function updateHomeModeUI() {
+  const isCpu = playMode === "cpu";
+  if (elements.modeP2P) {
+    elements.modeP2P.classList.toggle("is-active", !isCpu);
+    elements.modeP2P.setAttribute("aria-checked", String(!isCpu));
+  }
+  if (elements.modeCpu) {
+    elements.modeCpu.classList.toggle("is-active", isCpu);
+    elements.modeCpu.setAttribute("aria-checked", String(isCpu));
+  }
+  if (elements.playerOName) {
+    if (isCpu) {
+      elements.playerOName.value = "Computador 🤖";
+      elements.playerOName.disabled = true;
+    } else {
+      elements.playerOName.value = playerNames.O;
+      elements.playerOName.disabled = false;
+    }
+  }
+}
+
 function initializeHomePage() {
   elements.playerXName.value = playerNames.X;
   elements.playerOName.value = playerNames.O;
+  updateHomeModeUI();
   renderGameCards();
+
+  if (elements.modeP2P) {
+    elements.modeP2P.addEventListener("click", () => {
+      savePlayMode("pvp");
+      updateHomeModeUI();
+      showToast("Modo: 2 Jogadores (Local) 👥");
+    });
+  }
+  if (elements.modeCpu) {
+    elements.modeCpu.addEventListener("click", () => {
+      savePlayMode("cpu");
+      updateHomeModeUI();
+      showToast("Modo: 1 Jogador (vs Computador) 🤖");
+    });
+  }
 
   for (const [mark, input] of [["X", elements.playerXName], ["O", elements.playerOName]]) {
     input.addEventListener("change", () => {
@@ -1602,7 +1874,12 @@ function initializeHomePage() {
 }
 
 function initializeGamePage() {
-  const kind = new URLSearchParams(location.search).get("game");
+  const params = new URLSearchParams(location.search);
+  const urlMode = params.get("mode");
+  if (urlMode === "cpu" || urlMode === "pvp") {
+    savePlayMode(urlMode);
+  }
+  const kind = params.get("game");
   const game = gameCatalog.find((entry) => entry.kind === kind);
   if (!game) {
     elements.invalidGame.hidden = false;
@@ -1618,6 +1895,17 @@ function initializeGamePage() {
   elements.newGameButton.addEventListener("click", startNewMatch);
   elements.cancelResetButton.addEventListener("click", () => elements.resetDialog.close());
   elements.confirmResetButton.addEventListener("click", confirmGameReset);
+
+  if (elements.modeToggle) {
+    elements.modeToggle.addEventListener("click", () => {
+      const nextMode = playMode === "cpu" ? "pvp" : "cpu";
+      savePlayMode(nextMode);
+      window.clearTimeout(computerMoveTimer);
+      showToast(nextMode === "cpu" ? "Modo: Contra o Computador 🤖" : "Modo: 2 Jogadores 👥");
+      newGame(currentGame.kind, currentGame.columns || 3, "X");
+    });
+  }
+
   if (game.kind === "board-race") {
     elements.raceFloatingDie.addEventListener("click", startRaceRoll);
     initializeRaceBoardNavigation();

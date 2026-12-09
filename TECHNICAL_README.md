@@ -32,6 +32,16 @@ A interface mostra uma trilha fortemente inclinada em perspectiva frontal, com r
 
 Na forca, o estado Python controla a escolha secreta da palavra, a troca do dispositivo e os palpites. A interface oferece o teclado virtual para palpites de letras e um campo de texto apenas para tentar a palavra completa. A palavra aceita de 3 a 32 letras; letras acentuadas são comparadas sem diferenciar acentos. Cada letra incorreta adiciona um erro até o limite de seis; errar a palavra completa aplica imediatamente os seis erros. Ao perder, a forca some e uma cena animada do bonequinho no caixão aparece no centro da tela por cerca de cinco segundos. O placar vai para quem adivinha ao revelar a palavra, ou para quem a escolheu quando o boneco é completado.
 
+### Modo 1 Jogador (Contra o Computador - 100% Offline)
+
+O modo de jogo contra o computador opera de forma totalmente desacoplada de rede e sem dependência de inteligência artificial generativa, LLMs ou serviços externos. A lógica é executada localmente no cliente através de algoritmos clássicos e heurísticas em JavaScript (`src/app.js`):
+
+- **Jogo da Velha:** Estratégia de prioridades clássica (vencer em 1 lance -> bloquear vitória do oponente -> ocupar centro -> ocupar cantos -> ocupar laterais).
+- **Complete os Quadrados:** Heurística de busca em grade (completar caixas com 3 lados -> jogar em bordas seguras com 0 ou 1 lado adjacente -> sacrifício tático minimizando perdas caso obrigado).
+- **Jogo da Forca:** Dicionário offline embutido de palavras em português para sorteio automático quando o computador escolhe a palavra; heurística de frequência de letras no português (`A, E, O, S, R, I, N, D, M, T...`) para palpites automáticos quando o computador adivinha.
+- **Corrida das Casas:** Rolagem automatizada e cadenciada do dado no turno do computador.
+- **Fluxo e Interações:** O método `checkTriggerComputerMove()` monitora o estado e dispara a ação da máquina com delay de ~500ms para simular tempo de resposta natural, bloqueando cliques do usuário enquanto o computador joga.
+
 ## Dependências e recursos externos
 
 O motor Python é carregado no navegador pelo Pyodide 0.27.7, servido pelo CDN jsDelivr. A interface também carrega as fontes DM Sans e Space Grotesk do Google Fonts; se elas não estiverem disponíveis, o navegador usa fontes alternativas.
@@ -70,8 +80,8 @@ O Firebase Hosting fornece HTTPS, necessário para instalação do PWA e service
 - `PYODIDE_VERSION` em `src/app.js`: versão do runtime Python carregado pelo navegador.
 - `CURRENT_APP_VERSION`, `VERSION_MANIFEST_URL` e `GITHUB_RELEASE_APK_URL` em `src/updater.js`: versão local, manifesto de atualização e fallback público do APK.
 - `version.json`: atualize `version`, `versionCode`, `apkUrl`, `minRequiredVersion`, `releaseNotes` e `publishedAt` ao publicar uma versão. Não coloque tokens, senhas ou credenciais nesse arquivo.
-- Os nomes e placares usam `localStorage` com as chaves `joga-junto-player-names` e `joga-junto-scores`; os dados são locais ao navegador ou ao app instalado.
-- O `service-worker.js` usa caches versionados (`joga-junto-shell-v25` e `joga-junto-runtime-v1`). Incremente o nome do shell quando alterar os arquivos essenciais do app.
+- Os nomes e placares usam `localStorage` com as chaves `joga-junto-player-names`, `joga-junto-scores` e `joga-junto-play-mode` (para alternar entre modo 2 jogadores local `pvp` e contra computador `pvc`); os dados são locais ao navegador ou ao app instalado.
+- O `service-worker.js` usa caches versionados (`joga-junto-shell-v26` e `joga-junto-runtime-v1`). Incremente o nome do shell quando alterar os arquivos essenciais do app.
 
 ## PWA e cache
 
