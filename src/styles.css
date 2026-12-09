@@ -319,11 +319,15 @@ h1, h2, h3, p { margin-top: 0; }
 .score-note { margin-top: 15px; padding-top: 13px; border-top: 1px solid #2b3345; color: #8c94a5; font-size: 10px; line-height: 1.5; }
 .score-note span { margin-right: 4px; color: var(--lime); }
 
-/* Download do APK e Diálogo de Atualizações */
-.apk-download-box { margin-top: 18px; display: flex; justify-content: center; }
-.button-apk { display: inline-flex; align-items: center; gap: 8px; background: #252f44; border: 1px solid var(--lime); color: var(--lime); padding: 10px 18px; font-size: 13px; border-radius: 99px; text-decoration: none; box-shadow: 0 4px 14px rgb(215 247 91 / 15%); }
-.button-apk:hover { background: var(--lime); color: #101522; }
-.apk-icon { font-size: 16px; }
+/* Barra Fixa de Instalação (PWA e APK) */
+.fixed-install-bar { position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); left: 20px; z-index: 90; display: flex; gap: 10px; align-items: center; pointer-events: auto; }
+.fixed-btn { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: 99px; font-family: inherit; font-size: 11px; font-weight: 700; letter-spacing: .3px; cursor: pointer; text-decoration: none; backdrop-filter: blur(12px); transition: transform .15s ease, background .15s ease, box-shadow .15s ease, border-color .15s ease; box-shadow: 0 6px 20px rgb(0 0 0 / 35%); }
+.fixed-btn:hover { transform: translateY(-2px); }
+.fixed-btn .btn-icon { font-size: 14px; line-height: 1; }
+.fixed-btn-pwa { background: rgb(24 30 46 / 92%); border: 1px solid #3c465c; color: #e4e7ed; }
+.fixed-btn-pwa:hover { border-color: var(--lime); color: #fff; box-shadow: 0 6px 22px rgb(215 247 91 / 20%); }
+.fixed-btn-apk { background: rgb(18 40 28 / 92%); border: 1px solid #2ecc71; color: #d7f75b; }
+.fixed-btn-apk:hover { background: #2ecc71; color: #101522; box-shadow: 0 6px 22px rgb(46 204 113 / 35%); }
 
 .update-dialog { border: 1px solid #3c4558; border-radius: 16px; background: #1a2233; color: #f4f4f7; padding: 24px; max-width: 420px; width: calc(100vw - 32px); box-shadow: 0 16px 40px rgb(0 0 0 / 50%); }
 .update-dialog::backdrop { background: rgb(0 0 0 / 65%); backdrop-filter: blur(4px); }
@@ -384,6 +388,8 @@ h1, h2, h3, p { margin-top: 0; }
   .hangman-form { grid-template-columns: minmax(0, 1fr); }
   .hangman-form .button-primary { width: 100%; }
   .funeral-scene { padding: 18px 14px 15px; }
+  .fixed-install-bar { left: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); gap: 8px; }
+  .fixed-btn { height: 34px; padding: 0 11px; font-size: 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

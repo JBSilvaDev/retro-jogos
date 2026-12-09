@@ -94,6 +94,7 @@ const elements = {
   playerOName: document.querySelector("#player-o-name"),
   toast: document.querySelector("#toast"),
   install: document.querySelector("#install-button"),
+  fixedPwa: document.querySelector("#fixed-pwa-button"),
 };
 
 let pyodide;
@@ -1628,17 +1629,28 @@ const pageType = document.body.dataset.page;
 if (pageType === "home") initializeHomePage();
 const selectedGame = pageType === "game" ? initializeGamePage() : undefined;
 
-elements.install.addEventListener("click", async () => {
+async function triggerPwaInstall() {
   if (!installPrompt) return;
   await installPrompt.prompt();
   installPrompt = undefined;
-  elements.install.hidden = true;
-});
+  if (elements.install) elements.install.hidden = true;
+  if (elements.fixedPwa) elements.fixedPwa.hidden = true;
+}
+
+if (elements.install) elements.install.addEventListener("click", triggerPwaInstall);
+if (elements.fixedPwa) elements.fixedPwa.addEventListener("click", triggerPwaInstall);
 
 window.addEventListener("beforeinstallprompt", (event) => {
   event.preventDefault();
   installPrompt = event;
-  elements.install.hidden = false;
+  if (elements.install) elements.install.hidden = false;
+  if (elements.fixedPwa) elements.fixedPwa.hidden = false;
+});
+
+window.addEventListener("appinstalled", () => {
+  installPrompt = undefined;
+  if (elements.install) elements.install.hidden = true;
+  if (elements.fixedPwa) elements.fixedPwa.hidden = true;
 });
 
 async function start() {

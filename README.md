@@ -21,8 +21,8 @@ Escolha **Jogar** no card do jogo desejado para abrir a página daquele jogo. Vo
 
 Você pode jogar no seu celular ou computador mesmo sem internet:
 
-- **Aplicativo para Android (.APK):** Ao acessar o site pelo celular, use o botão **Baixar App para Android (.APK)** para instalar o aplicativo dedicado no seu aparelho. O app funciona direto do seu celular e avisa automaticamente quando novas versões e jogos estiverem disponíveis.
-- **PWA no Navegador:** No computador ou navegador mobile, você também pode usar o botão **Instalar app** no topo da página para fixar o atalho no dispositivo.
+- **Aplicativo para Android (.APK):** Ao acessar o site por um aparelho Android, use o botão fixo **Baixar APK** no rodapé para instalar o aplicativo dedicado no seu aparelho. O app funciona direto do seu celular e avisa automaticamente quando novas versões e jogos estiverem disponíveis.
+- **PWA no Navegador:** No computador ou navegador mobile, você pode usar o botão fixo **Instalar PWA** (ou **Instalar app** no topo) para fixar o atalho no dispositivo.
 
 Abra o jogo conectado à internet uma vez para carregar o motor dos jogos e, depois disso, divirta-se offline onde estiver!
 

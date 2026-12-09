@@ -1,12 +1,12 @@
 /**
- * Gerenciador de Atualizações e Download do APK para Jogos de Papel
+ * Gerenciador de Atualizações e Download do APK
  */
 const CURRENT_APP_VERSION = "1.0.0";
 const VERSION_MANIFEST_URL = "./version.json";
+const GITHUB_RELEASE_APK_URL = "https://github.com/JBSilvaDev/retro-jogos/releases/latest/download/jogos-de-papel.apk";
 
 /**
  * Compara duas versões no formato semver (ex: "1.0.1" vs "1.0.0")
- * Retorna: 1 se v1 > v2, -1 se v1 < v2, 0 se iguais
  */
 function compareSemver(v1, v2) {
   const parts1 = String(v1).split(".").map(Number);
@@ -78,7 +78,7 @@ function showUpdateDialog(data) {
 
   dialog.querySelector("#update-version-text").textContent = `v${data.version}`;
   dialog.querySelector("#update-dialog-notes").textContent = data.releaseNotes || "Novas melhorias e correções disponíveis.";
-  dialog.querySelector("#update-download-btn").href = data.apkUrl || "https://github.com/JBSilvaDev/retro-jogos/releases/latest/download/jogos-de-papel.apk";
+  dialog.querySelector("#update-download-btn").href = data.apkUrl || GITHUB_RELEASE_APK_URL;
 
   if (!dialog.open) {
     dialog.showModal();
@@ -86,41 +86,33 @@ function showUpdateDialog(data) {
 }
 
 /**
- * Configura o botão de download de APK no site para dispositivos Android
+ * Configura o botão de download de APK (apenas Android fora do app nativo)
  */
-function setupMobileApkDownload() {
-  const downloadContainer = document.querySelector("#apk-download-container");
-  const downloadButton = document.querySelector("#apk-download-button");
+function setupApkDownloadButton() {
+  const apkBtn = document.querySelector("#fixed-apk-button");
 
-  // Se já estiver rodando dentro do app nativo, não precisa exibir botão de download do APK
-  if (isNativeApp()) {
-    if (downloadContainer) downloadContainer.hidden = true;
-    return;
-  }
+  if (!apkBtn) return;
 
-  // Se for Android no navegador, destaca o botão de baixar APK
-  if (isAndroidDevice() && downloadContainer) {
-    downloadContainer.hidden = false;
-  }
-
-  if (downloadButton) {
-    downloadButton.addEventListener("click", (e) => {
+  if (isAndroidDevice() && !isNativeApp()) {
+    apkBtn.hidden = false;
+    apkBtn.addEventListener("click", (e) => {
       e.preventDefault();
       fetch(`${VERSION_MANIFEST_URL}?t=${Date.now()}`)
         .then((res) => res.json())
         .then((data) => {
-          window.location.href = data.apkUrl || "https://github.com/JBSilvaDev/retro-jogos/releases/latest/download/jogos-de-papel.apk";
+          window.location.href = data.apkUrl || GITHUB_RELEASE_APK_URL;
         })
         .catch(() => {
-          window.location.href = "https://github.com/JBSilvaDev/retro-jogos/releases/latest/download/jogos-de-papel.apk";
+          window.location.href = GITHUB_RELEASE_APK_URL;
         });
     });
+  } else {
+    apkBtn.hidden = true;
   }
 }
 
-// Inicializa a verificação de updates e o botão de download
+// Inicialização
 window.addEventListener("DOMContentLoaded", () => {
-  setupMobileApkDownload();
-  // Se estiver no APK ou se o usuário quiser checar updates
+  setupApkDownloadButton();
   checkForAppUpdates();
 });
