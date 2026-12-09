@@ -14,9 +14,10 @@ Aplicação estática sem backend de aplicação. A interface é feita em HTML, 
 - `src/games/board_race.py`: estado, rolagem do dado, efeitos de casas e vitória da Corrida das Casas.
 - `src/games/__init__.py`: interface pública e fábrica de jogos, mantendo os métodos usados pela interface e pelos testes.
 - `src/styles.css`: sistema de design com tokens CSS, paleta Dark Arcade / Bento grid, efeitos glassmorphism, micro-interações táteis e responsividade adaptativa para mobile, tablet e desktop.
-- `src/updater.js`: verificação de atualizações do app via `version.json` e acionador de download do APK no mobile.
-- `version.json`: manifesto de versão e endpoint do binário `.apk` atualizado.
-- `capacitor.config.json` e `package.json`: configuração de empacotamento nativo Android com Capacitor.
+- `src/updater.js`: verificação de atualizações via `version.json`, diálogo de nova versão e acionador de download do APK em qualquer dispositivo.
+- `version.json`: manifesto público com versão, código de versão, notas e URL do binário `.apk` publicado no GitHub Releases.
+- `assets/icon.svg` e `generate_icons.py`: identidade visual do app e geração dos PNGs usados pelo navegador, PWA e build Android.
+- `capacitor.config.json` e `package.json`: configuração de empacotamento nativo Android com Capacitor 7.
 - `service-worker.js` e `manifest.webmanifest`: instalação PWA e cache offline.
 - `tests/test_games.py`: testes das regras Python.
 
@@ -32,7 +33,9 @@ Na forca, o estado Python controla a escolha secreta da palavra, a troca do disp
 
 ## Dependências e recursos externos
 
-O motor Python é carregado no navegador pelo Pyodide 0.27.7, servido pelo CDN jsDelivr. A interface também carrega as fontes DM Sans e Space Grotesk do Google Fonts; se elas não estiverem disponíveis, o navegador usa fontes alternativas. Não há etapa de build nem dependências npm.
+O motor Python é carregado no navegador pelo Pyodide 0.27.7, servido pelo CDN jsDelivr. A interface também carrega as fontes DM Sans e Space Grotesk do Google Fonts; se elas não estiverem disponíveis, o navegador usa fontes alternativas.
+
+Para o site estático, não há etapa obrigatória de build. O empacotamento Android usa Node.js 20, npm e Capacitor 7 (`@capacitor/core`, `@capacitor/android`, `@capacitor/app` e `@capacitor/cli`). O workflow de CI usa JDK 21, Android SDK do runner Ubuntu e Pillow para gerar os ícones PNG. O projeto não versiona `package-lock.json`; o workflow usa `npm install`.
 
 ## Execução local
 
@@ -61,6 +64,14 @@ firebase deploy --only hosting
 
 O Firebase Hosting fornece HTTPS, necessário para instalação do PWA e service workers fora de `localhost`.
 
+## Configurações públicas
+
+- `PYODIDE_VERSION` em `src/app.js`: versão do runtime Python carregado pelo navegador.
+- `CURRENT_APP_VERSION`, `VERSION_MANIFEST_URL` e `GITHUB_RELEASE_APK_URL` em `src/updater.js`: versão local, manifesto de atualização e fallback público do APK.
+- `version.json`: atualize `version`, `versionCode`, `apkUrl`, `minRequiredVersion`, `releaseNotes` e `publishedAt` ao publicar uma versão. Não coloque tokens, senhas ou credenciais nesse arquivo.
+- Os nomes e placares usam `localStorage` com as chaves `joga-junto-player-names` e `joga-junto-scores`; os dados são locais ao navegador ou ao app instalado.
+- O `service-worker.js` usa caches versionados (`joga-junto-shell-v22` e `joga-junto-runtime-v1`). Incremente o nome do shell quando alterar os arquivos essenciais do app.
+
 ## PWA e cache
 
 A primeira partida precisa de internet para carregar o runtime Pyodide e armazená-lo no cache. O service worker mantém o catálogo e a página compartilhada de jogos disponíveis offline; os parâmetros da URL identificam o jogo sem exigir páginas HTML duplicadas. Em visitas seguintes, os arquivos do app e o runtime podem ser carregados offline. A instalação e os service workers requerem HTTPS ou localhost.
@@ -76,10 +87,13 @@ O projeto utiliza o **Capacitor** para empacotar a aplicação web/PWA como um a
 O workflow `.github/workflows/build-apk.yml` compila e publica o `.apk` automaticamente:
 
 1. Faça o push do seu código para o GitHub (`git push origin main` ou `master`).
-2. O GitHub Actions compilará o aplicativo e criará um **Release Público** no repositório.
-3. O download direto do APK fica disponível na URL pública:
+2. O workflow instala Node.js 20, JDK 21 e Pillow, prepara `www`, sincroniza o projeto Android e executa o Gradle em modo debug.
+3. O GitHub Actions publica o artefato por 30 dias e cria um **Release Público** com a tag `v1.0.0`.
+4. O download direto do APK fica disponível na URL pública:
    `https://github.com/JBSilvaDev/retro-jogos/releases/latest/download/jogos-de-papel.apk`
-4. O botão no site mobile e as notificações de atualização apontam automaticamente para esse link direto, sem necessidade de hospedagem manual de arquivos pesados no Firebase.
+5. O botão na barra inferior e o verificador de versão usam `version.json` e apontam para esse link, sem exigir hospedagem manual do binário no Firebase.
+
+Ao alterar a versão, atualize de forma coordenada a tag/nome do release no workflow, `version.json` e `CURRENT_APP_VERSION` em `src/updater.js`.
 
 ### 2. Compilação Local (Opcional)
 

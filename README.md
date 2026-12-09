@@ -4,13 +4,13 @@ Jogos clássicos e rápidos para desafiar outra pessoa no mesmo dispositivo, com
 
 **Site:** [Jogos de Papel](https://jogosdepapel.web.app/)
 
-## ✨ Destaques da Experiência Visual e Interativa
+## ✨ Destaques da experiência
 
-- **Design Dark Arcade Bento:** interface moderna com cartões táteis, efeitos de vidro (glassmorphism), sombras dinâmicas e paleta de cores contrastante com destaques em Neon Lime (`#d7f75b`), Cyber Pink (`#ff6584`) e Electric Blue (`#38bdf8`).
-- **Lobby de Jogadores Personalizado:** campos interativos para Jogador X e Jogador O com distintivos coloridos e salvamento automático local no dispositivo.
-- **Placar e Indicador de Vez Dinâmico:** destaque visual brilhante no painel lateral mostrando em tempo real de quem é a vez de jogar.
-- **Micro-interações Suaves:** animações táteis ao passar o mouse e clicar em botões, dados 3D em perspectiva e transições fluidas.
-- **100% Responsivo e Acessível:** otimizado para celulares, tablets e desktops, com suporte nativo a `prefers-reduced-motion` e contrastes nítidos.
+- **Visual arcade moderno:** cartões interativos, cores vibrantes e animações suaves.
+- **Identidade visual própria:** o ícone de papel e lápis identifica o jogo no site e nos atalhos instalados.
+- **Jogadores personalizados:** escolha os nomes de X e O; eles ficam salvos neste dispositivo.
+- **Placar e indicador de vez:** acompanhe quem joga e os resultados de cada jogo.
+- **Feito para diferentes telas:** jogue no celular, tablet ou computador; as animações respeitam as preferências de movimento do dispositivo.
 
 ## 🎮 Jogos Disponíveis
 
@@ -29,9 +29,9 @@ Escolha **Jogar** no card do jogo desejado para abrir a arena. Você pode altern
 
 Você pode jogar no seu celular ou computador mesmo sem internet:
 
-- **Aplicativo para Android (.APK):** Ao acessar o site por um aparelho Android, use o botão fixo **Baixar APK** no rodapé para instalar o app direto no seu aparelho. O app funciona direto do seu celular e avisa automaticamente quando novas versões estiverem disponíveis.
-- **PWA no Navegador:** No computador ou navegador mobile, você pode usar o botão fixo **Instalar PWA** no rodapé para fixar o atalho no dispositivo.
+- **Aplicativo para Android (.APK):** Use **Baixar APK** na barra inferior para obter o instalador. Ao acessar o aplicativo com internet, um aviso pode aparecer quando houver uma versão mais recente.
+- **Instalação pelo navegador:** Use **Instalar PWA** na barra inferior, quando a opção estiver disponível. Se não aparecer uma janela de instalação, use a opção de instalar ou adicionar à tela inicial no menu do navegador.
 
-Abra o jogo conectado à internet uma vez para carregar o motor dos jogos e, depois disso, divirta-se offline onde estiver!
+A barra de instalação aparece tanto no catálogo quanto na tela dos jogos. Para jogar offline pelo navegador, abra o jogo ao menos uma vez com internet; alguns recursos precisam ser carregados na primeira visita.
 
 Para detalhes de execução, arquitetura e testes, consulte o [guia técnico](./TECHNICAL_README.md).

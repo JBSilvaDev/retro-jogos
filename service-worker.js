@@ -1,4 +1,4 @@
-const SHELL_CACHE_NAME = "joga-junto-shell-v22";
+const SHELL_CACHE_NAME = "joga-junto-shell-v23";
 const RUNTIME_CACHE_NAME = "joga-junto-runtime-v1";
 const APP_ASSETS = [
   "./",
@@ -7,6 +7,7 @@ const APP_ASSETS = [
   "./manifest.webmanifest",
   "./src/styles.css",
   "./src/app.js",
+  "./src/updater.js",
   "./src/games/__init__.py",
   "./src/games/base.py",
   "./src/games/tic_tac_toe.py",
@@ -14,6 +15,9 @@ const APP_ASSETS = [
   "./src/games/hangman.py",
   "./src/games/board_race.py",
   "./assets/icon.svg",
+  "./assets/icon-512.png",
+  "./assets/icon-192.png",
+  "./assets/apple-touch-icon.png",
 ];
 
 self.addEventListener("install", (event) => {

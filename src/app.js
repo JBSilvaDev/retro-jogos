@@ -1630,18 +1630,34 @@ if (pageType === "home") initializeHomePage();
 const selectedGame = pageType === "game" ? initializeGamePage() : undefined;
 
 async function triggerPwaInstall() {
-  const promptToUse = window.deferredInstallPrompt || installPrompt;
-  if (promptToUse) {
-    await promptToUse.prompt();
-    const choice = await promptToUse.userChoice;
-    if (choice && choice.outcome === "accepted") {
-      installPrompt = undefined;
-      window.deferredInstallPrompt = undefined;
-      if (elements.install) elements.install.hidden = true;
-    }
+  const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  if (isStandalone) {
+    showToast("O aplicativo já está instalado no seu dispositivo! 🎉");
     return;
   }
-  showToast("Para instalar o PWA: abra o menu do navegador e clique em 'Instalar aplicativo' ou 'Adicionar à tela de início'.");
+
+  const promptToUse = window.deferredInstallPrompt || installPrompt;
+  if (promptToUse) {
+    try {
+      await promptToUse.prompt();
+      const choice = await promptToUse.userChoice;
+      if (choice && choice.outcome === "accepted") {
+        installPrompt = undefined;
+        window.deferredInstallPrompt = undefined;
+        if (elements.install) elements.install.hidden = true;
+      }
+      return;
+    } catch (e) {
+      console.warn("Erro ao abrir prompt de instalação:", e);
+    }
+  }
+
+  const isIOS = /iphone|ipad|ipod/.test(navigator.userAgent.toLowerCase());
+  if (isIOS) {
+    showToast("No iOS: toque no botão Compartilhar (ícone com seta) e selecione 'Adicionar à Tela de Início' 📲");
+  } else {
+    showToast("Abra o menu do Chrome (⋮) e toque em 'Instalar aplicativo' ou 'Adicionar à tela inicial'.");
+  }
 }
 
 if (elements.install) {
