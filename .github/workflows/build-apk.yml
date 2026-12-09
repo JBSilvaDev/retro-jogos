@@ -1,0 +1,54 @@
+name: Gerar APK Android (Capacitor)
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch: # Permite disparar o build manualmente na aba Actions
+
+jobs:
+  build-apk:
+    name: Compilar APK Android
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 Clonar repositório
+        uses: actions/checkout@v4
+
+      - name: ☕ Configurar Java (JDK 21)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: 🟢 Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: 📦 Instalar dependências
+        run: npm install
+
+      - name: ⚡ Inicializar e Sincronizar Capacitor Android
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: 🛠️ Dar permissão de execução ao Gradle
+        run: chmod +x android/gradlew
+
+      - name: 🚀 Compilar APK (Debug)
+        run: |
+          cd android
+          ./gradlew assembleDebug --no-daemon
+
+      - name: 📤 Disponibilizar APK para Download
+        uses: actions/upload-artifact@v4
+        with:
+          name: jogos-de-papel-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30

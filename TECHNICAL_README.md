@@ -71,25 +71,27 @@ Os nomes dos jogadores ficam no armazenamento local do navegador e podem ser rem
 
 O projeto utiliza o **Capacitor** para empacotar a aplicação web/PWA como um aplicativo Android nativo (`.apk`), garantindo armazenamento isolado dos saves e execução em tela cheia.
 
-### 1. Inicializar e sincronizar o projeto Android
+### 1. Compilação Automática na Nuvem via GitHub Actions (Recomendado)
 
-Para inicializar a plataforma Android pela primeira vez e sincronizar os assets:
+O projeto inclui o workflow `.github/workflows/build-apk.yml`. Você não precisa ter Java ou Android Studio instalados localmente:
+
+1. Faça o push do seu código para o GitHub (`git push origin main`).
+2. Acesse a aba **Actions** no seu repositório do GitHub.
+3. O build será executado automaticamente em ~1 minuto.
+4. Ao finalizar, baixe o arquivo `.apk` pronto na seção **Artifacts** (`jogos-de-papel-apk`).
+
+Você também pode disparar o build manualmente a qualquer momento pela interface do GitHub Actions (**Run workflow**).
+
+### 2. Compilação Local (Opcional)
+
+Caso prefira compilar na sua própria máquina com Android Studio ou Gradle:
 
 ```powershell
 npm install
 npx cap add android
 npx cap sync android
+npx cap open android # ou cd android && ./gradlew assembleDebug
 ```
-
-### 2. Abrir e compilar o APK
-
-Abra o projeto gerado no Android Studio:
-
-```powershell
-npx cap open android
-```
-
-No Android Studio, acesse: **Build > Build Bundle(s) / APK(s) > Build APK(s)** para gerar o arquivo `.apk` final (localizado em `android/app/build/outputs/apk/debug/` ou `release/`).
 
 ### 3. Distribuição e Atualização Automática (In-App Updater)
 
