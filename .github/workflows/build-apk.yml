@@ -30,6 +30,9 @@ jobs:
       - name: 📦 Instalar dependências
         run: npm install
 
+      - name: 📂 Preparar arquivos estáticos (www)
+        run: npm run prepare-www
+
       - name: ⚡ Inicializar e Sincronizar Capacitor Android
         run: |
           if [ ! -d "android" ]; then

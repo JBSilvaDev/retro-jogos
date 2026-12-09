@@ -4,10 +4,12 @@
   "description": "Jogos clássicos para jogar no mesmo dispositivo com suporte nativo Android (Capacitor) e PWA offline.",
   "private": true,
   "scripts": {
-    "cap:add:android": "cap add android",
-    "cap:sync": "cap sync android",
+    "prepare-www": "node -e \"const fs=require('fs'); fs.mkdirSync('www', {recursive:true}); ['index.html','game.html','manifest.webmanifest','service-worker.js','version.json'].forEach(f => fs.existsSync(f) && fs.copyFileSync(f, 'www/' + f)); ['src','assets'].forEach(d => fs.existsSync(d) && fs.cpSync(d, 'www/' + d, {recursive:true}));\"",
+    "build": "npm run prepare-www && cap sync android",
+    "cap:add:android": "npm run prepare-www && cap add android",
+    "cap:sync": "npm run prepare-www && cap sync android",
     "cap:open:android": "cap open android",
-    "cap:build": "cap copy android"
+    "cap:build": "npm run prepare-www && cap copy android"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
