@@ -1418,11 +1418,18 @@ h1, h2, h3, p {
   font-weight: 600;
 }
 
-.hangman-input-label input {
+.hangman-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.hangman-input-wrapper input {
   width: 100%;
   min-width: 0;
   height: 42px;
-  padding: 0 12px;
+  padding: 0 42px 0 12px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
   background: rgba(14, 18, 28, 0.8);
@@ -1430,6 +1437,58 @@ h1, h2, h3, p {
   font: inherit;
   font-size: 14px;
   font-weight: 600;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hangman-input-wrapper input:focus {
+  outline: none;
+  border-color: var(--lime);
+  box-shadow: 0 0 12px var(--lime-glow);
+}
+
+.hangman-input-wrapper input::-ms-reveal,
+.hangman-input-wrapper input::-ms-clear,
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.hangman-input-wrapper input::-webkit-contacts-auto-fill-button,
+.hangman-input-wrapper input::-webkit-credentials-auto-fill-button,
+input[type="password"]::-webkit-contacts-auto-fill-button,
+input[type="password"]::-webkit-credentials-auto-fill-button {
+  visibility: hidden !important;
+  display: none !important;
+  pointer-events: none !important;
+}
+
+.hangman-toggle-visibility {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted-light);
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+.hangman-toggle-visibility:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--lime);
+  transform: translateY(-50%) scale(1.1);
 }
 
 .hangman-form .button-primary, .hangman-pass-button {

@@ -14,6 +14,7 @@ Aplicação estática sem backend de aplicação. A interface é feita em HTML, 
 - `src/games/hangman.py`: fases, validação de palavras/letras e regras de vitória do Jogo da forca.
 - `src/games/board_race.py`: estado, rolagem do dado, efeitos de casas e vitória da Corrida das Casas.
 - `src/games/__init__.py`: interface pública e fábrica de jogos, mantendo os métodos usados pela interface e pelos testes.
+- `src/hangman-words.json`: catálogo com mais de 100 palavras e dicas temáticas em formato chave-valor (palavra: dica) consumido pelo Jogo da forca.
 - `src/styles.css`: sistema de design com tokens CSS, paleta Dark Arcade / Bento grid, efeitos glassmorphism, micro-interações táteis e responsividade adaptativa para mobile, tablet e desktop.
 - `src/updater.js`: verificação de atualizações via `version.json`, diálogo de nova versão e acionador de download do APK em qualquer dispositivo.
 - `version.json`: manifesto público com versão, código de versão, notas e URL do binário `.apk` publicado no GitHub Releases.
@@ -30,7 +31,7 @@ Na Corrida das Casas, X e O avançam por uma trilha serpentina de 50 casas, usan
 
 A interface mostra uma trilha fortemente inclinada em perspectiva frontal, com relevo e base sombreada. A projeção é recalculada a partir da posição média dos jogadores: a casa ocupada mantém tamanho de primeiro plano, enquanto as seguintes encolhem à distância, dando a impressão de que a trilha avança sob os mascotes. O zoom se adapta para manter os dois visíveis; casas antigas saem do enquadramento, e a área fixa do tabuleiro continua alinhada enquanto a cena se move. Placas em escala de perspectiva identificam os efeitos das casas especiais, mas o texto só aparece quando um mascote para nela ou quando a placa ou casa é ativada; a câmera então aproxima o trecho selecionado. Árvores, arbustos, cabanas e uma barragem são desenhados como SVGs locais e acompanham a paisagem da trilha, complementada por relevos ao fundo. A visão normal revela seis casas além do mascote mais avançado. Mouse, toque e setas do teclado permitem arrastar a câmera e revelar outras casas sem barras de rolagem; ao terminar o arrasto, a perspectiva é recalculada ao redor do trecho explorado para manter as casas legíveis, e a rolagem do dado retoma o acompanhamento dos jogadores. O foco do dado é removido antes de ocultá-lo para que a rolagem não mova a página. O dado flutuante permanece acessível sem rolar a página; ao acioná-lo, ele primeiro se expande até o centro como um cubo 3D e então gira por 2,6 segundos até a face sorteada, revela o resultado e desaparece antes de os mascotes saltarem casa por casa. O movimento pausa nos efeitos, respeita a preferência por movimento reduzido e não carrega imagens externas.
 
-Na forca, o estado Python controla a escolha secreta da palavra, a troca do dispositivo e os palpites. A interface oferece o teclado virtual para palpites de letras e um campo de texto apenas para tentar a palavra completa. A palavra aceita de 3 a 32 letras; letras acentuadas são comparadas sem diferenciar acentos. Cada letra incorreta adiciona um erro até o limite de seis; errar a palavra completa aplica imediatamente os seis erros. Ao perder, a forca some e uma cena animada do bonequinho no caixão aparece no centro da tela por cerca de cinco segundos. O placar vai para quem adivinha ao revelar a palavra, ou para quem a escolheu quando o boneco é completado.
+Na forca, o estado Python controla a escolha secreta da palavra, a troca do dispositivo e os palpites. A interface oferece o teclado virtual para palpites de letras e um campo de texto apenas para tentar a palavra completa. No modo multijogador, o campo de senha para definir a palavra conta com botão de visualização ("olhinho") para conferência antes do envio. A palavra aceita de 3 a 32 letras; letras acentuadas são comparadas sem diferenciar acentos. Cada letra incorreta adiciona um erro até o limite de seis; errar a palavra completa aplica imediatamente os seis erros. Ao perder, a forca some e uma cena animada do bonequinho no caixão aparece no centro da tela por cerca de cinco segundos. O placar vai para quem adivinha ao revelar a palavra, ou para quem a escolheu quando o boneco é completado.
 
 ### Modo 1 Jogador (Contra o Computador - 100% Offline)
 
@@ -38,7 +39,7 @@ O modo de jogo contra o computador opera de forma totalmente desacoplada de rede
 
 - **Jogo da Velha:** Estratégia de prioridades clássica (vencer em 1 lance -> bloquear vitória do oponente -> ocupar centro -> ocupar cantos -> ocupar laterais).
 - **Complete os Quadrados:** Heurística de busca em grade (completar caixas com 3 lados -> jogar em bordas seguras com 0 ou 1 lado adjacente -> sacrifício tático minimizando perdas caso obrigado).
-- **Jogo da Forca:** No modo contra o computador, a máquina sempre escolhe a palavra e o jogador humano sempre adivinha. Um banco de dados offline com mais de 100 palavras e dicas em português (`HANGMAN_WORDS_WITH_HINTS`) sorteia uma palavra aleatória e apresenta um card com a dica temática (`💡 Dica`) para guiar os palpites do jogador.
+- **Jogo da Forca:** No modo contra o computador, a máquina sempre escolhe a palavra e o jogador humano sempre adivinha. Um banco de dados offline com mais de 100 palavras e dicas em português (`src/hangman-words.json`) sorteia uma palavra aleatória e apresenta um card com a dica temática (`💡 Dica`) para guiar os palpites do jogador.
 - **Corrida das Casas:** Rolagem automatizada e cadenciada do dado no turno do computador.
 - **Fluxo e Interações:** O método `checkTriggerComputerMove()` monitora o estado e dispara a ação da máquina com delay de ~500ms para simular tempo de resposta natural, bloqueando cliques do usuário enquanto o computador joga.
 
@@ -81,7 +82,7 @@ O Firebase Hosting fornece HTTPS, necessário para instalação do PWA e service
 - `CURRENT_APP_VERSION`, `VERSION_MANIFEST_URL` e `GITHUB_RELEASE_APK_URL` em `src/updater.js`: versão local, manifesto de atualização e fallback público do APK.
 - `version.json`: atualize `version`, `versionCode`, `apkUrl`, `minRequiredVersion`, `releaseNotes` e `publishedAt` ao publicar uma versão. Não coloque tokens, senhas ou credenciais nesse arquivo.
 - Os nomes e placares usam `localStorage` com as chaves `joga-junto-player-names`, `joga-junto-scores` e `joga-junto-play-mode` (para alternar entre modo 2 jogadores local `pvp` e contra computador `pvc`); os dados são locais ao navegador ou ao app instalado.
-- O `service-worker.js` usa caches versionados (`joga-junto-shell-v27` e `joga-junto-runtime-v1`). Incremente o nome do shell quando alterar os arquivos essenciais do app.
+- O `service-worker.js` usa caches versionados (`joga-junto-shell-v29` e `joga-junto-runtime-v1`). Incremente o nome do shell quando alterar os arquivos essenciais do app.
 
 ## PWA e cache
 
