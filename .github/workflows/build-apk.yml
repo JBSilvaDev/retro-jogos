@@ -23,10 +23,6 @@ jobs:
         with:
           distribution: "temurin"
           java-version: "21"
-          cache: "gradle"
-
-      - name: 🐘 Configurar Gradle
-        uses: gradle/actions/setup-gradle@v4
 
       - name: 🟢 Configurar Node.js
         uses: actions/setup-node@v4
@@ -51,6 +47,11 @@ jobs:
           fi
           npx @capacitor/assets generate --android --assetPath assets || true
           npx cap sync android
+
+      - name: 🐘 Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          build-root-directory: android
 
       - name: 🛠️ Otimizar repositórios e permissões do Gradle
         run: |
