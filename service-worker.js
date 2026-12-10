@@ -1,4 +1,4 @@
-const SHELL_CACHE_NAME = "joga-junto-shell-v30";
+const SHELL_CACHE_NAME = "joga-junto-shell-v31";
 const RUNTIME_CACHE_NAME = "joga-junto-runtime-v1";
 const APP_ASSETS = [
   "./",
@@ -17,36 +17,56 @@ const APP_ASSETS = [
   "./src/games/board_race.py",
   "./src/games/chess.py",
   "./assets/icon.svg",
-  "./assets/icon-512.png",
-  "./assets/icon-192.png",
-  "./assets/apple-touch-icon.png",
 ];
 
 self.addEventListener("install", (event) => {
+  console.log("[SW:Install] Instalando Service Worker...");
   event.waitUntil(
-    caches.open(SHELL_CACHE_NAME).then((cache) => cache.addAll(APP_ASSETS)),
+    caches.open(SHELL_CACHE_NAME).then(async (cache) => {
+      const results = await Promise.allSettled(
+        APP_ASSETS.map(async (assetUrl) => {
+          try {
+            await cache.add(assetUrl);
+            return assetUrl;
+          } catch (err) {
+            console.warn("[SW:Install] Aviso ao cachear ativo individual:", assetUrl, err);
+            throw err;
+          }
+        })
+      );
+      const successful = results.filter((r) => r.status === "fulfilled").length;
+      console.log(`[SW:Install] Shell cache concluído: ${successful}/${APP_ASSETS.length} arquivos salvos.`);
+    })
   );
   self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
+  console.log("[SW:Activate] Ativando novo Service Worker...");
   event.waitUntil((async () => {
     const keys = await caches.keys();
     const legacyCacheName = "joga-junto-v1";
     if (keys.includes(legacyCacheName)) {
-      const legacy = await caches.open(legacyCacheName);
-      const runtime = await caches.open(RUNTIME_CACHE_NAME);
-      for (const request of await legacy.keys()) {
-        if (new URL(request.url).origin !== self.location.origin) {
-          const response = await legacy.match(request);
-          if (response) await runtime.put(request, response);
+      try {
+        const legacy = await caches.open(legacyCacheName);
+        const runtime = await caches.open(RUNTIME_CACHE_NAME);
+        for (const request of await legacy.keys()) {
+          if (new URL(request.url).origin !== self.location.origin) {
+            const response = await legacy.match(request);
+            if (response) await runtime.put(request, response);
+          }
         }
+      } catch (legacyErr) {
+        console.warn("[SW:Activate] Falha ao migrar cache legado:", legacyErr);
       }
     }
     await Promise.all(
       keys
         .filter((key) => key.startsWith("joga-junto-") && key !== SHELL_CACHE_NAME && key !== RUNTIME_CACHE_NAME)
-        .map((key) => caches.delete(key)),
+        .map((key) => {
+          console.log("[SW:Activate] Removendo cache obsoleto:", key);
+          return caches.delete(key);
+        }),
     );
   })());
   self.clients.claim();
@@ -56,25 +76,33 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
 
+  // Recursos de origens externas (Pyodide CDN, Google Fonts, etc.)
   if (new URL(request.url).origin !== self.location.origin) {
     event.respondWith(
       caches.open(RUNTIME_CACHE_NAME).then(async (cache) => {
-        const cached = await cache.match(request);
-        if (cached) return cached;
-        const response = await fetch(request);
-        if (response.ok || response.type === "opaque") {
-          try {
-            await cache.put(request, response.clone());
-          } catch (error) {
-            console.warn("Não foi possível guardar um recurso offline:", request.url, error);
+        try {
+          const cached = await cache.match(request);
+          if (cached) return cached;
+          const response = await fetch(request);
+          if (response.ok || response.type === "opaque") {
+            try {
+              await cache.put(request, response.clone());
+            } catch (error) {
+              console.warn("[SW:Fetch] Não foi possível guardar recurso offline:", request.url, error);
+            }
           }
+          return response;
+        } catch (fetchError) {
+          const fallback = await cache.match(request);
+          if (fallback) return fallback;
+          throw fetchError;
         }
-        return response;
       }),
     );
     return;
   }
 
+  // Recursos da aplicação local
   const url = new URL(request.url);
   const cacheOptions = url.pathname.endsWith("/game.html") ? { ignoreSearch: true } : undefined;
   event.respondWith(

@@ -1,3 +1,47 @@
+/**
+ * Logger central da aplicação com rastreamento detalhado em tempo de execução
+ */
+const Logger = {
+  logs: [],
+  maxLogs: 300,
+  _formatTime() {
+    return new Date().toISOString().slice(11, 23);
+  },
+  _add(level, tag, args) {
+    const time = this._formatTime();
+    const message = args.map((arg) => (typeof arg === "object" ? (arg instanceof Error ? `${arg.message}\n${arg.stack}` : JSON.stringify(arg)) : String(arg))).join(" ");
+    this.logs.push({ time, level, tag, message });
+    if (this.logs.length > this.maxLogs) {
+      this.logs.shift();
+    }
+    const styleMap = {
+      INFO: "color: #38bdf8; font-weight: bold;",
+      WARN: "color: #facc15; font-weight: bold;",
+      ERROR: "color: #f87171; font-weight: bold;",
+      DEBUG: "color: #94a3b8; font-weight: bold;",
+    };
+    const prefix = `[${time}] [${tag}]`;
+    if (level === "ERROR") {
+      console.error(`%c${prefix}`, styleMap.ERROR, ...args);
+    } else if (level === "WARN") {
+      console.warn(`%c${prefix}`, styleMap.WARN, ...args);
+    } else if (level === "DEBUG") {
+      console.debug(`%c${prefix}`, styleMap.DEBUG, ...args);
+    } else {
+      console.log(`%c${prefix}`, styleMap.INFO, ...args);
+    }
+  },
+  debug(tag, ...args) { this._add("DEBUG", tag, args); },
+  info(tag, ...args) { this._add("INFO", tag, args); },
+  warn(tag, ...args) { this._add("WARN", tag, args); },
+  error(tag, ...args) { this._add("ERROR", tag, args); },
+  getLogs() { return [...this.logs]; },
+  clear() { this.logs = []; },
+};
+
+window.AppLogger = Logger;
+window.getAppLogs = () => Logger.getLogs();
+
 const PYODIDE_VERSION = "0.27.7";
 const STORAGE_KEY = "joga-junto-scores";
 const PLAYER_NAMES_KEY = "joga-junto-player-names";
@@ -2976,71 +3020,150 @@ function setupOnlineReloadButton() {
   }
 }
 
+/**
+ * Registra o Service Worker de forma não-bloqueante com rastreamento completo em log
+ */
+async function registerServiceWorker() {
+  if (!("serviceWorker" in navigator) || location.protocol === "file:") {
+    Logger.info("SW", "Service Worker desabilitado (não suportado ou protocolo file://).");
+    return;
+  }
+  try {
+    Logger.info("SW", "Iniciando registro do Service Worker (./service-worker.js)...");
+    const reg = await navigator.serviceWorker.register("./service-worker.js");
+    Logger.info("SW", `Service Worker registrado com sucesso. Escopo: ${reg.scope}`);
+
+    reg.addEventListener("updatefound", () => {
+      const installingWorker = reg.installing;
+      if (installingWorker) {
+        Logger.info("SW", "Novo Service Worker encontrado em instalação...");
+        installingWorker.addEventListener("statechange", () => {
+          Logger.info("SW", `Estado da atualização do Service Worker: ${installingWorker.state}`);
+        });
+      }
+    });
+
+    if (navigator.serviceWorker.controller) {
+      Logger.info("SW", "Página controlada ativamente pelo Service Worker.");
+    } else {
+      Logger.info("SW", "Service Worker instalado; aguardando primeiro controle.");
+    }
+  } catch (error) {
+    Logger.warn("SW", "Falha não-bloqueante ao registrar o Service Worker:", error);
+  }
+}
+
+/**
+ * Carrega a CDN do Pyodide, inicializa o runtime WASM e injeta os módulos Python dos jogos
+ */
+async function loadPyodideEngine() {
+  Logger.info("Pyodide", `Iniciando carregamento do motor Python (Pyodide v${PYODIDE_VERSION})...`);
+  setStatus("Carregando motor Python...");
+
+  // 1. Injeta e aguarda o script pyodide.js da CDN
+  if (typeof loadPyodide !== "function") {
+    let script = document.querySelector(`script[src*="pyodide"]`);
+    if (!script) {
+      script = document.createElement("script");
+      script.src = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/pyodide.js`;
+      document.head.append(script);
+      Logger.info("Pyodide", `Tag de script pyodide.js inserida no cabeçalho: ${script.src}`);
+    }
+    await new Promise((resolve, reject) => {
+      if (typeof loadPyodide === "function") {
+        resolve();
+        return;
+      }
+      script.addEventListener("load", () => {
+        Logger.info("Pyodide", "Script pyodide.js baixado e executado com sucesso.");
+        resolve();
+      }, { once: true });
+      script.addEventListener("error", (err) => {
+        const errorMsg = `Falha ao baixar pyodide.js da CDN (${script.src}). Verifique sua conexão.`;
+        Logger.error("Pyodide", errorMsg, err);
+        reject(new Error(errorMsg));
+      }, { once: true });
+    });
+  }
+
+  // 2. Inicializa o ambiente WebAssembly do Pyodide
+  Logger.info("Pyodide", "Chamando loadPyodide() para compilar e iniciar o runtime WASM...");
+  setStatus("Inicializando ambiente Pyodide...");
+  pyodide = await loadPyodide({
+    indexURL: `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`,
+  });
+  Logger.info("Pyodide", "Runtime WebAssembly do Pyodide inicializado com sucesso.");
+
+  // 3. Baixa o código-fonte dos módulos Python locais
+  Logger.info("Games", `Buscando ${GAME_MODULES.length} módulos Python dos jogos no servidor...`);
+  setStatus("Carregando módulos dos jogos...");
+  const gameSources = await Promise.all(GAME_MODULES.map(async (moduleName) => {
+    const url = `./src/games/${moduleName}`;
+    Logger.debug("Games", `Requisitando módulo: ${url}`);
+    const response = await fetch(url);
+    if (!response.ok) {
+      const errorMsg = `Não foi possível carregar o módulo ${moduleName} (Status: ${response.status} ${response.statusText}).`;
+      Logger.error("Games", errorMsg);
+      throw new Error(errorMsg);
+    }
+    const source = await response.text();
+    Logger.debug("Games", `Módulo ${moduleName} recebido com sucesso (${source.length} caracteres).`);
+    return [moduleName, source];
+  }));
+
+  // 4. Cria a pasta virtual e grava os arquivos Python no FS do Pyodide
+  Logger.info("Pyodide", "Gravando módulos Python no sistema de arquivos virtual (/games)...");
+  pyodide.FS.mkdirTree("/games");
+  for (const [moduleName, source] of gameSources) {
+    pyodide.FS.writeFile(`/games/${moduleName}`, source, { encoding: "utf8" });
+  }
+
+  // 5. Configura o sys.path e importa as funções da fábrica de jogos
+  Logger.info("Pyodide", "Importando create_game_json e apply_move_json em Python...");
+  await pyodide.runPythonAsync(
+    "import sys\nsys.path.insert(0, '/')\nfrom games import apply_move_json, create_game_json",
+  );
+  Logger.info("Pyodide", "Ponte Python/JS pronta para execução de partidas.");
+}
+
 async function start() {
+  Logger.info("App", `Iniciando aplicação Jogos de Papel na página [${pageType}]...`);
   setupOnlineReloadButton();
   setupFullscreen();
   setupNativeBackButton();
+
+  // Registra Service Worker de forma não-bloqueante
+  registerServiceWorker();
+
   try {
-    if ("serviceWorker" in navigator && location.protocol !== "file:") {
-      try {
-        await navigator.serviceWorker.register("./service-worker.js");
-        await navigator.serviceWorker.ready;
-        if (!navigator.serviceWorker.controller) {
-          await new Promise((resolve) => {
-            const timer = window.setTimeout(() => {
-              navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
-              resolve();
-            }, 2500);
-            function onControllerChange() {
-              window.clearTimeout(timer);
-              resolve();
-            }
-            navigator.serviceWorker.addEventListener("controllerchange", onControllerChange, { once: true });
-          });
-        }
-      } catch (error) {
-        console.error("Falha ao registrar o modo offline:", error);
-      }
-    }
     if (pageType === "home") {
+      Logger.info("App", "Catálogo inicial pronto para interação.");
       setStatus("Pronto para jogar");
       return;
     }
     if (pageType !== "game") {
+      Logger.warn("App", `Tipo de página não reconhecido: ${pageType}`);
       setStatus("Tipo de página inválido", "error");
       return;
     }
-    if (!selectedGame) return;
-
-    const script = document.createElement("script");
-    script.src = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/pyodide.js`;
-    document.head.append(script);
-    await new Promise((resolve, reject) => {
-      script.addEventListener("load", resolve, { once: true });
-      script.addEventListener("error", reject, { once: true });
-    });
-    pyodide = await loadPyodide({
-      indexURL: `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`,
-    });
-    const gameSources = await Promise.all(GAME_MODULES.map(async (moduleName) => {
-      const response = await fetch(`./src/games/${moduleName}`);
-      if (!response.ok) throw new Error(`Não foi possível carregar ${moduleName} (${response.status}).`);
-      return [moduleName, await response.text()];
-    }));
-    pyodide.FS.mkdirTree("/games");
-    for (const [moduleName, source] of gameSources) {
-      pyodide.FS.writeFile(`/games/${moduleName}`, source, { encoding: "utf8" });
+    if (!selectedGame) {
+      Logger.warn("App", "Nenhum jogo válido informado na URL.");
+      return;
     }
-    await pyodide.runPythonAsync(
-      "import sys\nsys.path.insert(0, '/')\nfrom games import apply_move_json, create_game_json",
-    );
+
+    Logger.info("App", `Preparando arena para o jogo: ${selectedGame.kind}`);
+    await loadPyodideEngine();
+
     if (selectedGame.kind === "hangman") {
+      Logger.info("App", "Carregando dicionário de palavras para o Jogo da Forca...");
       await loadHangmanDatabase();
     }
+
     newGame(selectedGame.kind, selectedGameSize(selectedGame));
     setStatus("Pronto para jogar");
+    Logger.info("App", `Partida de [${selectedGame.kind}] iniciada com sucesso.`);
   } catch (error) {
-    console.error(error);
+    Logger.error("App", "Erro crítico durante a inicialização dos jogos:", error);
     setStatus("Não foi possível carregar os jogos", "error");
     showToast("Conecte-se à internet uma vez para carregar o motor Python.");
   }

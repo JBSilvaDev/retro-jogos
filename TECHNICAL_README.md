@@ -7,7 +7,7 @@ Aplicação estática sem backend de aplicação. A interface é feita em HTML, 
 - `index.html`: catálogo e tela inicial.
 - `game.html`: página compartilhada de jogo; o parâmetro `game` da URL identifica qual jogo abrir.
 - `index.html` e `game.html`: rodapé com crédito a JB Silva, link de e-mail e link para o repositório; `src/styles.css` mantém a apresentação responsiva e a distância da barra de instalação.
-- `src/app.js`: catálogo `gameCatalog`, renderização automática dos cards e inicialização contextual da página. O Pyodide só é carregado na página do jogo.
+- `src/app.js`: catálogo `gameCatalog`, módulo `Logger` centralizado (`window.AppLogger`, `window.getAppLogs()`), inicialização não-bloqueante de Service Worker, carregamento resiliente do Pyodide e renderização contextual da página.
 - `src/games/base.py`: comportamento compartilhado entre jogos.
 - `src/games/tic_tac_toe.py`: estado e regras do Jogo da velha.
 - `src/games/dots_and_boxes.py`: estado e regras de Complete os quadrados; a grade aceita 4×4 a 8×8 pontos (3×3 a 7×7 quadros).
@@ -85,7 +85,8 @@ O Firebase Hosting fornece HTTPS, necessário para instalação do PWA e service
 - `version.json`: atualize `version`, `versionCode`, `apkUrl`, `minRequiredVersion`, `releaseNotes` e `publishedAt` ao publicar uma versão. Não coloque tokens, senhas ou credenciais nesse arquivo.
 - Os nomes e placares usam `localStorage` com as chaves `joga-junto-player-names`, `joga-junto-scores` e `joga-junto-play-mode` (para alternar entre modo 2 jogadores local `pvp` e contra computador `pvc`); os dados são locais ao navegador ou ao app instalado.
 - Mecanismo de Limpeza Total e Recarga Online (`clearAllLocalDataAndReload` no `src/app.js`): disponível exclusivamente quando conectado à internet (`navigator.onLine`), limpa `localStorage`, `sessionStorage`, todos os caches do `CacheStorage`, desregistra instâncias de `ServiceWorker`, purga bancos `IndexedDB` e força um reload com bypass de cache de rede.
-- O `service-worker.js` usa caches versionados (`joga-junto-shell-v30` e `joga-junto-runtime-v1`). Incremente o nome do shell quando alterar os arquivos essenciais do app.
+- Sistema de Logs em Tempo de Execução (`Logger` no `src/app.js`): armazena até 300 eventos estruturados em memória (`window.AppLogger.getLogs()` ou `window.getAppLogs()`) com níveis `INFO`, `WARN`, `ERROR` e `DEBUG`, formatados com timestamp e estilo no console para facilitar diagnósticos remotos e auditorias de inicialização.
+- O `service-worker.js` usa caches versionados (`joga-junto-shell-v31` e `joga-junto-runtime-v1`). Incremente o nome do shell quando alterar os arquivos essenciais do app. A instalação utiliza `Promise.allSettled` para garantir resiliência caso algum ativo estático falhe.
 
 ## PWA e cache
 
@@ -170,7 +171,7 @@ flowchart TD
 
 7. **Publicação e Disponibilização:**
    - **GitHub Artifacts:** Salva o binário na aba Actions por até 30 dias para download interno e inspeção.
-   - **GitHub Releases:** Cria ou atualiza a release pública com a tag correspondente (`v1.0.0`), anexando o arquivo `jogos-de-papel.apk` com download direto pelo endpoint `releases/latest/download/jogos-de-papel.apk`.
+   - **GitHub Releases:** Cria ou atualiza a release pública com a tag correspondente (`v1.0.1`), anexando o arquivo `jogos-de-papel.apk` com download direto pelo endpoint `releases/latest/download/jogos-de-papel.apk`.
 
 ---
 
@@ -236,10 +237,10 @@ O aplicativo conta com verificação e download contínuo de novas versões sem 
 1. **Manifesto Público (`version.json`):**
    ```json
    {
-     "version": "1.0.0",
+     "version": "1.0.1",
      "versionCode": 1,
      "apkUrl": "https://github.com/JBSilvaDev/retro-jogos/releases/latest/download/jogos-de-papel.apk",
-     "minRequiredVersion": "1.0.0",
+     "minRequiredVersion": "1.0.1",
      "releaseNotes": "Versão inicial com Jogo da Velha, Complete os Quadrados, Forca e Corrida das Casas.",
      "publishedAt": "2026-12-09T00:00:00Z"
    }

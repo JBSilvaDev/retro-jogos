@@ -1,8 +1,8 @@
 {
-  "version": "1.0.0",
+  "version": "1.0.1",
   "versionCode": 1,
   "apkUrl": "https://github.com/JBSilvaDev/retro-jogos/releases/latest/download/jogos-de-papel.apk",
-  "minRequiredVersion": "1.0.0",
+  "minRequiredVersion": "1.0.1",
   "releaseNotes": "Versão inicial em formato APK nativo com suporte offline completo para os jogos clássicos.",
   "publishedAt": "2026-12-09"
 }
