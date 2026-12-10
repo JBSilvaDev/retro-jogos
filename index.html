@@ -111,14 +111,20 @@
       </div>
     </dialog>
 
-    <div id="fixed-install-bar" class="fixed-install-bar" aria-label="Opções de instalação e download">
-      <button id="fixed-pwa-button" class="fixed-btn fixed-btn-pwa" type="button" aria-label="Instalar versão PWA">
-        <span class="btn-icon" aria-hidden="true">🌐</span>
-        <span class="btn-text">Instalar PWA</span>
-      </button>
-      <button id="fixed-apk-button" class="fixed-btn fixed-btn-apk" type="button" aria-label="Baixar App para Android (.APK)">
-        <span class="btn-icon" aria-hidden="true">🤖</span>
-        <span class="btn-text">Baixar APK</span>
+    <div id="install-fab-container" class="install-fab-container" aria-label="Menu de instalação e download">
+      <div id="install-fab-menu" class="install-fab-menu" hidden>
+        <button id="fixed-pwa-button" class="fab-action-btn fab-btn-pwa" type="button" aria-label="Instalar versão PWA">
+          <span class="btn-icon" aria-hidden="true">🌐</span>
+          <span class="btn-text">Instalar PWA</span>
+        </button>
+        <button id="fixed-apk-button" class="fab-action-btn fab-btn-apk" type="button" aria-label="Baixar App para Android (.APK)">
+          <span class="btn-icon" aria-hidden="true">🤖</span>
+          <span class="btn-text">Baixar APK</span>
+        </button>
+      </div>
+      <button id="install-fab-trigger" class="install-fab-trigger" type="button" aria-expanded="false" aria-controls="install-fab-menu" aria-label="Opções de instalação e download" title="Opções de instalação">
+        <span class="fab-icon fab-icon-open" aria-hidden="true">📲</span>
+        <span class="fab-icon fab-icon-close" aria-hidden="true" hidden>✕</span>
       </button>
     </div>
 

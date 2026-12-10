@@ -16,6 +16,7 @@ Jogos clássicos e rápidos para desafiar outra pessoa no mesmo dispositivo, com
 - **Barra de Progresso com Porcentagem Real (0% a 100%):** ao abrir um jogo, uma barra animada acompanha passo a passo o download e inicialização dos motores e regras, informando a porcentagem exata e a etapa atual.
 - **Feedback de Carregamento em Tempo Real:** a barra superior e o painel de inicialização informam detalhadamente o progresso de inicialização dos motores e regras dos jogos, evitando esperas cegas.
 - **Limpeza e Atualização Online em 1 Clique:** botão de atualização inteligente visível quando você está conectado à internet, permitindo limpar caches locais e recarregar a versão mais recente do site de forma limpa.
+- **Menu Flutuante Recolhível de Instalação e Download:** os botões de instalação (PWA e APK) ficam discretamente recolhidos em um botão flutuante no canto inferior da tela (`📲 Instalar App`), expandindo suavemente ao ser tocado e mantendo a tela limpa para jogar.
 - **Feito para diferentes telas:** jogue no celular, tablet ou computador; as animações respeitam as preferências de movimento do dispositivo.
 
 ## 🎮 Jogos Disponíveis
@@ -36,10 +37,10 @@ Escolha **Jogar** no card do jogo desejado para abrir a arena. Você pode altern
 
 Você pode jogar no seu celular ou computador mesmo sem internet:
 
-- **Aplicativo para Android (.APK):** Use **Baixar APK** na barra inferior para obter o instalador. Ao acessar o aplicativo com internet, um aviso avisa quando houver uma nova versão. Caso já tenha uma versão anterior instalada no celular, lembre-se de desinstalá-la antes de instalar o novo arquivo para garantir uma instalação limpa.
-- **Instalação pelo navegador:** Use **Instalar PWA** na barra inferior, quando a opção estiver disponível. Se não aparecer uma janela de instalação, use a opção de instalar ou adicionar à tela inicial no menu do navegador.
+- **Aplicativo para Android (.APK):** Toque no botão flutuante **📲 Instalar App** no canto da tela e escolha **Baixar APK** para obter o instalador. Ao acessar o aplicativo com internet, um aviso avisa quando houver uma nova versão. Caso já tenha uma versão anterior instalada no celular, lembre-se de desinstalá-la antes de instalar o novo arquivo para garantir uma instalação limpa.
+- **Instalação pelo navegador:** Toque no botão flutuante **📲 Instalar App** e selecione **Instalar PWA**, quando a opção estiver disponível. Se não aparecer uma janela de instalação, use a opção de instalar ou adicionar à tela inicial no menu do navegador.
 
-A barra de instalação aparece tanto no catálogo quanto na tela dos jogos. Para jogar offline pelo navegador, abra o jogo ao menos uma vez com internet; alguns recursos precisam ser carregados na primeira visita.
+O menu flutuante de instalação aparece de forma compacta no catálogo e na tela dos jogos. Para jogar offline pelo navegador, abra o jogo ao menos uma vez com internet; alguns recursos precisam ser carregados na primeira visita.
 
 ## Contato e projeto
 

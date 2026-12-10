@@ -6,8 +6,8 @@ Aplicação estática sem backend de aplicação. A interface é feita em HTML, 
 
 - `index.html`: catálogo e tela inicial.
 - `game.html`: página compartilhada de jogo; o parâmetro `game` da URL identifica qual jogo abrir.
-- `index.html` e `game.html`: rodapé com crédito a JB Silva, link de e-mail e link para o repositório; `src/styles.css` mantém a apresentação responsiva e a distância da barra de instalação.
-- `src/app.js`: catálogo `gameCatalog`, módulo `Logger` centralizado (`window.AppLogger`, `window.getAppLogs()`), inicialização não-bloqueante de Service Worker, carregamento resiliente do Pyodide e renderização contextual da página.
+- `index.html` e `game.html`: rodapé com crédito a JB Silva, link de e-mail e link para o repositório; `src/styles.css` mantém a apresentação responsiva e o componente flutuante expansível de instalação (FAB).
+- `src/app.js`: catálogo `gameCatalog`, módulo `Logger` centralizado (`window.AppLogger`, `window.getAppLogs()`), inicialização não-bloqueante de Service Worker, menu flutuante expansível de instalação (`setupInstallFabMenu`), carregamento resiliente do Pyodide e renderização contextual da página.
 - `src/games/base.py`: comportamento compartilhado entre jogos.
 - `src/games/tic_tac_toe.py`: estado e regras do Jogo da velha.
 - `src/games/dots_and_boxes.py`: estado e regras de Complete os quadrados; a grade aceita 4×4 a 8×8 pontos (3×3 a 7×7 quadros).
@@ -87,8 +87,9 @@ O Firebase Hosting fornece HTTPS, necessário para instalação do PWA e service
 - Mecanismo de Limpeza Total e Recarga Online (`clearAllLocalDataAndReload` no `src/app.js`): disponível exclusivamente quando conectado à internet (`navigator.onLine`), limpa `localStorage`, `sessionStorage`, todos os caches do `CacheStorage`, desregistra instâncias de `ServiceWorker`, purga bancos `IndexedDB` e força um reload com bypass de cache de rede.
 - **Indicadores de Status Offline nos Cards (`updateAllOfflineBadges` no `src/app.js`):** Cada card do catálogo possui um badge dinâmico (`✔️ Offline` / `🌐 Online`) que inspeciona o `localStorage` e o `CacheStorage` (`joga-junto-runtime-v1`). A função `markPyodideAsCached()` grava explicitamente os binários do Pyodide (`pyodide.js`, `pyodide.asm.wasm`, `pyodide.asm.js`, `python_stdlib.zip`) no cache ao final da inicialização de qualquer jogo, fazendo com que ao retornar para o catálogo todos os jogos passem a exibir `✔️ Offline`.
 - **Barra de Progresso Visual de 0% a 100% (`setGameLoadingProgress` no `src/app.js`):** Na tela de jogo (`game.html`), durante a execução de `loadPyodideEngine()`, um componente dedicado exibe o progresso percentual (10% -> 25% -> 50% -> 70% -> 88% -> 95% -> 100%) com trilha animada neon e texto descritivo de cada estágio (download de scripts, compilação WebAssembly, injeção dos módulos Python no FS virtual e importação da ponte de regras).
+- **Menu Flutuante Expansível de Instalação (`setupInstallFabMenu` no `src/app.js`):** Os botões de PWA e APK ficam compactados em um FAB trigger (`#install-fab-trigger`) no canto inferior esquerdo. Ao ser acionado, expande o menu com animação suave e suporte a fechamento ao clicar fora, teclar `Escape` ou interagir com uma opção.
 - Sistema de Logs em Tempo de Execução (`Logger` no `src/app.js`): armazena até 300 eventos estruturados em memória (`window.AppLogger.getLogs()` ou `window.getAppLogs()`) com níveis `INFO`, `WARN`, `ERROR` e `DEBUG`, formatados com timestamp e estilo no console para facilitar diagnósticos remotos e auditorias de inicialização.
-- O `service-worker.js` usa caches versionados (`joga-junto-shell-v33` e `joga-junto-runtime-v1`). Incremente o nome do shell quando alterar os arquivos essenciais do app. A instalação utiliza `Promise.allSettled` para garantir resiliência caso algum ativo estático falhe.
+- O `service-worker.js` usa caches versionados (`joga-junto-shell-v34` e `joga-junto-runtime-v1`). Incremente o nome do shell quando alterar os arquivos essenciais do app. A instalação utiliza `Promise.allSettled` para garantir resiliência caso algum ativo estático falhe.
 
 ## PWA e cache
 

@@ -3304,11 +3304,53 @@ async function loadPyodideEngine() {
   setTimeout(hideGameLoadingProgress, 350);
 }
 
+/**
+ * Configura o menu flutuante expansível de instalação (PWA e APK)
+ */
+function setupInstallFabMenu() {
+  const container = document.querySelector("#install-fab-container");
+  const trigger = document.querySelector("#install-fab-trigger");
+  const menu = document.querySelector("#install-fab-menu");
+  if (!container || !trigger || !menu) return;
+
+  function setExpanded(expand) {
+    container.classList.toggle("is-expanded", expand);
+    trigger.setAttribute("aria-expanded", String(expand));
+    menu.hidden = !expand;
+  }
+
+  trigger.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const isExpanded = container.classList.contains("is-expanded");
+    setExpanded(!isExpanded);
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!container.contains(e.target) && container.classList.contains("is-expanded")) {
+      setExpanded(false);
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && container.classList.contains("is-expanded")) {
+      setExpanded(false);
+      trigger.focus();
+    }
+  });
+
+  menu.querySelectorAll("button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setExpanded(false);
+    });
+  });
+}
+
 async function start() {
   Logger.info("App", `Iniciando aplicação Jogos de Papel na página [${pageType}]...`);
   setupOnlineReloadButton();
   setupFullscreen();
   setupNativeBackButton();
+  setupInstallFabMenu();
 
   // Registra Service Worker de forma não-bloqueante
   registerServiceWorker();
