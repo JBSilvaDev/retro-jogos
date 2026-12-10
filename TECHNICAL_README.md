@@ -241,10 +241,11 @@ O aplicativo conta com verificação e download contínuo de novas versões sem 
      "publishedAt": "2026-12-09T00:00:00Z"
    }
    ```
-2. **Ciclo de Verificação (`src/updater.js`):**
+2. **Ciclo de Verificação e Download (`src/updater.js`):**
    - A cada inicialização, o script consulta `version.json` com `cache: "no-store"`.
    - Compara a versão retornada com `CURRENT_APP_VERSION`.
-   - Se houver versão mais recente, um diálogo modal é apresentado ao usuário destacando as notas da versão e o botão direto para baixar e instalar o novo `.apk`.
+   - Se houver versão mais recente, um diálogo modal é apresentado ao usuário destacando as notas da versão, instruções explícitas para desinstalar a versão legada (evitando conflitos de assinatura/keystore entre builds do CI) e o botão direto para baixar e instalar o novo `.apk`.
+   - Ao acionar o botão **Baixar APK** na barra de instalação, um modal instrutivo contextualiza o usuário sobre o processo de substituição limpa do aplicativo no dispositivo.
 
 ## Testes
 

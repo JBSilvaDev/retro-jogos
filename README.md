@@ -30,7 +30,7 @@ Escolha **Jogar** no card do jogo desejado para abrir a arena. Você pode altern
 
 Você pode jogar no seu celular ou computador mesmo sem internet:
 
-- **Aplicativo para Android (.APK):** Use **Baixar APK** na barra inferior para obter o instalador. Ao acessar o aplicativo com internet, um aviso pode aparecer quando houver uma versão mais recente.
+- **Aplicativo para Android (.APK):** Use **Baixar APK** na barra inferior para obter o instalador. Ao acessar o aplicativo com internet, um aviso avisa quando houver uma nova versão. Caso já tenha uma versão anterior instalada no celular, lembre-se de desinstalá-la antes de instalar o novo arquivo para garantir uma instalação limpa.
 - **Instalação pelo navegador:** Use **Instalar PWA** na barra inferior, quando a opção estiver disponível. Se não aparecer uma janela de instalação, use a opção de instalar ou adicionar à tela inicial no menu do navegador.
 
 A barra de instalação aparece tanto no catálogo quanto na tela dos jogos. Para jogar offline pelo navegador, abra o jogo ao menos uma vez com internet; alguns recursos precisam ser carregados na primeira visita.

@@ -2294,7 +2294,43 @@ input[type="password"]::-webkit-credentials-auto-fill-button {
   color: var(--muted-light);
   font-size: 14px;
   line-height: 1.6;
-  margin-bottom: 22px;
+  margin-bottom: 16px;
+}
+
+.update-alert-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  margin-bottom: 20px;
+  text-align: left;
+}
+
+.update-alert-icon {
+  font-size: 18px;
+  line-height: 1.2;
+  flex-shrink: 0;
+}
+
+.update-alert-text {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #fde68a;
+}
+
+.update-alert-text strong {
+  display: block;
+  color: #fbbf24;
+  margin-bottom: 2px;
+  font-weight: 700;
+}
+
+.update-alert-text p {
+  margin: 0;
+  color: #fef3c7;
 }
 
 .update-dialog .dialog-actions {

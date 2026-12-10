@@ -65,6 +65,13 @@ function showUpdateDialog(data) {
         <p class="eyebrow">NOVA ATUALIZAÇÃO DISPONÍVEL</p>
         <h3 id="update-dialog-title">Versão <span id="update-version-text"></span></h3>
         <p id="update-dialog-notes" class="update-notes"></p>
+        <div class="update-alert-box">
+          <span class="update-alert-icon" aria-hidden="true">⚠️</span>
+          <div class="update-alert-text">
+            <strong>Aviso de Instalação:</strong>
+            <p>Se você já possui o app instalado no celular, <strong>desinstale a versão antiga</strong> antes de instalar o novo APK para evitar conflito de pacote.</p>
+          </div>
+        </div>
         <div class="dialog-actions">
           <button id="update-dismiss-btn" class="button button-quiet" type="button">Depois</button>
           <a id="update-download-btn" class="button button-primary" href="#" target="_blank" rel="noopener">Baixar APK Atualizado</a>
@@ -95,15 +102,55 @@ function setupApkDownloadButton() {
   apkBtn.hidden = false;
   apkBtn.addEventListener("click", (e) => {
     e.preventDefault();
-    fetch(`${VERSION_MANIFEST_URL}?t=${Date.now()}`)
-      .then((res) => res.json())
-      .then((data) => {
-        window.location.href = data.apkUrl || GITHUB_RELEASE_APK_URL;
-      })
-      .catch(() => {
-        window.location.href = GITHUB_RELEASE_APK_URL;
-      });
+    showDownloadApkModal();
   });
+}
+
+/**
+ * Exibe modal com link de download e instruções claras de desinstalação prévia
+ */
+function showDownloadApkModal() {
+  let downloadDialog = document.querySelector("#app-download-dialog");
+  if (!downloadDialog) {
+    downloadDialog = document.createElement("dialog");
+    downloadDialog.id = "app-download-dialog";
+    downloadDialog.className = "app-dialog update-dialog download-apk-dialog";
+    downloadDialog.innerHTML = `
+      <div class="dialog-content">
+        <p class="eyebrow">INSTALADOR ANDROID (.APK)</p>
+        <h3>Baixar Aplicativo</h3>
+        <p class="update-notes">Instale o <strong>Jogos de Papel</strong> no seu celular para jogar offline sem anúncios e sem abrir o navegador.</p>
+        <div class="update-alert-box">
+          <span class="update-alert-icon" aria-hidden="true">⚠️</span>
+          <div class="update-alert-text">
+            <strong>Já tem o aplicativo instalado?</strong>
+            <p>Para atualizar, <strong>desinstale a versão antiga do celular</strong> antes de instalar o novo arquivo APK para evitar aviso de conflito de pacote.</p>
+          </div>
+        </div>
+        <div class="dialog-actions">
+          <button id="download-dialog-close-btn" class="button button-quiet" type="button">Fechar</button>
+          <a id="download-dialog-confirm-btn" class="button button-primary" href="${GITHUB_RELEASE_APK_URL}" target="_blank" rel="noopener">Confirmar e Baixar APK</a>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(downloadDialog);
+
+    downloadDialog.querySelector("#download-dialog-close-btn").addEventListener("click", () => downloadDialog.close());
+  }
+
+  fetch(`${VERSION_MANIFEST_URL}?t=${Date.now()}`)
+    .then((res) => res.json())
+    .then((data) => {
+      const confirmBtn = downloadDialog.querySelector("#download-dialog-confirm-btn");
+      if (confirmBtn && data.apkUrl) {
+        confirmBtn.href = data.apkUrl;
+      }
+    })
+    .catch(() => {});
+
+  if (!downloadDialog.open) {
+    downloadDialog.showModal();
+  }
 }
 
 // Inicialização
