@@ -1194,6 +1194,21 @@ h1, h2, h3, p {
   padding-top: 28px;
 }
 
+body[data-page="game"] .game-panel {
+  background: linear-gradient(155deg, rgba(24, 32, 49, 0.92) 0%, rgba(13, 18, 29, 0.98) 100%);
+}
+
+body[data-page="game"] .game-heading {
+  align-items: flex-start;
+}
+
+body[data-page="game"] .game-message {
+  padding: 12px 14px;
+  border: 1px solid rgba(215, 247, 91, 0.12);
+  border-radius: var(--radius-md);
+  background: rgba(215, 247, 91, 0.045);
+}
+
 /* Modo Tela Cheia exclusivo para a Área/Painel do Jogo */
 .game-panel:fullscreen,
 .game-panel:-webkit-full-screen,
@@ -1210,16 +1225,34 @@ h1, h2, h3, p {
     radial-gradient(ellipse 80% 50% at 50% -10%, rgba(56, 189, 248, 0.12) 0%, transparent 65%),
     radial-gradient(ellipse 60% 40% at 50% 100%, rgba(215, 247, 91, 0.05) 0%, transparent 70%),
     linear-gradient(180deg, #0e1320 0%, #0c101a 100%) !important;
-  overflow-y: auto;
+  overflow: hidden;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
+  min-height: 0;
+}
+
+.game-panel:fullscreen .game-heading,
+.game-panel:-webkit-full-screen .game-heading,
+.game-panel.is-fullscreen-arena .game-heading {
+  flex: 0 0 auto;
+}
+
+.game-panel:fullscreen .game-message,
+.game-panel:-webkit-full-screen .game-message,
+.game-panel.is-fullscreen-arena .game-message {
+  flex: 0 0 auto;
 }
 
 .game-panel:fullscreen .board-scroll,
 .game-panel:-webkit-full-screen .board-scroll,
 .game-panel.is-fullscreen-arena .board-scroll {
+  width: 100%;
+  max-width: 100%;
+  max-height: none;
+  min-height: 0;
   margin: auto;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1228,20 +1261,23 @@ h1, h2, h3, p {
 .game-panel:fullscreen .board-tic,
 .game-panel:-webkit-full-screen .board-tic,
 .game-panel.is-fullscreen-arena .board-tic {
-  max-height: min(65vh, 480px);
   width: min(65vh, 480px, calc(100vw - 48px));
   height: min(65vh, 480px, calc(100vw - 48px));
+  max-width: 100%;
+  max-height: 100%;
 }
 
 .game-panel:fullscreen .board-dots,
 .game-panel:-webkit-full-screen .board-dots,
 .game-panel.is-fullscreen-arena .board-dots {
-  max-width: min(90vw, 680px);
+  width: min(90vw, 680px);
+  max-width: 100%;
 }
 
 .game-panel:fullscreen .board-scroll.board-scroll-race,
 .game-panel:-webkit-full-screen .board-scroll.board-scroll-race,
 .game-panel.is-fullscreen-arena .board-scroll.board-scroll-race {
+  width: 100%;
   height: min(78vh, 800px);
   max-height: 80vh;
 }
@@ -3262,6 +3298,16 @@ input[type="password"]::-webkit-credentials-auto-fill-button {
    RESPONSIVE DESIGN (MOBILE & TABLET BREAKPOINTS)
    ========================================================================== */
 @media (max-width: 768px) {
+  body[data-page="game"] .game-panel {
+    padding: 18px 16px !important;
+  }
+  body[data-page="game"] .game-heading {
+    gap: 10px;
+  }
+  body[data-page="game"] .game-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
   .site-header {
     height: 64px;
     padding: 0 16px;
