@@ -7,6 +7,7 @@ Jogos clássicos e rápidos para desafiar outra pessoa no mesmo dispositivo, com
 ## ✨ Destaques da experiência
 
 - **Visual arcade moderno:** cartões interativos, cores vibrantes e animações suaves.
+- **Catálogo responsivo:** a página inicial apresenta uma galeria organizada por categorias; no celular, os cards usam um formato compacto para reduzir a rolagem e manter a arte, descrição e ação de jogar visíveis na mesma área.
 - **Modos 1 ou 2 Jogadores:** jogue sozinho contra o computador ou dispute localmente com amigos no mesmo aparelho.
 - **Identidade visual própria:** o ícone de papel e lápis identifica o jogo no site e nos atalhos instalados.
 - **Jogadores personalizados:** escolha os nomes de X e O; eles ficam salvos neste dispositivo.

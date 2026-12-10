@@ -1156,11 +1156,26 @@ function createSizeControl(control) {
   return label;
 }
 
-function renderGameCards() {
+function renderGameCards(filter = "all") {
   const grid = document.querySelector(".game-grid");
-  grid.replaceChildren(...gameCatalog.map(createGameCard));
-  document.querySelector(".game-count").textContent = `${String(gameCatalog.length).padStart(2, "0")} JOGOS`;
+  const games = filter === "all" ? gameCatalog : gameCatalog.filter((game) => game.category === filter);
+  grid.replaceChildren(...games.map(createGameCard));
+  document.querySelector(".game-count").textContent = `${String(games.length).padStart(2, "0")} ${games.length === 1 ? "JOGO" : "JOGOS"}`;
   updateAllOfflineBadges();
+}
+
+function setupGameFilters() {
+  document.querySelectorAll(".game-filter").forEach((button) => {
+    button.addEventListener("click", () => {
+      const filter = button.dataset.filter || "all";
+      document.querySelectorAll(".game-filter").forEach((item) => {
+        const isActive = item === button;
+        item.classList.toggle("is-active", isActive);
+        item.setAttribute("aria-pressed", String(isActive));
+      });
+      renderGameCards(filter);
+    });
+  });
 }
 
 function selectedGameSize(game) {
@@ -2752,6 +2767,7 @@ function initializeHomePage() {
   elements.playerOName.value = playerNames.O;
   updateHomeModeUI();
   renderGameCards();
+  setupGameFilters();
 
   if (elements.modeP2P) {
     elements.modeP2P.addEventListener("click", () => {
