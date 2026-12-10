@@ -2174,7 +2174,105 @@ function setupFullscreen() {
   updateFullscreenButtonsState();
 }
 
+/**
+ * Limpa absolutamente todos os dados locais (localStorage, sessionStorage, caches, SW e IndexedDB) e recarrega da internet
+ */
+async function clearAllLocalDataAndReload() {
+  try {
+    showToast("Limpando cache e dados locais...");
+
+    // 1. Limpar Web Storage
+    localStorage.clear();
+    sessionStorage.clear();
+
+    // 2. Limpar Cache Storage (PWA / Service Worker Caches)
+    if ("caches" in window) {
+      try {
+        const cacheNames = await caches.keys();
+        await Promise.all(cacheNames.map((name) => caches.delete(name)));
+      } catch (err) {
+        console.warn("Erro ao limpar caches:", err);
+      }
+    }
+
+    // 3. Desregistrar Service Workers
+    if ("serviceWorker" in navigator) {
+      try {
+        const registrations = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(registrations.map((reg) => reg.unregister()));
+      } catch (err) {
+        console.warn("Erro ao desregistrar service workers:", err);
+      }
+    }
+
+    // 4. Limpar bancos de dados IndexedDB
+    if (window.indexedDB && typeof indexedDB.databases === "function") {
+      try {
+        const dbs = await indexedDB.databases();
+        for (const db of dbs) {
+          if (db.name) indexedDB.deleteDatabase(db.name);
+        }
+      } catch (err) {
+        console.warn("Erro ao limpar indexedDB:", err);
+      }
+    }
+
+    // 5. Forçar recarga limpa da rede ignorando cache
+    const url = new URL(window.location.href);
+    url.searchParams.set("reload_clean", Date.now());
+    window.location.replace(url.toString());
+  } catch (error) {
+    console.error("Erro durante a limpeza total:", error);
+    window.location.reload();
+  }
+}
+
+/**
+ * Configura o botão de reload e limpeza total visível apenas quando online
+ */
+function setupOnlineReloadButton() {
+  const reloadBtn = document.querySelector("#online-reload-btn");
+  const dialog = document.querySelector("#clean-reload-dialog");
+  const cancelBtn = document.querySelector("#clean-reload-cancel-btn");
+  const confirmBtn = document.querySelector("#clean-reload-confirm-btn");
+
+  if (!reloadBtn) return;
+
+  function updateOnlineState() {
+    const isOnline = navigator.onLine !== false;
+    reloadBtn.hidden = !isOnline;
+  }
+
+  window.addEventListener("online", updateOnlineState);
+  window.addEventListener("offline", updateOnlineState);
+  updateOnlineState();
+
+  reloadBtn.addEventListener("click", () => {
+    if (!navigator.onLine) {
+      showToast("Conecte-se à internet para atualizar os dados");
+      return;
+    }
+    if (dialog && typeof dialog.showModal === "function") {
+      dialog.showModal();
+    } else {
+      clearAllLocalDataAndReload();
+    }
+  });
+
+  if (cancelBtn && dialog) {
+    cancelBtn.addEventListener("click", () => dialog.close());
+  }
+
+  if (confirmBtn && dialog) {
+    confirmBtn.addEventListener("click", () => {
+      dialog.close();
+      clearAllLocalDataAndReload();
+    });
+  }
+}
+
 async function start() {
+  setupOnlineReloadButton();
   setupFullscreen();
   setupNativeBackButton();
   try {

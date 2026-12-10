@@ -82,6 +82,7 @@ O Firebase Hosting fornece HTTPS, necessário para instalação do PWA e service
 - `CURRENT_APP_VERSION`, `VERSION_MANIFEST_URL` e `GITHUB_RELEASE_APK_URL` em `src/updater.js`: versão local, manifesto de atualização e fallback público do APK.
 - `version.json`: atualize `version`, `versionCode`, `apkUrl`, `minRequiredVersion`, `releaseNotes` e `publishedAt` ao publicar uma versão. Não coloque tokens, senhas ou credenciais nesse arquivo.
 - Os nomes e placares usam `localStorage` com as chaves `joga-junto-player-names`, `joga-junto-scores` e `joga-junto-play-mode` (para alternar entre modo 2 jogadores local `pvp` e contra computador `pvc`); os dados são locais ao navegador ou ao app instalado.
+- Mecanismo de Limpeza Total e Recarga Online (`clearAllLocalDataAndReload` no `src/app.js`): disponível exclusivamente quando conectado à internet (`navigator.onLine`), limpa `localStorage`, `sessionStorage`, todos os caches do `CacheStorage`, desregistra instâncias de `ServiceWorker`, purga bancos `IndexedDB` e força um reload com bypass de cache de rede.
 - O `service-worker.js` usa caches versionados (`joga-junto-shell-v29` e `joga-junto-runtime-v1`). Incremente o nome do shell quando alterar os arquivos essenciais do app.
 
 ## PWA e cache
