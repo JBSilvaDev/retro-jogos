@@ -284,93 +284,9 @@ function getComputerHangmanMove(game) {
 }
 
 const CHESS_PIECE_VALUES = {
-  P: 100, N: 320, B: 330, R: 500, Q: 900, K: 20000,
-  p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000,
+  P: 1, N: 3, B: 3, R: 5, Q: 9, K: 100,
+  p: 1, n: 3, b: 3, r: 5, q: 9, k: 100,
 };
-
-const CHESS_PST = {
-  p: [
-    [0, 0, 0, 0, 0, 0, 0, 0],
-    [50, 50, 50, 50, 50, 50, 50, 50],
-    [10, 10, 20, 30, 30, 20, 10, 10],
-    [5, 5, 10, 25, 25, 10, 5, 5],
-    [0, 0, 0, 20, 20, 0, 0, 0],
-    [5, -5, -10, 0, 0, -10, -5, 5],
-    [5, 10, 10, -20, -20, 10, 10, 5],
-    [0, 0, 0, 0, 0, 0, 0, 0]
-  ],
-  n: [
-    [-50, -40, -30, -30, -30, -30, -40, -50],
-    [-40, -20, 0, 0, 0, 0, -20, -40],
-    [-30, 0, 10, 15, 15, 10, 0, -30],
-    [-30, 5, 15, 20, 20, 15, 5, -30],
-    [-30, 0, 15, 20, 20, 15, 0, -30],
-    [-30, 5, 10, 15, 15, 10, 5, -30],
-    [-40, -20, 0, 5, 5, 0, -20, -40],
-    [-50, -40, -30, -30, -30, -30, -40, -50]
-  ],
-  b: [
-    [-20, -10, -10, -10, -10, -10, -10, -20],
-    [-10, 0, 0, 0, 0, 0, 0, -10],
-    [-10, 0, 5, 10, 10, 5, 0, -10],
-    [-10, 5, 5, 10, 10, 5, 5, -10],
-    [-10, 0, 10, 10, 10, 10, 0, -10],
-    [-10, 10, 10, 10, 10, 10, 10, -10],
-    [-10, 5, 0, 0, 0, 0, 5, -10],
-    [-20, -10, -10, -10, -10, -10, -10, -20]
-  ],
-  r: [
-    [0, 0, 0, 0, 0, 0, 0, 0],
-    [5, 10, 10, 10, 10, 10, 10, 5],
-    [-5, 0, 0, 0, 0, 0, 0, -5],
-    [-5, 0, 0, 0, 0, 0, 0, -5],
-    [-5, 0, 0, 0, 0, 0, 0, -5],
-    [-5, 0, 0, 0, 0, 0, 0, -5],
-    [-5, 0, 0, 0, 0, 0, 0, -5],
-    [0, 0, 0, 5, 5, 0, 0, 0]
-  ],
-  q: [
-    [-20, -10, -10, -5, -5, -10, -10, -20],
-    [-10, 0, 0, 0, 0, 0, 0, -10],
-    [-10, 0, 5, 5, 5, 5, 0, -10],
-    [-5, 0, 5, 5, 5, 5, 0, -5],
-    [0, 0, 5, 5, 5, 5, 0, -5],
-    [-10, 5, 5, 5, 5, 5, 0, -10],
-    [-10, 0, 5, 0, 0, 0, 0, -10],
-    [-20, -10, -10, -5, -5, -10, -10, -20]
-  ],
-  k: [
-    [-30, -40, -40, -50, -50, -40, -40, -30],
-    [-30, -40, -40, -50, -50, -40, -40, -30],
-    [-30, -40, -40, -50, -50, -40, -40, -30],
-    [-30, -40, -40, -50, -50, -40, -40, -30],
-    [-20, -30, -30, -40, -40, -30, -30, -20],
-    [-10, -20, -20, -20, -20, -20, -20, -10],
-    [20, 20, 0, 0, 0, 0, 20, 20],
-    [20, 30, 10, 0, 0, 10, 30, 20]
-  ]
-};
-
-function evaluateChessBoard(board) {
-  let score = 0;
-  for (let r = 0; r < 8; r++) {
-    for (let c = 0; c < 8; c++) {
-      const piece = board[r][c];
-      if (!piece) continue;
-      const type = piece.toLowerCase();
-      const val = CHESS_PIECE_VALUES[type] || 0;
-      const pstTable = CHESS_PST[type];
-      if (piece === piece.toLowerCase()) {
-        const pst = pstTable ? pstTable[r][c] : 0;
-        score += (val + pst);
-      } else {
-        const pst = pstTable ? pstTable[7 - r][c] : 0;
-        score -= (val + pst);
-      }
-    }
-  }
-  return score;
-}
 
 function getChessPieceOwner(piece) {
   if (!piece) return null;
@@ -620,46 +536,36 @@ function getComputerChessMove(game) {
   const legalMoves = getAllChessLegalMoves(game.board, player, game.castling, game.en_passant);
   if (!legalMoves.length) return null;
 
-  legalMoves.sort(() => Math.random() - 0.5);
-  legalMoves.sort((a, b) => {
-    const targetA = game.board[a.to[0]][a.to[1]];
-    const targetB = game.board[b.to[0]][b.to[1]];
-    const valA = targetA ? (CHESS_PIECE_VALUES[targetA] || 0) : 0;
-    const valB = targetB ? (CHESS_PIECE_VALUES[targetB] || 0) : 0;
-    return valB - valA;
-  });
-
-  let bestMove = legalMoves[0];
-  let bestScore = -Infinity;
-
+  // 1. Prioridade: lance que resulta em xeque-mate imediato
   for (const move of legalMoves) {
     const nextBoard = simulateChessMove(game.board, move);
     const opponentMoves = getAllChessLegalMoves(nextBoard, "X", game.castling, null);
-    let minOpponentScore = Infinity;
-
-    if (opponentMoves.length === 0) {
-      if (isChessKingAttacked(nextBoard, "X")) {
-        return { from: move.from, to: move.to, promotion: "Q" };
-      } else {
-        minOpponentScore = 0;
-      }
-    } else {
-      for (const opMove of opponentMoves) {
-        const afterOpBoard = simulateChessMove(nextBoard, opMove);
-        const evalScore = evaluateChessBoard(afterOpBoard);
-        if (evalScore < minOpponentScore) {
-          minOpponentScore = evalScore;
-        }
-      }
-    }
-
-    if (minOpponentScore > bestScore) {
-      bestScore = minOpponentScore;
-      bestMove = move;
+    if (opponentMoves.length === 0 && isChessKingAttacked(nextBoard, "X")) {
+      return { from: move.from, to: move.to, promotion: "Q" };
     }
   }
 
-  return { from: bestMove.from, to: bestMove.to, promotion: "Q" };
+  // 2. Prioridade: capturas de peças de maior valor
+  const captures = [];
+  for (const move of legalMoves) {
+    const targetPiece = game.board[move.to[0]][move.to[1]];
+    const val = targetPiece ? (CHESS_PIECE_VALUES[targetPiece] || 0) : 0;
+    if (val > 0) {
+      captures.push({ move, value: val });
+    }
+  }
+
+  if (captures.length > 0) {
+    captures.sort((a, b) => b.value - a.value);
+    const maxVal = captures[0].value;
+    const bestCaptures = captures.filter((c) => c.value === maxVal);
+    const chosen = bestCaptures[Math.floor(Math.random() * bestCaptures.length)].move;
+    return { from: chosen.from, to: chosen.to, promotion: "Q" };
+  }
+
+  // 3. Lance legal aleatório
+  const chosen = legalMoves[Math.floor(Math.random() * legalMoves.length)];
+  return { from: chosen.from, to: chosen.to, promotion: "Q" };
 }
 
 function executeComputerMove() {
@@ -823,20 +729,6 @@ function newGame(kind, size = 3, startingPlayer = "X") {
   if (!pyodide) {
     showToast("Os jogos ainda estão carregando.");
     return;
-  }
-  if (kind === "chess") {
-    if (winner === "draw" || draw) {
-      if (currentGame.draw_reason === "stalemate") return "Empate por Afogamento (Rei afogado)!";
-      if (currentGame.draw_reason === "insufficient_material") return "Empate por Material Insuficiente!";
-      if (currentGame.draw_reason === "fifty_moves") return "Empate pela Regra dos 50 lances!";
-      return "Empate! Que tal uma revanche?";
-    }
-    if (winner) return `Xeque-mate! ${getPlayerName(winner)} venceu a partida! 👑`;
-    if (isCpu && player === "O") return "Computador pensando na jogada de xadrez...";
-    if (currentGame.is_check) {
-      return `⚠️ Xeque! Vez de ${getPlayerName(player)} defender o Rei!`;
-    }
-    return `Vez de ${getPlayerName(player)} (${player === "X" ? "Brancas" : "Pretas"}) · Toque numa peça para ver os lances`;
   }
   if (kind === "hangman") {
     currentHangmanHint = "";

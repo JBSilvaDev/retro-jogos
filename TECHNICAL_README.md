@@ -42,7 +42,7 @@ O modo de jogo contra o computador opera de forma totalmente desacoplada de rede
 - **Complete os Quadrados:** Heurística de busca em grade (completar caixas com 3 lados -> jogar em bordas seguras com 0 ou 1 lado adjacente -> sacrifício tático minimizando perdas caso obrigado).
 - **Jogo da Forca:** No modo contra o computador, a máquina sempre escolhe a palavra e o jogador humano sempre adivinha. Um banco de dados offline com mais de 100 palavras e dicas em português (`src/hangman-words.json`) sorteia uma palavra aleatória e apresenta um card com a dica temática (`💡 Dica`) para guiar os palpites do jogador.
 - **Corrida das Casas:** Rolagem automatizada e cadenciada do dado no turno do computador.
-- **Xadrez:** Motor de busca e avaliação em JavaScript local utilizando Minimax com poda Alpha-Beta e Piece-Square Tables (PST) posicionais para cada peça (peões, cavalos, bispos, torres, damas e reis). Prioriza xeque-mate imediato, capturas táticas vantajosas, controle de centro e defesa do Rei com latência inferior a 15ms.
+- **Xadrez:** Lógica clássica de prioridades em JavaScript (buscar xeque-mate em 1 lance -> capturar peça adversária de maior valor -> lance legal aleatório).
 - **Fluxo e Interações:** O método `checkTriggerComputerMove()` monitora o estado e dispara a ação da máquina com delay de ~500ms para simular tempo de resposta natural, bloqueando cliques do usuário enquanto o computador joga.
 
 ## Dependências e recursos externos
