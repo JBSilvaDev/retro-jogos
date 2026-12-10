@@ -1,7 +1,7 @@
 const PYODIDE_VERSION = "0.27.7";
 const STORAGE_KEY = "joga-junto-scores";
 const PLAYER_NAMES_KEY = "joga-junto-player-names";
-const GAME_MODULES = ["__init__.py", "base.py", "tic_tac_toe.py", "dots_and_boxes.py", "hangman.py", "board_race.py"];
+const GAME_MODULES = ["__init__.py", "base.py", "tic_tac_toe.py", "dots_and_boxes.py", "hangman.py", "board_race.py", "chess.py"];
 const defaultPlayerNames = { X: "Jogador X", O: "Jogador O" };
 const gameCatalog = [
   {
@@ -58,6 +58,17 @@ const gameCatalog = [
     artwork: {
       className: "race-art",
       symbols: ["1", "2", "↗", "4", "5", "↙", "7", "8", "↻", "🏁"],
+    },
+  },
+  {
+    kind: "chess",
+    title: "Xadrez",
+    category: "ESTRATÉGIA",
+    description: "Xeque-mate. Mova peões, cavalos e reis em uma clássica batalha tática com visual arcade.",
+    icon: { primary: "♞", className: "chess-icon" },
+    artwork: {
+      className: "chess-art",
+      symbols: ["♜", "♞", "♝", "♛", "♚", "♟"],
     },
   },
 ];
@@ -272,6 +283,385 @@ function getComputerHangmanMove(game) {
   return null;
 }
 
+const CHESS_PIECE_VALUES = {
+  P: 100, N: 320, B: 330, R: 500, Q: 900, K: 20000,
+  p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000,
+};
+
+const CHESS_PST = {
+  p: [
+    [0, 0, 0, 0, 0, 0, 0, 0],
+    [50, 50, 50, 50, 50, 50, 50, 50],
+    [10, 10, 20, 30, 30, 20, 10, 10],
+    [5, 5, 10, 25, 25, 10, 5, 5],
+    [0, 0, 0, 20, 20, 0, 0, 0],
+    [5, -5, -10, 0, 0, -10, -5, 5],
+    [5, 10, 10, -20, -20, 10, 10, 5],
+    [0, 0, 0, 0, 0, 0, 0, 0]
+  ],
+  n: [
+    [-50, -40, -30, -30, -30, -30, -40, -50],
+    [-40, -20, 0, 0, 0, 0, -20, -40],
+    [-30, 0, 10, 15, 15, 10, 0, -30],
+    [-30, 5, 15, 20, 20, 15, 5, -30],
+    [-30, 0, 15, 20, 20, 15, 0, -30],
+    [-30, 5, 10, 15, 15, 10, 5, -30],
+    [-40, -20, 0, 5, 5, 0, -20, -40],
+    [-50, -40, -30, -30, -30, -30, -40, -50]
+  ],
+  b: [
+    [-20, -10, -10, -10, -10, -10, -10, -20],
+    [-10, 0, 0, 0, 0, 0, 0, -10],
+    [-10, 0, 5, 10, 10, 5, 0, -10],
+    [-10, 5, 5, 10, 10, 5, 5, -10],
+    [-10, 0, 10, 10, 10, 10, 0, -10],
+    [-10, 10, 10, 10, 10, 10, 10, -10],
+    [-10, 5, 0, 0, 0, 0, 5, -10],
+    [-20, -10, -10, -10, -10, -10, -10, -20]
+  ],
+  r: [
+    [0, 0, 0, 0, 0, 0, 0, 0],
+    [5, 10, 10, 10, 10, 10, 10, 5],
+    [-5, 0, 0, 0, 0, 0, 0, -5],
+    [-5, 0, 0, 0, 0, 0, 0, -5],
+    [-5, 0, 0, 0, 0, 0, 0, -5],
+    [-5, 0, 0, 0, 0, 0, 0, -5],
+    [-5, 0, 0, 0, 0, 0, 0, -5],
+    [0, 0, 0, 5, 5, 0, 0, 0]
+  ],
+  q: [
+    [-20, -10, -10, -5, -5, -10, -10, -20],
+    [-10, 0, 0, 0, 0, 0, 0, -10],
+    [-10, 0, 5, 5, 5, 5, 0, -10],
+    [-5, 0, 5, 5, 5, 5, 0, -5],
+    [0, 0, 5, 5, 5, 5, 0, -5],
+    [-10, 5, 5, 5, 5, 5, 0, -10],
+    [-10, 0, 5, 0, 0, 0, 0, -10],
+    [-20, -10, -10, -5, -5, -10, -10, -20]
+  ],
+  k: [
+    [-30, -40, -40, -50, -50, -40, -40, -30],
+    [-30, -40, -40, -50, -50, -40, -40, -30],
+    [-30, -40, -40, -50, -50, -40, -40, -30],
+    [-30, -40, -40, -50, -50, -40, -40, -30],
+    [-20, -30, -30, -40, -40, -30, -30, -20],
+    [-10, -20, -20, -20, -20, -20, -20, -10],
+    [20, 20, 0, 0, 0, 0, 20, 20],
+    [20, 30, 10, 0, 0, 10, 30, 20]
+  ]
+};
+
+function evaluateChessBoard(board) {
+  let score = 0;
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const piece = board[r][c];
+      if (!piece) continue;
+      const type = piece.toLowerCase();
+      const val = CHESS_PIECE_VALUES[type] || 0;
+      const pstTable = CHESS_PST[type];
+      if (piece === piece.toLowerCase()) {
+        const pst = pstTable ? pstTable[r][c] : 0;
+        score += (val + pst);
+      } else {
+        const pst = pstTable ? pstTable[7 - r][c] : 0;
+        score -= (val + pst);
+      }
+    }
+  }
+  return score;
+}
+
+function getChessPieceOwner(piece) {
+  if (!piece) return null;
+  return piece.toUpperCase() === piece ? "X" : "O";
+}
+
+function isChessSquareAttacked(board, r, c, attackingPlayer) {
+  const pawnDir = attackingPlayer === "X" ? -1 : 1;
+  const pawnChar = attackingPlayer === "X" ? "P" : "p";
+  for (const dc of [-1, 1]) {
+    const pr = r - pawnDir;
+    const pc = c + dc;
+    if (pr >= 0 && pr < 8 && pc >= 0 && pc < 8 && board[pr][pc] === pawnChar) {
+      return true;
+    }
+  }
+
+  const knightChar = attackingPlayer === "X" ? "N" : "n";
+  const knightMoves = [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]];
+  for (const [dr, dc] of knightMoves) {
+    const nr = r + dr;
+    const nc = c + dc;
+    if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && board[nr][nc] === knightChar) {
+      return true;
+    }
+  }
+
+  const kingChar = attackingPlayer === "X" ? "K" : "k";
+  for (let dr = -1; dr <= 1; dr++) {
+    for (let dc = -1; dc <= 1; dc++) {
+      if (dr === 0 && dc === 0) continue;
+      const kr = r + dr;
+      const kc = c + dc;
+      if (kr >= 0 && kr < 8 && kc >= 0 && kc < 8 && board[kr][kc] === kingChar) {
+        return true;
+      }
+    }
+  }
+
+  const straightDirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+  const rookChar = attackingPlayer === "X" ? "R" : "r";
+  const queenChar = attackingPlayer === "X" ? "Q" : "q";
+  for (const [dr, dc] of straightDirs) {
+    let nr = r + dr;
+    let nc = c + dc;
+    while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+      const p = board[nr][nc];
+      if (p) {
+        if (p === rookChar || p === queenChar) return true;
+        break;
+      }
+      nr += dr;
+      nc += dc;
+    }
+  }
+
+  const diagDirs = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+  const bishopChar = attackingPlayer === "X" ? "B" : "b";
+  for (const [dr, dc] of diagDirs) {
+    let nr = r + dr;
+    let nc = c + dc;
+    while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+      const p = board[nr][nc];
+      if (p) {
+        if (p === bishopChar || p === queenChar) return true;
+        break;
+      }
+      nr += dr;
+      nc += dc;
+    }
+  }
+
+  return false;
+}
+
+function isChessKingAttacked(board, player) {
+  const kingPiece = player === "X" ? "K" : "k";
+  let kingPos = null;
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      if (board[r][c] === kingPiece) {
+        kingPos = [r, c];
+        break;
+      }
+    }
+    if (kingPos) break;
+  }
+  if (!kingPos) return false;
+  const opponent = player === "X" ? "O" : "X";
+  return isChessSquareAttacked(board, kingPos[0], kingPos[1], opponent);
+}
+
+function getChessPseudoLegalMoves(board, r, c, castling, enPassant) {
+  const piece = board[r][c];
+  if (!piece) return [];
+  const player = getChessPieceOwner(piece);
+  const type = piece.toUpperCase();
+  const moves = [];
+
+  if (type === "P") {
+    const dir = player === "X" ? -1 : 1;
+    const startRow = player === "X" ? 6 : 1;
+    const fr = r + dir;
+    if (fr >= 0 && fr < 8 && !board[fr][c]) {
+      moves.push({ from: [r, c], to: [fr, c] });
+      const ffr = r + 2 * dir;
+      if (r === startRow && !board[ffr][c]) {
+        moves.push({ from: [r, c], to: [ffr, c] });
+      }
+    }
+    for (const dc of [-1, 1]) {
+      const tc = c + dc;
+      if (fr >= 0 && fr < 8 && tc >= 0 && tc < 8) {
+        const target = board[fr][tc];
+        if (target && getChessPieceOwner(target) !== player) {
+          moves.push({ from: [r, c], to: [fr, tc] });
+        } else if (enPassant && enPassant[0] === fr && enPassant[1] === tc) {
+          moves.push({ from: [r, c], to: [fr, tc], is_en_passant: true });
+        }
+      }
+    }
+  } else if (type === "N") {
+    const knightMoves = [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]];
+    for (const [dr, dc] of knightMoves) {
+      const nr = r + dr;
+      const nc = c + dc;
+      if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+        const target = board[nr][nc];
+        if (!target || getChessPieceOwner(target) !== player) {
+          moves.push({ from: [r, c], to: [nr, nc] });
+        }
+      }
+    }
+  } else if (type === "B" || type === "R" || type === "Q") {
+    const dirs = [];
+    if (type === "B" || type === "Q") dirs.push([-1, -1], [-1, 1], [1, -1], [1, 1]);
+    if (type === "R" || type === "Q") dirs.push([-1, 0], [1, 0], [0, -1], [0, 1]);
+    for (const [dr, dc] of dirs) {
+      let nr = r + dr;
+      let nc = c + dc;
+      while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+        const target = board[nr][nc];
+        if (!target) {
+          moves.push({ from: [r, c], to: [nr, nc] });
+        } else {
+          if (getChessPieceOwner(target) !== player) {
+            moves.push({ from: [r, c], to: [nr, nc] });
+          }
+          break;
+        }
+        nr += dr;
+        nc += dc;
+      }
+    }
+  } else if (type === "K") {
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        const nr = r + dr;
+        const nc = c + dc;
+        if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+          const target = board[nr][nc];
+          if (!target || getChessPieceOwner(target) !== player) {
+            moves.push({ from: [r, c], to: [nr, nc] });
+          }
+        }
+      }
+    }
+    if (castling && castling[player]) {
+      const playerCastling = castling[player];
+      const row = player === "X" ? 7 : 0;
+      if (r === row && c === 4 && !isChessKingAttacked(board, player)) {
+        const opponent = player === "X" ? "O" : "X";
+        if (playerCastling.kingside && !board[row][5] && !board[row][6]) {
+          if (!isChessSquareAttacked(board, row, 5, opponent) && !isChessSquareAttacked(board, row, 6, opponent)) {
+            moves.push({ from: [r, c], to: [row, 6], is_castling: true });
+          }
+        }
+        if (playerCastling.queenside && !board[row][1] && !board[row][2] && !board[row][3]) {
+          if (!isChessSquareAttacked(board, row, 2, opponent) && !isChessSquareAttacked(board, row, 3, opponent)) {
+            moves.push({ from: [r, c], to: [row, 2], is_castling: true });
+          }
+        }
+      }
+    }
+  }
+
+  return moves;
+}
+
+function simulateChessMove(board, move) {
+  const [r1, c1] = move.from;
+  const [r2, c2] = move.to;
+  const piece = board[r1][c1];
+  const player = getChessPieceOwner(piece);
+  const nextBoard = board.map((row) => [...row]);
+
+  nextBoard[r1][c1] = null;
+  let finalPiece = piece;
+  if (piece && piece.toUpperCase() === "P" && (r2 === 0 || r2 === 7)) {
+    finalPiece = player === "X" ? (move.promotion || "Q") : (move.promotion || "Q").toLowerCase();
+  }
+  nextBoard[r2][c2] = finalPiece;
+
+  if (move.is_en_passant) {
+    nextBoard[r1][c2] = null;
+  }
+  if (move.is_castling) {
+    if (c2 === 6) {
+      nextBoard[r1][7] = null;
+      nextBoard[r1][5] = player === "X" ? "R" : "r";
+    } else if (c2 === 2) {
+      nextBoard[r1][0] = null;
+      nextBoard[r1][3] = player === "X" ? "R" : "r";
+    }
+  }
+
+  return nextBoard;
+}
+
+function getChessLegalMovesForSquare(board, r, c, castling, enPassant) {
+  const piece = board[r][c];
+  if (!piece) return [];
+  const player = getChessPieceOwner(piece);
+  const pseudo = getChessPseudoLegalMoves(board, r, c, castling, enPassant);
+  return pseudo.filter((m) => {
+    const simBoard = simulateChessMove(board, m);
+    return !isChessKingAttacked(simBoard, player);
+  });
+}
+
+function getAllChessLegalMoves(board, player, castling, enPassant) {
+  const moves = [];
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const p = board[r][c];
+      if (p && getChessPieceOwner(p) === player) {
+        moves.push(...getChessLegalMovesForSquare(board, r, c, castling, enPassant));
+      }
+    }
+  }
+  return moves;
+}
+
+function getComputerChessMove(game) {
+  const player = game.current_player;
+  const legalMoves = getAllChessLegalMoves(game.board, player, game.castling, game.en_passant);
+  if (!legalMoves.length) return null;
+
+  legalMoves.sort(() => Math.random() - 0.5);
+  legalMoves.sort((a, b) => {
+    const targetA = game.board[a.to[0]][a.to[1]];
+    const targetB = game.board[b.to[0]][b.to[1]];
+    const valA = targetA ? (CHESS_PIECE_VALUES[targetA] || 0) : 0;
+    const valB = targetB ? (CHESS_PIECE_VALUES[targetB] || 0) : 0;
+    return valB - valA;
+  });
+
+  let bestMove = legalMoves[0];
+  let bestScore = -Infinity;
+
+  for (const move of legalMoves) {
+    const nextBoard = simulateChessMove(game.board, move);
+    const opponentMoves = getAllChessLegalMoves(nextBoard, "X", game.castling, null);
+    let minOpponentScore = Infinity;
+
+    if (opponentMoves.length === 0) {
+      if (isChessKingAttacked(nextBoard, "X")) {
+        return { from: move.from, to: move.to, promotion: "Q" };
+      } else {
+        minOpponentScore = 0;
+      }
+    } else {
+      for (const opMove of opponentMoves) {
+        const afterOpBoard = simulateChessMove(nextBoard, opMove);
+        const evalScore = evaluateChessBoard(afterOpBoard);
+        if (evalScore < minOpponentScore) {
+          minOpponentScore = evalScore;
+        }
+      }
+    }
+
+    if (minOpponentScore > bestScore) {
+      bestScore = minOpponentScore;
+      bestMove = move;
+    }
+  }
+
+  return { from: bestMove.from, to: bestMove.to, promotion: "Q" };
+}
+
 function executeComputerMove() {
   if (!isComputerTurn() || raceAnimationActive) return;
   const kind = currentGame.kind;
@@ -288,6 +678,8 @@ function executeComputerMove() {
     move = getComputerDotsAndBoxesMove(currentGame);
   } else if (kind === "hangman") {
     move = getComputerHangmanMove(currentGame);
+  } else if (kind === "chess") {
+    move = getComputerChessMove(currentGame);
   }
 
   if (move) {
@@ -303,6 +695,8 @@ let currentGame;
 let installPrompt = window.deferredInstallPrompt;
 let toastTimer;
 let funeralAnimationTimer;
+let chessSelectedSquare = null;
+let chessPromotionMove = null;
 let raceVisualPositions;
 let raceAnimationActive = false;
 let raceAnimationPlayer;
@@ -338,6 +732,7 @@ function loadScores() {
       "dots-and-boxes": stored["dots-and-boxes"] || { X: 0, O: 0 },
       hangman: stored.hangman || { X: 0, O: 0 },
       "board-race": stored["board-race"] || { X: 0, O: 0 },
+      chess: stored.chess || { X: 0, O: 0 },
     };
   } catch (error) {
     console.error("Não foi possível carregar o placar salvo:", error);
@@ -347,6 +742,7 @@ function loadScores() {
       "dots-and-boxes": { X: 0, O: 0 },
       hangman: { X: 0, O: 0 },
       "board-race": { X: 0, O: 0 },
+      chess: { X: 0, O: 0 },
     };
   }
 }
@@ -428,6 +824,20 @@ function newGame(kind, size = 3, startingPlayer = "X") {
     showToast("Os jogos ainda estão carregando.");
     return;
   }
+  if (kind === "chess") {
+    if (winner === "draw" || draw) {
+      if (currentGame.draw_reason === "stalemate") return "Empate por Afogamento (Rei afogado)!";
+      if (currentGame.draw_reason === "insufficient_material") return "Empate por Material Insuficiente!";
+      if (currentGame.draw_reason === "fifty_moves") return "Empate pela Regra dos 50 lances!";
+      return "Empate! Que tal uma revanche?";
+    }
+    if (winner) return `Xeque-mate! ${getPlayerName(winner)} venceu a partida! 👑`;
+    if (isCpu && player === "O") return "Computador pensando na jogada de xadrez...";
+    if (currentGame.is_check) {
+      return `⚠️ Xeque! Vez de ${getPlayerName(player)} defender o Rei!`;
+    }
+    return `Vez de ${getPlayerName(player)} (${player === "X" ? "Brancas" : "Pretas"}) · Toque numa peça para ver os lances`;
+  }
   if (kind === "hangman") {
     currentHangmanHint = "";
     if (playMode === "cpu") {
@@ -451,6 +861,8 @@ function newGame(kind, size = 3, startingPlayer = "X") {
     raceManualCameraHouse = undefined;
     raceSelectedHouse = undefined;
   }
+  chessSelectedSquare = null;
+  chessPromotionMove = null;
   currentGame = JSON.parse(pyodide.globals.get("create_game_json")(kind, size, startingPlayer));
   currentGame.player_names = { ...playerNames };
   elements.newGameButton.disabled = false;
@@ -736,6 +1148,9 @@ function gameHasMoves(game) {
   if (game.kind === "hangman") return game.phase !== "setting-word";
   if (game.kind === "board-race") {
     return Boolean(game.last_event) || Object.values(game.positions).some((position) => position > 1);
+  }
+  if (game.kind === "chess") {
+    return Boolean(game.last_move) || game.fullmove_number > 1 || Boolean(game.captured?.X?.length) || Boolean(game.captured?.O?.length);
   }
   if (game.kind === "dots-and-boxes") {
     return game.horizontal.flat().some(Boolean) || game.vertical.flat().some(Boolean);
@@ -1225,12 +1640,14 @@ function renderGame() {
   const isDotsAndBoxes = currentGame.kind === "dots-and-boxes";
   const isHangman = currentGame.kind === "hangman";
   const isBoardRace = currentGame.kind === "board-race";
+  const isChess = currentGame.kind === "chess";
   renderGameOptions();
   elements.board.replaceChildren();
-  elements.board.className = `board ${isTicTacToe ? "board-tic" : isDotsAndBoxes ? "board-dots" : isHangman ? "board-hangman" : "board-race"}`;
+  elements.board.className = `board ${isTicTacToe ? "board-tic" : isDotsAndBoxes ? "board-dots" : isHangman ? "board-hangman" : isChess ? "board-chess" : "board-race"}`;
   elements.board.setAttribute("aria-label", gameNames[currentGame.kind]);
   elements.boardScroll.classList.toggle("board-scroll-hangman", currentGame.kind === "hangman");
   elements.boardScroll.classList.toggle("board-scroll-race", isBoardRace);
+  elements.boardScroll.classList.toggle("board-scroll-chess", isChess);
   if (isBoardRace) {
     elements.boardScroll.setAttribute("role", "region");
     elements.boardScroll.setAttribute("aria-label", "Trilha arrastável; use as setas para navegar");
@@ -1248,6 +1665,7 @@ function renderGame() {
   if (isTicTacToe) renderTicTacToe();
   else if (isDotsAndBoxes) renderDotsAndBoxes();
   else if (isHangman) renderHangman();
+  else if (isChess) renderChess();
   else renderBoardRace();
 
   elements.scoreX.textContent = scores[currentGame.kind].X;
@@ -1505,6 +1923,387 @@ function renderHangman() {
   elements.hangmanCompanion.querySelector(".face-happy").classList.toggle("is-visible", mistakes > 0);
   elements.hangmanCompanion.querySelector("#hangman-caption").textContent =
     `${mistakes} de ${maxMistakes} erros`;
+}
+
+function createChessPieceSvg(pieceChar, isMini = false) {
+  const isWhite = pieceChar === pieceChar.toUpperCase();
+  const type = pieceChar.toUpperCase();
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 64 64");
+  svg.setAttribute("class", `chess-piece-svg ${isWhite ? "piece-white" : "piece-black"}${isMini ? " is-mini" : ""}`);
+  svg.setAttribute("aria-hidden", "true");
+
+  const defs = document.createElementNS(ns, "defs");
+  defs.innerHTML = `
+    <linearGradient id="chessGradWhite_${isMini ? "m" : "f"}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="60%" stop-color="#f1ede1"/>
+      <stop offset="100%" stop-color="#d6cfbc"/>
+    </linearGradient>
+    <linearGradient id="chessGradBlack_${isMini ? "m" : "f"}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="50%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <filter id="chessShadow_${isMini ? "m" : "f"}" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="1.5" flood-color="rgba(0,0,0,0.45)"/>
+    </filter>
+  `;
+  svg.append(defs);
+
+  const fillUrl = isWhite ? `url(#chessGradWhite_${isMini ? "m" : "f"})` : `url(#chessGradBlack_${isMini ? "m" : "f"})`;
+  const strokeColor = isWhite ? "#5c4d3c" : "#020617";
+  const strokeWidth = "2.2";
+  const highlightColor = isWhite ? "rgba(255,255,255,0.85)" : "rgba(148,163,184,0.45)";
+  const accentColor = isWhite ? "#f59e0b" : "#38bdf8";
+
+  const group = document.createElementNS(ns, "g");
+  group.setAttribute("filter", `url(#chessShadow_${isMini ? "m" : "f"})`);
+  group.setAttribute("stroke-linejoin", "round");
+  group.setAttribute("stroke-linecap", "round");
+
+  let paths = "";
+  if (type === "P") {
+    paths = `
+      <ellipse cx="32" cy="54" rx="14" ry="4.5" fill="${fillUrl}" stroke="${strokeColor}" stroke-width="${strokeWidth}" />
+      <path d="M22 52 C22 46, 26 40, 27 34 C25 34, 24 32, 25 30 C26 28, 30 28, 32 28 C34 28, 38 28, 39 30 C40 32, 39 34, 37 34 C38 40, 42 46, 42 52 Z" fill="${fillUrl}" stroke="${strokeColor}" stroke-width="${strokeWidth}" />
+      <circle cx="32" cy="20" r="9" fill="${fillUrl}" stroke="${strokeColor}" stroke-width="${strokeWidth}" />
+      <circle cx="29" cy="18" r="2.2" fill="${highlightColor}" />
+      <path d="M27 31 Q32 33 37 31" fill="none" stroke="${accentColor}" stroke-width="1.8" />
+    `;
+  } else if (type === "R") {
+    paths = `
+      <ellipse cx="32" cy="54" rx="16" ry="4.5" fill="${fillUrl}" stroke="${strokeColor}" stroke-width="${strokeWidth}" />
+      <path d="M20 52 L23 28 L41 28 L44 52 Z" fill="${fillUrl}" stroke="${strokeColor}" stroke-width="${strokeWidth}" />
+      <path d="M19 28 L19 16 L24 16 L24 21 L29 21 L29 16 L35 16 L35 21 L40 21 L40 16 L45 16 L45 28 Z" fill="${fillUrl}" stroke="${strokeColor}" stroke-width="${strokeWidth}" />
+      <path d="M22 28 L42 28" stroke="${accentColor}" stroke-width="2.2" />
+      <path d="M24 42 L40 42" stroke="${accentColor}" stroke-width="1.8" />
+      <line x1="25" y1="20" x2="25" y2="48" stroke="${highlightColor}" stroke-width="1.5" />
+    `;
+  } else if (type === "N") {
+    paths = `
+      <ellipse cx="32" cy="54" rx="15" ry="4.5" fill="${fillUrl}" stroke="${strokeColor}" stroke-width="${strokeWidth}" />
+      <path d="M20 52 C20 44, 22 38, 18 32 C15 27, 14 22, 17 17 C20 12, 26 11, 31 11 C34 11, 37 9, 39 8 C40 12, 42 14, 46 16 C48 18, 48 22, 44 26 C41 29, 37 28, 35 25 C33 28, 31 31, 34 36 C37 42, 43 46, 44 52 Z" fill="${fillUrl}" stroke="${strokeColor}" stroke-width="${strokeWidth}" />
+      <circle cx="25" cy="20" r="2.2" fill="${accentColor}" stroke="${strokeColor}" stroke-width="1" />
+      <path d="M18 24 Q24 25 28 22" fill="none" stroke="${strokeColor}" stroke-width="1.6" />
+      <path d="M22 44 Q32 46 42 44" fill="none" stroke="${accentColor}" stroke-width="1.8" />
+      <path d="M34 14 Q38 18 42 21" fill="none" stroke="${highlightColor}" stroke-width="1.5" />
+    `;
+  } else if (type === "B") {
+    paths = `
+      <ellipse cx="32" cy="54" rx="15" ry="4.5" fill="${fillUrl}" stroke="${strokeColor}" stroke-width="${strokeWidth}" />
+      <path d="M22 52 C22 45, 25 38, 26 32 C23 32, 21 28, 23 24 C24 16, 29 11, 32 8 C35 11, 40 16, 41 24 C43 28, 41 32, 38 32 C39 38, 42 45, 42 52 Z" fill="${fillUrl}" stroke="${strokeColor}" stroke-width="${strokeWidth}" />
+      <circle cx="32" cy="7" r="2.8" fill="${accentColor}" stroke="${strokeColor}" stroke-width="1" />
+      <path d="M28 20 L36 28 M30 18 L38 26" stroke="${strokeColor}" stroke-width="1.6" />
+      <path d="M25 33 Q32 35 39 33" fill="none" stroke="${accentColor}" stroke-width="1.8" />
+      <path d="M26 44 Q32 46 38 44" fill="none" stroke="${highlightColor}" stroke-width="1.5" />
+    `;
+  } else if (type === "Q") {
+    paths = `
+      <ellipse cx="32" cy="54" rx="16" ry="4.5" fill="${fillUrl}" stroke="${strokeColor}" stroke-width="${strokeWidth}" />
+      <path d="M21 52 C21 44, 25 36, 26 28 L17 21 L25 25 L32 15 L39 25 L47 21 L38 28 C39 36, 43 44, 43 52 Z" fill="${fillUrl}" stroke="${strokeColor}" stroke-width="${strokeWidth}" />
+      <circle cx="17" cy="19" r="2.4" fill="${accentColor}" stroke="${strokeColor}" stroke-width="1" />
+      <circle cx="25" cy="23" r="2.2" fill="${accentColor}" stroke="${strokeColor}" stroke-width="1" />
+      <circle cx="32" cy="13" r="2.8" fill="${accentColor}" stroke="${strokeColor}" stroke-width="1" />
+      <circle cx="39" cy="23" r="2.2" fill="${accentColor}" stroke="${strokeColor}" stroke-width="1" />
+      <circle cx="47" cy="19" r="2.4" fill="${accentColor}" stroke="${strokeColor}" stroke-width="1" />
+      <path d="M24 33 Q32 36 40 33" fill="none" stroke="${accentColor}" stroke-width="2" />
+      <path d="M24 44 Q32 47 40 44" fill="none" stroke="${highlightColor}" stroke-width="1.6" />
+    `;
+  } else if (type === "K") {
+    paths = `
+      <ellipse cx="32" cy="54" rx="16" ry="4.5" fill="${fillUrl}" stroke="${strokeColor}" stroke-width="${strokeWidth}" />
+      <path d="M21 52 C21 44, 25 34, 25 26 C21 24, 20 18, 23 15 C26 12, 38 12, 41 15 C44 18, 43 24, 39 26 C39 34, 43 44, 43 52 Z" fill="${fillUrl}" stroke="${strokeColor}" stroke-width="${strokeWidth}" />
+      <path d="M32 6 L32 13 M28.5 9.5 L35.5 9.5" stroke="${accentColor}" stroke-width="2.4" stroke-linecap="square" />
+      <circle cx="32" cy="18" r="3.2" fill="${accentColor}" stroke="${strokeColor}" stroke-width="1" />
+      <path d="M24 30 Q32 33 40 30" fill="none" stroke="${accentColor}" stroke-width="2" />
+      <path d="M24 43 Q32 46 40 43" fill="none" stroke="${highlightColor}" stroke-width="1.6" />
+    `;
+  }
+
+  group.innerHTML = paths;
+  svg.append(group);
+  return svg;
+}
+
+function renderChess() {
+  const container = document.createElement("div");
+  container.className = "chess-container";
+
+  const initialCounts = {
+    P: 8, R: 2, N: 2, B: 2, Q: 1,
+    p: 8, r: 2, n: 2, b: 2, q: 1,
+  };
+  const currentCounts = {
+    P: 0, R: 0, N: 0, B: 0, Q: 0,
+    p: 0, r: 0, n: 0, b: 0, q: 0,
+  };
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const p = currentGame.board[r][c];
+      if (p && currentCounts[p] !== undefined) {
+        currentCounts[p]++;
+      }
+    }
+  }
+
+  const capturedByWhite = [];
+  const capturedByBlack = [];
+  const order = ["Q", "R", "B", "N", "P"];
+  let whiteMaterial = 0;
+  let blackMaterial = 0;
+  const pieceValues = { Q: 9, R: 5, B: 3, N: 3, P: 1 };
+
+  for (const type of order) {
+    const missingBlack = (initialCounts[type.toLowerCase()] || 0) - (currentCounts[type.toLowerCase()] || 0);
+    for (let i = 0; i < missingBlack; i++) capturedByWhite.push(type.toLowerCase());
+    const missingWhite = (initialCounts[type] || 0) - (currentCounts[type] || 0);
+    for (let i = 0; i < missingWhite; i++) capturedByBlack.push(type);
+
+    whiteMaterial += (currentCounts[type] || 0) * pieceValues[type];
+    blackMaterial += (currentCounts[type.toLowerCase()] || 0) * pieceValues[type];
+  }
+
+  const diff = whiteMaterial - blackMaterial;
+
+  const topBar = document.createElement("div");
+  topBar.className = "chess-captured-bar bar-black";
+  const blackName = document.createElement("span");
+  blackName.className = "chess-player-badge badge-black";
+  blackName.textContent = `⚫ ${getPlayerName("O")}`;
+  const blackCapturedList = document.createElement("div");
+  blackCapturedList.className = "chess-captured-pieces";
+  capturedByBlack.forEach((p) => blackCapturedList.append(createChessPieceSvg(p, true)));
+  if (diff < 0) {
+    const adv = document.createElement("span");
+    adv.className = "chess-advantage-pill";
+    adv.textContent = `+${Math.abs(diff)}`;
+    blackCapturedList.append(adv);
+  }
+  topBar.append(blackName, blackCapturedList);
+
+  const bottomBar = document.createElement("div");
+  bottomBar.className = "chess-captured-bar bar-white";
+  const whiteName = document.createElement("span");
+  whiteName.className = "chess-player-badge badge-white";
+  whiteName.textContent = `⚪ ${getPlayerName("X")}`;
+  const whiteCapturedList = document.createElement("div");
+  whiteCapturedList.className = "chess-captured-pieces";
+  capturedByWhite.forEach((p) => whiteCapturedList.append(createChessPieceSvg(p, true)));
+  if (diff > 0) {
+    const adv = document.createElement("span");
+    adv.className = "chess-advantage-pill";
+    adv.textContent = `+${diff}`;
+    whiteCapturedList.append(adv);
+  }
+  bottomBar.append(whiteName, whiteCapturedList);
+
+  const boardWrapper = document.createElement("div");
+  boardWrapper.className = "chess-board-wrapper";
+
+  const grid = document.createElement("div");
+  grid.className = "chess-grid";
+  grid.setAttribute("role", "grid");
+  grid.setAttribute("aria-label", "Tabuleiro de Xadrez 8 por 8");
+
+  const validTargets = new Map();
+  if (chessSelectedSquare) {
+    const [selR, selC] = chessSelectedSquare;
+    const moves = getChessLegalMovesForSquare(
+      currentGame.board,
+      selR,
+      selC,
+      currentGame.castling,
+      currentGame.en_passant,
+    );
+    for (const m of moves) {
+      validTargets.set(`${m.to[0]},${m.to[1]}`, m);
+    }
+  }
+
+  const lastMoveFrom = currentGame.last_move?.from;
+  const lastMoveTo = currentGame.last_move?.to;
+  const isCpuBlocked = isComputerTurn();
+
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const square = document.createElement("button");
+      square.type = "button";
+      const isLight = (r + c) % 2 === 0;
+      const piece = currentGame.board[r][c];
+      const isSelected = chessSelectedSquare && chessSelectedSquare[0] === r && chessSelectedSquare[1] === c;
+      const isValidTarget = validTargets.has(`${r},${c}`);
+      const isLastMove = (lastMoveFrom && lastMoveFrom[0] === r && lastMoveFrom[1] === c) ||
+                         (lastMoveTo && lastMoveTo[0] === r && lastMoveTo[1] === c);
+      const isKingInCheck = currentGame.is_check &&
+        ((currentGame.current_player === "X" && piece === "K") || (currentGame.current_player === "O" && piece === "k"));
+
+      const isCapture = isValidTarget && (piece !== null || (
+        currentGame.en_passant &&
+        r === currentGame.en_passant[0] &&
+        c === currentGame.en_passant[1] &&
+        (currentGame.board[chessSelectedSquare[0]][chessSelectedSquare[1]] || "").toUpperCase() === "P"
+      ));
+
+      let squareClasses = `chess-square ${isLight ? "square-light" : "square-dark"}`;
+      if (isSelected) squareClasses += " is-selected";
+      if (isValidTarget) squareClasses += isCapture ? " is-valid-capture" : " is-valid-target";
+      if (isLastMove) squareClasses += " is-last-move";
+      if (isKingInCheck) squareClasses += " is-in-check";
+
+      square.className = squareClasses;
+      square.dataset.row = r;
+      square.dataset.col = c;
+
+      const fileLetter = String.fromCharCode(97 + c);
+      const rankNumber = 8 - r;
+      const pieceLabel = piece ? (getChessPieceOwner(piece) === "X" ? `Brancas ${piece}` : `Pretas ${piece}`) : "Vazia";
+      square.setAttribute("aria-label", `Casa ${fileLetter}${rankNumber}, ${pieceLabel}`);
+
+      if (c === 0) {
+        const rankLabel = document.createElement("span");
+        rankLabel.className = "chess-coord coord-rank";
+        rankLabel.textContent = rankNumber;
+        square.append(rankLabel);
+      }
+      if (r === 7) {
+        const fileLabel = document.createElement("span");
+        fileLabel.className = "chess-coord coord-file";
+        fileLabel.textContent = fileLetter;
+        square.append(fileLabel);
+      }
+
+      if (piece) {
+        square.append(createChessPieceSvg(piece));
+      }
+
+      if (isValidTarget) {
+        if (isCapture) {
+          const captureRing = document.createElement("span");
+          captureRing.className = "chess-capture-ring";
+          square.append(captureRing);
+        } else {
+          const dot = document.createElement("span");
+          dot.className = "chess-target-dot";
+          square.append(dot);
+        }
+      }
+
+      square.disabled = Boolean(currentGame.winner || currentGame.draw || isCpuBlocked);
+      square.addEventListener("click", () => handleChessSquareClick(r, c));
+
+      grid.append(square);
+    }
+  }
+
+  boardWrapper.append(grid);
+  container.append(topBar, boardWrapper, bottomBar);
+  elements.board.append(container);
+}
+
+function handleChessSquareClick(r, c) {
+  if (currentGame.winner || currentGame.draw || isComputerTurn()) return;
+
+  if (chessSelectedSquare) {
+    const [fromR, fromC] = chessSelectedSquare;
+    const moves = getChessLegalMovesForSquare(
+      currentGame.board,
+      fromR,
+      fromC,
+      currentGame.castling,
+      currentGame.en_passant,
+    );
+    const chosenMove = moves.find((m) => m.to[0] === r && m.to[1] === c);
+
+    if (chosenMove) {
+      const piece = currentGame.board[fromR][fromC];
+      const isPromotion = (piece === "P" && r === 0) || (piece === "p" && r === 7);
+      if (isPromotion) {
+        chessPromotionMove = chosenMove;
+        showChessPromotionModal();
+        return;
+      }
+      chessSelectedSquare = null;
+      playMove({ from: [fromR, fromC], to: [r, c] });
+      return;
+    }
+
+    const clickedPiece = currentGame.board[r][c];
+    if (clickedPiece && getChessPieceOwner(clickedPiece) === currentGame.current_player) {
+      chessSelectedSquare = [r, c];
+    } else {
+      chessSelectedSquare = null;
+    }
+    renderGame();
+    return;
+  }
+
+  const clickedPiece = currentGame.board[r][c];
+  if (clickedPiece && getChessPieceOwner(clickedPiece) === currentGame.current_player) {
+    chessSelectedSquare = [r, c];
+    renderGame();
+  }
+}
+
+function showChessPromotionModal() {
+  const existing = document.querySelector(".chess-promo-overlay");
+  if (existing) existing.remove();
+
+  const overlay = document.createElement("div");
+  overlay.className = "chess-promo-overlay";
+
+  const dialog = document.createElement("div");
+  dialog.className = "chess-promo-dialog";
+  dialog.setAttribute("role", "dialog");
+  dialog.setAttribute("aria-label", "Escolha a peça para promoção do Peão");
+
+  const title = document.createElement("h3");
+  title.className = "chess-promo-title";
+  title.textContent = "Promoção do Peão 👑";
+
+  const desc = document.createElement("p");
+  desc.className = "chess-promo-desc";
+  desc.textContent = "Selecione a peça que deseja promover:";
+
+  const choicesContainer = document.createElement("div");
+  choicesContainer.className = "chess-promo-choices";
+
+  const player = currentGame.current_player;
+  const options = [
+    { type: "Q", name: "Rainha", char: player === "X" ? "Q" : "q" },
+    { type: "R", name: "Torre", char: player === "X" ? "R" : "r" },
+    { type: "B", name: "Bispo", char: player === "X" ? "B" : "b" },
+    { type: "N", name: "Cavalo", char: player === "X" ? "N" : "n" },
+  ];
+
+  options.forEach((opt) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "button chess-promo-btn";
+    btn.append(createChessPieceSvg(opt.char, true));
+    const label = document.createElement("span");
+    label.textContent = opt.name;
+    btn.append(label);
+    btn.addEventListener("click", () => {
+      overlay.remove();
+      if (chessPromotionMove) {
+        const move = {
+          from: chessPromotionMove.from,
+          to: chessPromotionMove.to,
+          promotion: opt.type,
+        };
+        chessPromotionMove = null;
+        chessSelectedSquare = null;
+        playMove(move);
+      }
+    });
+    choicesContainer.append(btn);
+  });
+
+  dialog.append(title, desc, choicesContainer);
+  overlay.append(dialog);
+  document.body.append(overlay);
 }
 
 function renderBoardRace() {
@@ -1847,6 +2646,20 @@ function createEdgeButton(className, used, label, move) {
 function getGameMessage() {
   const { current_player: player, winner, draw, kind, owners } = currentGame;
   const isCpu = playMode === "cpu";
+  if (kind === "chess") {
+    if (winner === "draw" || draw) {
+      if (currentGame.draw_reason === "stalemate") return "Empate por Afogamento (Rei afogado)!";
+      if (currentGame.draw_reason === "insufficient_material") return "Empate por Material Insuficiente!";
+      if (currentGame.draw_reason === "fifty_moves") return "Empate pela Regra dos 50 lances!";
+      return "Empate! Que tal uma revanche?";
+    }
+    if (winner) return `Xeque-mate! ${getPlayerName(winner)} venceu a partida! 👑`;
+    if (isCpu && player === "O") return "Computador pensando na jogada de xadrez...";
+    if (currentGame.is_check) {
+      return `⚠️ Xeque! Vez de ${getPlayerName(player)} defender o Rei!`;
+    }
+    return `Vez de ${getPlayerName(player)} (${player === "X" ? "Brancas" : "Pretas"}) · Toque numa peça para ver os lances`;
+  }
   if (kind === "hangman") {
     if (winner) {
       return winner === currentGame.guesser

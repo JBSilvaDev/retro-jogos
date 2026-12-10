@@ -156,5 +156,80 @@ class BoardRaceTests(unittest.TestCase):
         self.assertEqual(state["winner"], "X")
 
 
+class ChessTests(unittest.TestCase):
+    def test_initial_state_setup(self):
+        state = create_game("chess")
+        self.assertEqual(state["kind"], "chess")
+        self.assertEqual(state["current_player"], "X")
+        self.assertEqual(state["board"][7][4], "K")
+        self.assertEqual(state["board"][0][4], "k")
+        self.assertFalse(state["in_check"])
+        self.assertIsNone(state["winner"])
+
+    def test_pawn_opening_and_capture(self):
+        state = create_game("chess")
+        # e2 to e4 (row 6 col 4 to row 4 col 4)
+        state = apply_move(state, {"from": [6, 4], "to": [4, 4]})
+        self.assertEqual(state["board"][4][4], "P")
+        self.assertIsNone(state["board"][6][4])
+        self.assertEqual(state["current_player"], "O")
+
+        # d7 to d5 (row 1 col 3 to row 3 col 3)
+        state = apply_move(state, {"from": [1, 3], "to": [3, 3]})
+        self.assertEqual(state["board"][3][3], "p")
+
+        # e4 captures d5 (row 4 col 4 to row 3 col 3)
+        state = apply_move(state, {"from": [4, 4], "to": [3, 3]})
+        self.assertEqual(state["board"][3][3], "P")
+        self.assertIn("p", state["captured"]["X"])
+
+    def test_fools_mate(self):
+        # 1. f3 e5 2. g4 Qh4#
+        state = create_game("chess")
+        state = apply_move(state, {"from": [6, 5], "to": [5, 5]})  # f3
+        state = apply_move(state, {"from": [1, 4], "to": [3, 4]})  # e5
+        state = apply_move(state, {"from": [6, 6], "to": [4, 6]})  # g4
+        state = apply_move(state, {"from": [0, 3], "to": [4, 7]})  # Qh4#
+        self.assertEqual(state["winner"], "O")
+        self.assertTrue(state["in_check"])
+        self.assertIn("Xeque-mate", state["last_event"])
+
+    def test_castling(self):
+        state = create_game("chess")
+        # Clear path for white kingside castling
+        state["board"][7][5] = None  # f1
+        state["board"][7][6] = None  # g1
+        # King e1 to g1 (7,4 to 7,6)
+        state = apply_move(state, {"from": [7, 4], "to": [7, 6]})
+        self.assertEqual(state["board"][7][6], "K")
+        self.assertEqual(state["board"][7][5], "R")
+        self.assertIsNone(state["board"][7][4])
+        self.assertIsNone(state["board"][7][7])
+
+    def test_en_passant(self):
+        state = create_game("chess")
+        # White e2-e4, Black a7-a6
+        state = apply_move(state, {"from": [6, 4], "to": [4, 4]})
+        state = apply_move(state, {"from": [1, 0], "to": [2, 0]})
+        # White e4-e5, Black d7-d5 (2 squares next to e5)
+        state = apply_move(state, {"from": [4, 4], "to": [3, 4]})
+        state = apply_move(state, {"from": [1, 3], "to": [3, 3]})
+        self.assertEqual(state["en_passant"], [2, 3])
+        # White captures en passant (3,4 to 2,3)
+        state = apply_move(state, {"from": [3, 4], "to": [2, 3]})
+        self.assertEqual(state["board"][2][3], "P")
+        self.assertIsNone(state["board"][3][3])
+        self.assertIn("p", state["captured"]["X"])
+
+    def test_pawn_promotion(self):
+        state = create_game("chess")
+        state["board"][1][0] = "P"
+        state["board"][0][0] = None
+        # White moves a7 to a8 with queen promotion
+        state = apply_move(state, {"from": [1, 0], "to": [0, 0], "promotion": "Q"})
+        self.assertEqual(state["board"][0][0], "Q")
+        self.assertIsNone(state["board"][1][0])
+
+
 if __name__ == "__main__":
     unittest.main()

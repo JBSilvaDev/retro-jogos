@@ -21,6 +21,7 @@ Jogos clássicos e rápidos para desafiar outra pessoa no mesmo dispositivo, com
 - **Complete os quadrados**: escolha ao abrir um jogo novo uma grade de 4×4 a 8×8 pontos (3×3 a 7×7 quadros).
 - **Jogo da forca**: no modo 2 jogadores, uma pessoa escolhe a palavra e a outra adivinha; no modo contra o computador, a máquina sorteia a palavra e apresenta uma dica temática para você tentar descobrir letra por letra ou arriscar a palavra completa. Inclui animações dinâmicas e cena comemorativa de velório ao esgotar as tentativas.
 - **Corrida das Casas**: role o dado flutuante com física de cubo 3D e acompanhe os mascotes em uma trilha com efeitos especiais, zoom inteligente e exploração de cenário interativo.
+- **Xadrez**: dispute partidas clássicas de xadrez com regras oficiais completas (roque, en passant, promoção de peões e xeque-mate), indicadores visuais de lances válidos e capturas, contador de peças capturadas, vantagem de material e visual arcade estilizado no padrão do Corrida das Casas.
 
 Personalize os nomes dos dois jogadores e use **Limpar nomes** para voltar aos padrões. **Nova partida** começa outra rodada sem alterar o placar acumulado; **Reiniciar jogo** zera a pontuação do jogo atual após confirmação.
 

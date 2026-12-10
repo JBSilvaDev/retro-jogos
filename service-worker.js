@@ -1,4 +1,4 @@
-const SHELL_CACHE_NAME = "joga-junto-shell-v29";
+const SHELL_CACHE_NAME = "joga-junto-shell-v30";
 const RUNTIME_CACHE_NAME = "joga-junto-runtime-v1";
 const APP_ASSETS = [
   "./",
@@ -15,6 +15,7 @@ const APP_ASSETS = [
   "./src/games/dots_and_boxes.py",
   "./src/games/hangman.py",
   "./src/games/board_race.py",
+  "./src/games/chess.py",
   "./assets/icon.svg",
   "./assets/icon-512.png",
   "./assets/icon-192.png",

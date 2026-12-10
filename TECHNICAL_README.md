@@ -13,6 +13,7 @@ Aplicação estática sem backend de aplicação. A interface é feita em HTML, 
 - `src/games/dots_and_boxes.py`: estado e regras de Complete os quadrados; a grade aceita 4×4 a 8×8 pontos (3×3 a 7×7 quadros).
 - `src/games/hangman.py`: fases, validação de palavras/letras e regras de vitória do Jogo da forca.
 - `src/games/board_race.py`: estado, rolagem do dado, efeitos de casas e vitória da Corrida das Casas.
+- `src/games/chess.py`: estado, lances legais, roque, en passant, promoção, xeque, xeque-mate e regras de empate do Xadrez.
 - `src/games/__init__.py`: interface pública e fábrica de jogos, mantendo os métodos usados pela interface e pelos testes.
 - `src/hangman-words.json`: catálogo com mais de 100 palavras e dicas temáticas em formato chave-valor (palavra: dica) consumido pelo Jogo da forca.
 - `src/styles.css`: sistema de design com tokens CSS, paleta Dark Arcade / Bento grid, efeitos glassmorphism, micro-interações táteis, modo de tela cheia focado na arena de jogo e responsividade adaptativa para mobile, tablet e desktop.
@@ -25,7 +26,7 @@ Aplicação estática sem backend de aplicação. A interface é feita em HTML, 
 
 O carregamento no navegador busca cada módulo Python separadamente e instala o pacote no sistema de arquivos virtual do Pyodide. O service worker inclui todos os módulos no cache do app para preservar o uso offline.
 
-Os cards apontam para URLs como `game.html?game=tic-tac-toe`, `game.html?game=dots-and-boxes`, `game.html?game=hangman` e `game.html?game=board-race`. Para adicionar um jogo, registre seus dados em `gameCatalog` no `src/app.js`; o card, a URL e o contador são gerados automaticamente. Controles de tamanho definidos em `sizeControl` aparecem na tela do jogo, não no card; somem durante a partida e não voltam em **Nova partida**. Ficam disponíveis ao abrir um jogo ainda não iniciado ou depois de **Reiniciar jogo**. Os dois botões ficam disponíveis para todos os jogos: **Nova partida** preserva o placar e alterna quem começa; na forca, alterna quem escolhe a palavra e quem adivinha. **Reiniciar jogo** zera o placar do jogo atual e reinicia com X, após confirmação personalizada quando há progresso ou pontos. Também é necessário implementar as regras no pacote `src/games/`, registrar o jogo na fábrica Python e incluir o módulo em `GAME_MODULES` e na lista do service worker.
+Os cards apontam para URLs como `game.html?game=tic-tac-toe`, `game.html?game=dots-and-boxes`, `game.html?game=hangman`, `game.html?game=board-race` e `game.html?game=chess`. Para adicionar um jogo, registre seus dados em `gameCatalog` no `src/app.js`; o card, a URL e o contador são gerados automaticamente. Controles de tamanho definidos em `sizeControl` aparecem na tela do jogo, não no card; somem durante a partida e não voltam em **Nova partida**. Ficam disponíveis ao abrir um jogo ainda não iniciado ou depois de **Reiniciar jogo**. Os dois botões ficam disponíveis para todos os jogos: **Nova partida** preserva o placar e alterna quem começa; na forca, alterna quem escolhe a palavra e quem adivinha. **Reiniciar jogo** zera o placar do jogo atual e reinicia com X, após confirmação personalizada quando há progresso ou pontos. Também é necessário implementar as regras no pacote `src/games/`, registrar o jogo na fábrica Python e incluir o módulo em `GAME_MODULES` e na lista do service worker.
 
 Na Corrida das Casas, X e O avançam por uma trilha serpentina de 50 casas, usando um dado de seis faces. Chegar ou passar da casa 50 encerra a partida com vitória. Algumas casas avançam ou recuam o jogador, fazem perder a próxima vez, concedem uma nova rolagem ou o levam ao início ou a uma casa indicada. Efeitos ativam apenas na casa em que o dado para; deslocamentos causados por um efeito não acionam outros efeitos.
 
@@ -41,6 +42,7 @@ O modo de jogo contra o computador opera de forma totalmente desacoplada de rede
 - **Complete os Quadrados:** Heurística de busca em grade (completar caixas com 3 lados -> jogar em bordas seguras com 0 ou 1 lado adjacente -> sacrifício tático minimizando perdas caso obrigado).
 - **Jogo da Forca:** No modo contra o computador, a máquina sempre escolhe a palavra e o jogador humano sempre adivinha. Um banco de dados offline com mais de 100 palavras e dicas em português (`src/hangman-words.json`) sorteia uma palavra aleatória e apresenta um card com a dica temática (`💡 Dica`) para guiar os palpites do jogador.
 - **Corrida das Casas:** Rolagem automatizada e cadenciada do dado no turno do computador.
+- **Xadrez:** Motor de busca e avaliação em JavaScript local utilizando Minimax com poda Alpha-Beta e Piece-Square Tables (PST) posicionais para cada peça (peões, cavalos, bispos, torres, damas e reis). Prioriza xeque-mate imediato, capturas táticas vantajosas, controle de centro e defesa do Rei com latência inferior a 15ms.
 - **Fluxo e Interações:** O método `checkTriggerComputerMove()` monitora o estado e dispara a ação da máquina com delay de ~500ms para simular tempo de resposta natural, bloqueando cliques do usuário enquanto o computador joga.
 
 ## Dependências e recursos externos
@@ -83,7 +85,7 @@ O Firebase Hosting fornece HTTPS, necessário para instalação do PWA e service
 - `version.json`: atualize `version`, `versionCode`, `apkUrl`, `minRequiredVersion`, `releaseNotes` e `publishedAt` ao publicar uma versão. Não coloque tokens, senhas ou credenciais nesse arquivo.
 - Os nomes e placares usam `localStorage` com as chaves `joga-junto-player-names`, `joga-junto-scores` e `joga-junto-play-mode` (para alternar entre modo 2 jogadores local `pvp` e contra computador `pvc`); os dados são locais ao navegador ou ao app instalado.
 - Mecanismo de Limpeza Total e Recarga Online (`clearAllLocalDataAndReload` no `src/app.js`): disponível exclusivamente quando conectado à internet (`navigator.onLine`), limpa `localStorage`, `sessionStorage`, todos os caches do `CacheStorage`, desregistra instâncias de `ServiceWorker`, purga bancos `IndexedDB` e força um reload com bypass de cache de rede.
-- O `service-worker.js` usa caches versionados (`joga-junto-shell-v29` e `joga-junto-runtime-v1`). Incremente o nome do shell quando alterar os arquivos essenciais do app.
+- O `service-worker.js` usa caches versionados (`joga-junto-shell-v30` e `joga-junto-runtime-v1`). Incremente o nome do shell quando alterar os arquivos essenciais do app.
 
 ## PWA e cache
 
