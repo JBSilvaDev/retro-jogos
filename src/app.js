@@ -2073,7 +2073,109 @@ function setupNativeBackButton() {
   });
 }
 
+function getGameContainer() {
+  return document.querySelector("#game-panel") || document.querySelector(".game-panel") || document.querySelector("#game-content") || document.documentElement;
+}
+
+function isGameFullscreenActive() {
+  const current =
+    document.fullscreenElement ||
+    document.webkitFullscreenElement ||
+    document.mozFullScreenElement ||
+    document.msFullscreenElement;
+  return Boolean(current);
+}
+
+async function toggleGameFullscreen() {
+  const target = getGameContainer();
+  try {
+    if (isGameFullscreenActive()) {
+      if (document.exitFullscreen) {
+        await document.exitFullscreen();
+      } else if (document.webkitExitFullscreen) {
+        await document.webkitExitFullscreen();
+      } else if (document.mozCancelFullScreen) {
+        await document.mozCancelFullScreen();
+      } else if (document.msExitFullscreen) {
+        await document.msExitFullscreen();
+      }
+    } else {
+      if (target.requestFullscreen) {
+        await target.requestFullscreen();
+      } else if (target.webkitRequestFullscreen) {
+        await target.webkitRequestFullscreen();
+      } else if (target.mozRequestFullScreen) {
+        await target.mozRequestFullScreen();
+      } else if (target.msRequestFullscreen) {
+        await target.msRequestFullscreen();
+      }
+    }
+  } catch (err) {
+    console.warn("Não foi possível alternar tela cheia da área do jogo:", err);
+    showToast("Tela cheia indisponível neste navegador");
+  }
+}
+
+function updateFullscreenButtonsState() {
+  const active = isGameFullscreenActive();
+  const gamePanel = document.querySelector("#game-panel");
+  if (gamePanel) {
+    gamePanel.classList.toggle("is-fullscreen-arena", active);
+  }
+  const gameContent = document.querySelector("#game-content");
+  if (gameContent) {
+    gameContent.classList.toggle("is-fullscreen-parent", active);
+  }
+
+  const buttons = document.querySelectorAll(".button-fullscreen, #fullscreen-game-btn");
+  buttons.forEach((btn) => {
+    btn.setAttribute("aria-pressed", active ? "true" : "false");
+    btn.setAttribute("title", active ? "Sair da tela cheia" : "Tela cheia do jogo");
+    btn.setAttribute("aria-label", active ? "Sair da tela cheia do jogo" : "Ativar tela cheia do jogo");
+
+    const expandIcon = btn.querySelector(".icon-expand");
+    const compressIcon = btn.querySelector(".icon-compress");
+    const textSpan = btn.querySelector(".fullscreen-text");
+
+    if (expandIcon) expandIcon.hidden = active;
+    if (compressIcon) compressIcon.hidden = !active;
+    if (textSpan) textSpan.textContent = active ? "Sair da tela cheia" : "Tela cheia";
+  });
+}
+
+function setupFullscreen() {
+  const isSupported = Boolean(
+    document.fullscreenEnabled ||
+    document.webkitFullscreenEnabled ||
+    document.mozFullScreenEnabled ||
+    document.msFullscreenEnabled ||
+    document.documentElement.requestFullscreen ||
+    document.documentElement.webkitRequestFullscreen
+  );
+
+  const buttons = document.querySelectorAll(".button-fullscreen, #fullscreen-game-btn");
+  if (!isSupported) {
+    buttons.forEach((btn) => (btn.hidden = true));
+    return;
+  }
+
+  buttons.forEach((btn) => {
+    btn.hidden = false;
+    btn.addEventListener("click", () => {
+      toggleGameFullscreen();
+    });
+  });
+
+  const events = ["fullscreenchange", "webkitfullscreenchange", "mozfullscreenchange", "MSFullscreenChange"];
+  events.forEach((evt) => {
+    document.addEventListener(evt, updateFullscreenButtonsState);
+  });
+
+  updateFullscreenButtonsState();
+}
+
 async function start() {
+  setupFullscreen();
   setupNativeBackButton();
   try {
     if ("serviceWorker" in navigator && location.protocol !== "file:") {

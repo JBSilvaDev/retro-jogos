@@ -11,6 +11,7 @@ Jogos clássicos e rápidos para desafiar outra pessoa no mesmo dispositivo, com
 - **Identidade visual própria:** o ícone de papel e lápis identifica o jogo no site e nos atalhos instalados.
 - **Jogadores personalizados:** escolha os nomes de X e O; eles ficam salvos neste dispositivo.
 - **Placar e indicador de vez:** acompanhe quem joga e os resultados de cada jogo.
+- **Modo Tela Cheia Imersivo:** expanda a arena de jogo para tela cheia para jogar sem distrações pelo botão de tela cheia.
 - **Feito para diferentes telas:** jogue no celular, tablet ou computador; as animações respeitam as preferências de movimento do dispositivo.
 
 ## 🎮 Jogos Disponíveis

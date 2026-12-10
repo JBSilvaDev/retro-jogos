@@ -15,7 +15,7 @@ Aplicação estática sem backend de aplicação. A interface é feita em HTML, 
 - `src/games/board_race.py`: estado, rolagem do dado, efeitos de casas e vitória da Corrida das Casas.
 - `src/games/__init__.py`: interface pública e fábrica de jogos, mantendo os métodos usados pela interface e pelos testes.
 - `src/hangman-words.json`: catálogo com mais de 100 palavras e dicas temáticas em formato chave-valor (palavra: dica) consumido pelo Jogo da forca.
-- `src/styles.css`: sistema de design com tokens CSS, paleta Dark Arcade / Bento grid, efeitos glassmorphism, micro-interações táteis e responsividade adaptativa para mobile, tablet e desktop.
+- `src/styles.css`: sistema de design com tokens CSS, paleta Dark Arcade / Bento grid, efeitos glassmorphism, micro-interações táteis, modo de tela cheia focado na arena de jogo e responsividade adaptativa para mobile, tablet e desktop.
 - `src/updater.js`: verificação de atualizações via `version.json`, diálogo de nova versão e acionador de download do APK em qualquer dispositivo.
 - `version.json`: manifesto público com versão, código de versão, notas e URL do binário `.apk` publicado no GitHub Releases.
 - `assets/icon.svg` e `generate_icons.py`: identidade visual do app e geração dos PNGs usados pelo navegador, PWA e build Android.

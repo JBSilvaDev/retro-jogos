@@ -332,6 +332,27 @@ h1, h2, h3, p {
   background: rgba(215, 247, 91, 0.08);
 }
 
+.button-fullscreen {
+  color: var(--lime);
+  border-color: rgba(215, 247, 91, 0.3);
+  background: rgba(215, 247, 91, 0.06);
+  padding: 0 12px;
+}
+
+.button-fullscreen:hover {
+  background: rgba(215, 247, 91, 0.16);
+  border-color: var(--lime);
+  color: #fff;
+  box-shadow: 0 0 14px var(--lime-subtle);
+}
+
+.button-fullscreen[aria-pressed="true"] {
+  background: rgba(56, 189, 248, 0.15);
+  border-color: var(--blue);
+  color: var(--blue);
+  box-shadow: 0 0 14px var(--blue-subtle);
+}
+
 /* ==========================================================================
    PLAYERS SETUP LOBBY
    ========================================================================== */
@@ -842,6 +863,58 @@ h1, h2, h3, p {
    ========================================================================== */
 .game-screen {
   padding-top: 28px;
+}
+
+/* Modo Tela Cheia exclusivo para a Área/Painel do Jogo */
+.game-panel:fullscreen,
+.game-panel:-webkit-full-screen,
+.game-panel.is-fullscreen-arena {
+  width: 100vw;
+  height: 100vh;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 16px 24px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background-color: #0c101a !important;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(56, 189, 248, 0.12) 0%, transparent 65%),
+    radial-gradient(ellipse 60% 40% at 50% 100%, rgba(215, 247, 91, 0.05) 0%, transparent 70%),
+    linear-gradient(180deg, #0e1320 0%, #0c101a 100%) !important;
+  overflow-y: auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+.game-panel:fullscreen .board-scroll,
+.game-panel:-webkit-full-screen .board-scroll,
+.game-panel.is-fullscreen-arena .board-scroll {
+  margin: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.game-panel:fullscreen .board-tic,
+.game-panel:-webkit-full-screen .board-tic,
+.game-panel.is-fullscreen-arena .board-tic {
+  max-height: min(65vh, 480px);
+  width: min(65vh, 480px, calc(100vw - 48px));
+  height: min(65vh, 480px, calc(100vw - 48px));
+}
+
+.game-panel:fullscreen .board-dots,
+.game-panel:-webkit-full-screen .board-dots,
+.game-panel.is-fullscreen-arena .board-dots {
+  max-width: min(90vw, 680px);
+}
+
+.game-panel:fullscreen .board-scroll.board-scroll-race,
+.game-panel:-webkit-full-screen .board-scroll.board-scroll-race,
+.game-panel.is-fullscreen-arena .board-scroll.board-scroll-race {
+  height: min(78vh, 800px);
+  max-height: 80vh;
 }
 
 .back-button {
@@ -2533,6 +2606,13 @@ input[type="password"]::-webkit-credentials-auto-fill-button {
   }
   .game-actions .button {
     flex: 1;
+  }
+  .button-fullscreen {
+    flex: 0 0 auto !important;
+    padding: 0 10px;
+  }
+  .button-fullscreen .fullscreen-text {
+    display: none;
   }
   .score-panel {
     padding: 18px;
