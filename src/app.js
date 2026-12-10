@@ -984,6 +984,80 @@ function renderRaceCubeFaces() {
   });
 }
 
+const OFFLINE_CACHED_KEY = "joga-junto-pyodide-cached";
+
+/**
+ * Salva explicitamente os recursos do motor Pyodide no Cache Storage e marca a persistência local
+ */
+async function markPyodideAsCached() {
+  localStorage.setItem(OFFLINE_CACHED_KEY, "true");
+  try {
+    if ("caches" in window) {
+      const cache = await caches.open("joga-junto-runtime-v1");
+      const urlsToCache = [
+        `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/pyodide.js`,
+        `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/pyodide.asm.wasm`,
+        `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/pyodide.asm.js`,
+        `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/python_stdlib.zip`,
+      ];
+      for (const url of urlsToCache) {
+        const match = await cache.match(url);
+        if (!match) {
+          try {
+            const resp = await fetch(url, { mode: "cors" });
+            if (resp.ok) await cache.put(url, resp);
+          } catch (e) {
+            Logger.debug("CachePut", `Aviso ao persistir ${url}:`, e);
+          }
+        }
+      }
+    }
+  } catch (err) {
+    Logger.warn("CacheMark", "Erro ao gravar no Cache Storage:", err);
+  }
+}
+
+/**
+ * Verifica se os arquivos do Pyodide e módulos já estão salvos e disponíveis offline
+ */
+async function isPyodideCached() {
+  if (localStorage.getItem(OFFLINE_CACHED_KEY) === "true") {
+    return true;
+  }
+  if ("caches" in window) {
+    try {
+      const runtimeCache = await caches.open("joga-junto-runtime-v1");
+      const keys = await runtimeCache.keys();
+      if (keys.length > 0) {
+        localStorage.setItem(OFFLINE_CACHED_KEY, "true");
+        return true;
+      }
+    } catch (err) {
+      Logger.debug("CacheCheck", "Erro ao verificar runtime cache:", err);
+    }
+  }
+  return false;
+}
+
+/**
+ * Atualiza os badges de status de cada card na tela inicial
+ */
+async function updateAllOfflineBadges() {
+  const isCached = await isPyodideCached();
+  const badges = document.querySelectorAll(".card-offline-badge");
+  badges.forEach((badge) => {
+    if (isCached) {
+      badge.className = "card-offline-badge is-offline-ready";
+      badge.innerHTML = `<span class="badge-icon">✔️</span> <span class="badge-text">Offline</span>`;
+      badge.title = "Pronto para jogar offline (dados salvos no dispositivo)";
+    } else {
+      badge.className = "card-offline-badge is-online-only";
+      badge.innerHTML = `<span class="badge-icon">🌐</span> <span class="badge-text">Online</span>`;
+      badge.title = "Requer download inicial ao abrir o jogo";
+    }
+  });
+}
+
 function createGameCard(game) {
   const card = document.createElement("article");
   card.className = "game-card";
@@ -999,10 +1073,22 @@ function createGameCard(game) {
     secondaryIcon.textContent = game.icon.secondary;
     icon.append(secondaryIcon);
   }
+
+  const tagsGroup = document.createElement("div");
+  tagsGroup.className = "card-tags-group";
+
   const category = document.createElement("span");
   category.className = "card-tag";
   category.textContent = game.category;
-  topLine.append(icon, category);
+
+  const offlineBadge = document.createElement("span");
+  offlineBadge.className = "card-offline-badge is-checking";
+  offlineBadge.dataset.offlineBadge = game.kind;
+  offlineBadge.innerHTML = `<span class="badge-icon">🌐</span> <span class="badge-text">Online</span>`;
+  offlineBadge.title = "Verificando disponibilidade offline...";
+
+  tagsGroup.append(category, offlineBadge);
+  topLine.append(icon, tagsGroup);
 
   const artwork = document.createElement("div");
   artwork.className = `card-art ${game.artwork?.className || "generic-art"}`;
@@ -1074,6 +1160,7 @@ function renderGameCards() {
   const grid = document.querySelector(".game-grid");
   grid.replaceChildren(...gameCatalog.map(createGameCard));
   document.querySelector(".game-count").textContent = `${String(gameCatalog.length).padStart(2, "0")} JOGOS`;
+  updateAllOfflineBadges();
 }
 
 function selectedGameSize(game) {
@@ -3054,14 +3141,97 @@ async function registerServiceWorker() {
 }
 
 /**
+ * Atualiza ou cria a barra de progresso visual de 0 a 100% durante o carregamento dos jogos
+ */
+function setGameLoadingProgress(percent, statusText, hintText = "") {
+  let loader = document.querySelector("#game-loader");
+  if (!loader && (elements.gameContent || document.querySelector(".game-panel"))) {
+    loader = document.createElement("div");
+    loader.id = "game-loader";
+    loader.className = "game-loader";
+    loader.innerHTML = `
+      <div class="game-loader-header">
+        <span class="game-loader-status-text">Iniciando motor dos jogos...</span>
+        <span class="game-loader-percentage">0%</span>
+      </div>
+      <div class="game-loader-track" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+        <div class="game-loader-fill" style="width: 0%"></div>
+      </div>
+      <p class="game-loader-hint">Baixando arquivos necessários para jogar offline.</p>
+    `;
+    const messageEl = document.querySelector("#game-message");
+    if (messageEl && messageEl.parentNode) {
+      messageEl.parentNode.insertBefore(loader, messageEl.nextSibling);
+    } else {
+      const panel = document.querySelector("#game-panel") || elements.gameContent;
+      if (panel) panel.prepend(loader);
+    }
+  }
+
+  if (loader) {
+    loader.hidden = false;
+    loader.classList.remove("is-hidden", "is-error");
+    const statusEl = loader.querySelector(".game-loader-status-text");
+    const percentEl = loader.querySelector(".game-loader-percentage");
+    const fillEl = loader.querySelector(".game-loader-fill");
+    const trackEl = loader.querySelector(".game-loader-track");
+    const hintEl = loader.querySelector(".game-loader-hint");
+
+    const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+    if (statusEl && statusText) statusEl.textContent = statusText;
+    if (percentEl) percentEl.textContent = `${clamped}%`;
+    if (fillEl) fillEl.style.width = `${clamped}%`;
+    if (trackEl) trackEl.setAttribute("aria-valuenow", String(clamped));
+    if (hintEl && hintText) hintEl.textContent = hintText;
+
+    if (clamped >= 100) {
+      loader.classList.add("is-complete");
+    }
+  }
+
+  if (statusText) {
+    setStatus(statusText);
+  }
+}
+
+/**
+ * Marca erro visual no componente de carregamento
+ */
+function setGameLoadingError(errorMessage, hintMessage = "Verifique sua conexão com a internet.") {
+  const loader = document.querySelector("#game-loader");
+  if (loader) {
+    loader.classList.add("is-error");
+    const statusEl = loader.querySelector(".game-loader-status-text");
+    const hintEl = loader.querySelector(".game-loader-hint");
+    if (statusEl) statusEl.textContent = errorMessage;
+    if (hintEl) hintEl.textContent = hintMessage;
+  }
+  setStatus(errorMessage, "error");
+}
+
+/**
+ * Esconde suavemente a barra de progresso após a conclusão
+ */
+function hideGameLoadingProgress() {
+  const loader = document.querySelector("#game-loader");
+  if (loader) {
+    loader.classList.add("is-hidden");
+    window.setTimeout(() => {
+      loader.hidden = true;
+    }, 400);
+  }
+}
+
+/**
  * Carrega a CDN do Pyodide, inicializa o runtime WASM e injeta os módulos Python dos jogos
  */
 async function loadPyodideEngine() {
   Logger.info("Pyodide", `Iniciando carregamento do motor Python (Pyodide v${PYODIDE_VERSION})...`);
-  setStatus("Carregando motor Python...");
+  setGameLoadingProgress(10, "Iniciando motor dos jogos...", "Verificando arquivos em cache local...");
 
   // 1. Injeta e aguarda o script pyodide.js da CDN
   if (typeof loadPyodide !== "function") {
+    setGameLoadingProgress(25, "Baixando script Pyodide...", "Baixando pyodide.js da CDN via WebAssembly...");
     let script = document.querySelector(`script[src*="pyodide"]`);
     if (!script) {
       script = document.createElement("script");
@@ -3081,22 +3251,23 @@ async function loadPyodideEngine() {
       script.addEventListener("error", (err) => {
         const errorMsg = `Falha ao baixar pyodide.js da CDN (${script.src}). Verifique sua conexão.`;
         Logger.error("Pyodide", errorMsg, err);
+        setGameLoadingError("Falha ao baixar motor dos jogos", "Conecte-se à internet para o download inicial.");
         reject(new Error(errorMsg));
       }, { once: true });
     });
   }
 
   // 2. Inicializa o ambiente WebAssembly do Pyodide
+  setGameLoadingProgress(50, "Compilando WebAssembly...", "Inicializando ambiente de execução Pyodide...");
   Logger.info("Pyodide", "Chamando loadPyodide() para compilar e iniciar o runtime WASM...");
-  setStatus("Inicializando ambiente Pyodide...");
   pyodide = await loadPyodide({
     indexURL: `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`,
   });
   Logger.info("Pyodide", "Runtime WebAssembly do Pyodide inicializado com sucesso.");
 
   // 3. Baixa o código-fonte dos módulos Python locais
+  setGameLoadingProgress(70, "Carregando módulos dos jogos...", `Baixando ${GAME_MODULES.length} arquivos Python de regras...`);
   Logger.info("Games", `Buscando ${GAME_MODULES.length} módulos Python dos jogos no servidor...`);
-  setStatus("Carregando módulos dos jogos...");
   const gameSources = await Promise.all(GAME_MODULES.map(async (moduleName) => {
     const url = `./src/games/${moduleName}`;
     Logger.debug("Games", `Requisitando módulo: ${url}`);
@@ -3112,6 +3283,7 @@ async function loadPyodideEngine() {
   }));
 
   // 4. Cria a pasta virtual e grava os arquivos Python no FS do Pyodide
+  setGameLoadingProgress(88, "Instalando regras no motor...", "Criando sistema de arquivos virtual (/games)...");
   Logger.info("Pyodide", "Gravando módulos Python no sistema de arquivos virtual (/games)...");
   pyodide.FS.mkdirTree("/games");
   for (const [moduleName, source] of gameSources) {
@@ -3119,11 +3291,17 @@ async function loadPyodideEngine() {
   }
 
   // 5. Configura o sys.path e importa as funções da fábrica de jogos
+  setGameLoadingProgress(95, "Conectando ponte Python e JS...", "Importando biblioteca de lógica de jogos...");
   Logger.info("Pyodide", "Importando create_game_json e apply_move_json em Python...");
   await pyodide.runPythonAsync(
     "import sys\nsys.path.insert(0, '/')\nfrom games import apply_move_json, create_game_json",
   );
   Logger.info("Pyodide", "Ponte Python/JS pronta para execução de partidas.");
+
+  // 6. Concluído com 100%
+  setGameLoadingProgress(100, "Motor pronto!", "Partida pronta para jogar.");
+  await markPyodideAsCached();
+  setTimeout(hideGameLoadingProgress, 350);
 }
 
 async function start() {
@@ -3135,10 +3313,19 @@ async function start() {
   // Registra Service Worker de forma não-bloqueante
   registerServiceWorker();
 
+  // Listener para atualizar badges offline caso a conexão caia ou volte
+  window.addEventListener("online", () => {
+    updateAllOfflineBadges();
+  });
+  window.addEventListener("offline", () => {
+    updateAllOfflineBadges();
+  });
+
   try {
     if (pageType === "home") {
       Logger.info("App", "Catálogo inicial pronto para interação.");
       setStatus("Pronto para jogar");
+      updateAllOfflineBadges();
       return;
     }
     if (pageType !== "game") {
@@ -3164,7 +3351,7 @@ async function start() {
     Logger.info("App", `Partida de [${selectedGame.kind}] iniciada com sucesso.`);
   } catch (error) {
     Logger.error("App", "Erro crítico durante a inicialização dos jogos:", error);
-    setStatus("Não foi possível carregar os jogos", "error");
+    setGameLoadingError("Falha ao inicializar partida", "Conecte-se à internet uma vez para carregar o motor Python.");
     showToast("Conecte-se à internet uma vez para carregar o motor Python.");
   }
 }

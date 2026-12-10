@@ -12,7 +12,9 @@ Jogos clássicos e rápidos para desafiar outra pessoa no mesmo dispositivo, com
 - **Jogadores personalizados:** escolha os nomes de X e O; eles ficam salvos neste dispositivo.
 - **Placar e indicador de vez:** acompanhe quem joga e os resultados de cada jogo.
 - **Modo Tela Cheia Imersivo:** expanda a arena de jogo para tela cheia para jogar sem distrações pelo botão de tela cheia.
-- **Feedback de Carregamento em Tempo Real:** a barra superior informa detalhadamente o progresso de inicialização dos motores e regras dos jogos, evitando esperas cegas.
+- **Indicadores de Disponibilidade Offline:** cada cartão de jogo no catálogo exibe um selo visual indicando se ele já está pronto para jogar offline (`✔️ Offline`) ou se precisa do carregamento inicial (`🌐 Online`).
+- **Barra de Progresso com Porcentagem Real (0% a 100%):** ao abrir um jogo, uma barra animada acompanha passo a passo o download e inicialização dos motores e regras, informando a porcentagem exata e a etapa atual.
+- **Feedback de Carregamento em Tempo Real:** a barra superior e o painel de inicialização informam detalhadamente o progresso de inicialização dos motores e regras dos jogos, evitando esperas cegas.
 - **Limpeza e Atualização Online em 1 Clique:** botão de atualização inteligente visível quando você está conectado à internet, permitindo limpar caches locais e recarregar a versão mais recente do site de forma limpa.
 - **Feito para diferentes telas:** jogue no celular, tablet ou computador; as animações respeitam as preferências de movimento do dispositivo.
 
