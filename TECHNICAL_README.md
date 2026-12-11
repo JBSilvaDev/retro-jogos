@@ -120,7 +120,7 @@ O Firebase Hosting fornece HTTPS, necessário para instalação do PWA e service
 - **Barra de Progresso Visual de 0% a 100% (`setGameLoadingProgress` no `src/app.js`):** Na tela de jogo (`game.html`), durante a execução de `loadPyodideEngine()`, um componente dedicado exibe o progresso percentual (10% -> 25% -> 50% -> 70% -> 88% -> 95% -> 100%) com trilha animada neon e texto descritivo de cada estágio (download de scripts, compilação WebAssembly, injeção dos módulos Python no FS virtual e importação da ponte de regras).
 - **Menu Flutuante Expansível de Instalação (`setupInstallFabMenu` no `src/app.js`):** Os botões de PWA e APK ficam compactados em um FAB trigger (`#install-fab-trigger`) no canto inferior esquerdo. Ao ser acionado, expande o menu com animação suave e suporte a fechamento ao clicar fora, teclar `Escape` ou interagir com uma opção.
 - Sistema de Logs em Tempo de Execução (`Logger` no `src/app.js`): armazena até 300 eventos estruturados em memória (`window.AppLogger.getLogs()` ou `window.getAppLogs()`) com níveis `INFO`, `WARN`, `ERROR` e `DEBUG`, formatados com timestamp e estilo no console para facilitar diagnósticos remotos e auditorias de inicialização.
-- O `service-worker.js` usa caches versionados (`joga-junto-shell-v35` e `joga-junto-runtime-v1`). Incremente o nome do shell quando alterar os arquivos essenciais do app. A instalação utiliza `Promise.allSettled` para garantir resiliência caso algum ativo estático falhe.
+- O `service-worker.js` usa caches versionados (`joga-junto-shell-v39` e `joga-junto-runtime-v1`). Incremente o nome do shell quando alterar os arquivos essenciais do app. A instalação utiliza `Promise.allSettled` para garantir resiliência caso algum ativo estático falhe.
 
 ## PWA e cache
 

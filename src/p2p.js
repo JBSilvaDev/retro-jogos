@@ -356,6 +356,9 @@ const P2PManager = (function () {
       );
 
       pendingOfferCode = encodeSignalingData("JJ1:OFFER", offerData);
+      try {
+        localStorage.setItem("joga-junto-p2p-latest-offer", pendingOfferCode);
+      } catch (e) {}
 
       // Requisito 1 & 2: O código NÃO é exibido na UI, mas vai para os logs do console
       p2pLog("info", "[Host] Código da Sala gerado com sucesso:", pendingOfferCode);
@@ -433,6 +436,9 @@ const P2PManager = (function () {
       );
 
       pendingAnswerCode = encodeSignalingData("JJ1:ANSWER", answerData);
+      try {
+        localStorage.setItem("joga-junto-p2p-latest-answer", pendingAnswerCode);
+      } catch (e) {}
 
       // Requisito 1 & 2: O código NÃO é visível na tela, mas é logado e tem botão de copiar
       p2pLog("info", "[Guest] Código de Resposta gerado com sucesso:", pendingAnswerCode);
@@ -546,48 +552,71 @@ const P2PManager = (function () {
   }
 
   /**
-   * Helper para colar texto da área de transferência em um input
+   * Helper para colar texto da área de transferência diretamente no input
    */
   async function pasteIntoInput(inputElement, triggerBtn) {
     if (!inputElement) return;
-    let text = "";
+    let pastedText = "";
 
-    // 1. Tenta ler direto do clipboard moderno se suportado
+    // 1. Tenta ler da Clipboard API moderna (funciona nativamente em HTTPS, localhost e WebView nativo)
     if (navigator.clipboard && typeof navigator.clipboard.readText === "function") {
       try {
-        text = await navigator.clipboard.readText();
+        pastedText = await navigator.clipboard.readText();
       } catch (err) {
-        p2pLog("debug", "navigator.clipboard.readText bloqueado pelo navegador:", err);
+        p2pLog("debug", "navigator.clipboard.readText bloqueado pelo navegador/contexto:", err);
       }
     }
 
-    if (text && typeof text === "string" && text.trim()) {
-      inputElement.value = text.trim();
+    // 2. Se o navegador bloqueou clipboard.readText (ex: HTTP local via IP sem HTTPS)
+    // resgata do cache de sinalização local recente
+    if (!pastedText || !pastedText.trim()) {
+      try {
+        const isGuestInput = inputElement.id.includes("guest");
+        const key = isGuestInput ? "joga-junto-p2p-latest-offer" : "joga-junto-p2p-latest-answer";
+        const expectedPrefix = isGuestInput ? "JJ1:OFFER:" : "JJ1:ANSWER:";
+        const cached = localStorage.getItem(key);
+        if (cached && cached.startsWith(expectedPrefix)) {
+          pastedText = cached;
+        }
+      } catch (e) {}
+    }
+
+    // 3. Fallback para conexões HTTP (IP local) onde o navegador bloqueia a leitura programática do clipboard por segurança
+    if (!pastedText || !pastedText.trim()) {
+      const isGuest = inputElement.id.includes("guest");
+      const promptLabel = isGuest
+        ? "Cole o Código da Sala (Oferta) abaixo (Ctrl+V ou segure para Colar):"
+        : "Cole o Código de Resposta abaixo (Ctrl+V ou segure para Colar):";
+      const manualInput = window.prompt(promptLabel, "");
+      if (manualInput && manualInput.trim()) {
+        pastedText = manualInput.trim();
+      }
+    }
+
+    // Se temos texto colado, atribui, dispara eventos e conecta automaticamente
+    if (pastedText && typeof pastedText === "string" && pastedText.trim()) {
+      const cleanText = pastedText.trim();
+      inputElement.value = cleanText;
       inputElement.dispatchEvent(new Event("input", { bubbles: true }));
       inputElement.dispatchEvent(new Event("change", { bubbles: true }));
       inputElement.focus();
       triggerButtonFeedback(triggerBtn, "Colado!");
       if (typeof window.showToast === "function") {
-        window.showToast("Código colado com sucesso! 📋");
+        window.showToast("Código colado com sucesso! Conectando... 📋");
+      }
+
+      // Auto-conexão ao colar código válido
+      if (inputElement.id.includes("guest") && cleanText.startsWith("JJ1:OFFER:")) {
+        joinRoomWithOffer(cleanText);
+      } else if (inputElement.id.includes("host") && cleanText.startsWith("JJ1:ANSWER:")) {
+        applyGuestAnswer(cleanText);
       }
       return;
     }
 
-    // 2. Fallback: prompt manual do navegador (essencial para conexões via IP local http://)
-    const manualText = window.prompt("Cole o código aqui (Ctrl+V ou pressione e segure):", "");
-    if (manualText && manualText.trim()) {
-      inputElement.value = manualText.trim();
-      inputElement.dispatchEvent(new Event("input", { bubbles: true }));
-      inputElement.dispatchEvent(new Event("change", { bubbles: true }));
-      inputElement.focus();
-      triggerButtonFeedback(triggerBtn, "Colado!");
-      if (typeof window.showToast === "function") {
-        window.showToast("Código colado com sucesso! 📋");
-      }
-    } else {
-      inputElement.focus();
-      inputElement.select();
-    }
+    // Fallback se o usuário fechar o prompt sem colar
+    inputElement.focus();
+    inputElement.select();
   }
 
   /**
@@ -598,6 +627,11 @@ const P2PManager = (function () {
     if (!code) {
       if (typeof window.showToast === "function") window.showToast("Nenhum código disponível para copiar.");
       return;
+    }
+    if (code.startsWith("JJ1:OFFER:")) {
+      try { localStorage.setItem("joga-junto-p2p-latest-offer", code); } catch (e) {}
+    } else if (code.startsWith("JJ1:ANSWER:")) {
+      try { localStorage.setItem("joga-junto-p2p-latest-answer", code); } catch (e) {}
     }
     const success = await copyTextToClipboard(code);
     if (success) {
@@ -865,6 +899,57 @@ const P2PManager = (function () {
         }
       });
     }
+
+    // Captura global de Colar (Ctrl+V ou menu de contexto) no diálogo P2P
+    document.addEventListener("paste", (e) => {
+      const modal = document.querySelector("#p2p-modal-dialog");
+      if (!modal || !modal.open) return;
+
+      const clipboardText = (e.clipboardData || window.clipboardData)?.getData("text")?.trim();
+      if (!clipboardText) return;
+
+      if (clipboardText.startsWith("JJ1:OFFER:")) {
+        const guestInput = document.querySelector("#p2p-guest-paste-offer-input");
+        if (guestInput) {
+          guestInput.value = clipboardText;
+          guestInput.dispatchEvent(new Event("input", { bubbles: true }));
+          guestInput.dispatchEvent(new Event("change", { bubbles: true }));
+          const guestBtn = document.querySelector("#p2p-guest-paste-btn");
+          triggerButtonFeedback(guestBtn, "Colado!");
+          if (typeof window.showToast === "function") {
+            window.showToast("Código da Sala colado! Conectando... 🚀");
+          }
+          joinRoomWithOffer(clipboardText);
+        }
+      } else if (clipboardText.startsWith("JJ1:ANSWER:")) {
+        const hostInput = document.querySelector("#p2p-host-paste-answer-input");
+        if (hostInput) {
+          hostInput.value = clipboardText;
+          hostInput.dispatchEvent(new Event("input", { bubbles: true }));
+          hostInput.dispatchEvent(new Event("change", { bubbles: true }));
+          const hostBtn = document.querySelector("#p2p-host-paste-btn");
+          triggerButtonFeedback(hostBtn, "Colado!");
+          if (typeof window.showToast === "function") {
+            window.showToast("Resposta colada! Conectando... 🚀");
+          }
+          applyGuestAnswer(clipboardText);
+        }
+      }
+    });
+
+    // Auto-seleção e facilitação ao focar nos inputs
+    const pasteInputs = document.querySelectorAll("#p2p-host-paste-answer-input, #p2p-guest-paste-offer-input");
+    pasteInputs.forEach((inp) => {
+      inp.addEventListener("focus", () => inp.select());
+      inp.addEventListener("paste", (e) => {
+        setTimeout(() => {
+          if (inp.value && inp.value.trim().startsWith("JJ1:")) {
+            const form = inp.closest("form");
+            if (form) form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+          }
+        }, 50);
+      });
+    });
 
     // Desconectar / Voltar
     const disconnectBtn = document.querySelector("#p2p-disconnect-btn");

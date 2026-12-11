@@ -1,4 +1,4 @@
-const SHELL_CACHE_NAME = "joga-junto-shell-v35";
+const SHELL_CACHE_NAME = "joga-junto-shell-v39";
 const RUNTIME_CACHE_NAME = "joga-junto-runtime-v1";
 const APP_ASSETS = [
   "./",

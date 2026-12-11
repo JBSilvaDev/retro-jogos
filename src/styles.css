@@ -3881,6 +3881,17 @@ input[type="password"]::-webkit-credentials-auto-fill-button {
   box-shadow: 0 0 0 2px rgba(163, 230, 53, 0.2);
 }
 
+.p2p-input-wrapper.is-pasting-waiting input[type="text"] {
+  border-color: var(--lime);
+  box-shadow: 0 0 14px var(--lime);
+  animation: p2p-pulse-paste 1s infinite alternate;
+}
+
+@keyframes p2p-pulse-paste {
+  from { box-shadow: 0 0 4px var(--lime-subtle); }
+  to { box-shadow: 0 0 14px var(--lime); }
+}
+
 .p2p-paste-btn {
   position: absolute;
   right: 6px;
