@@ -1,6 +1,6 @@
 {
   "name": "jogos-de-papel",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Jogos clássicos para jogar no mesmo dispositivo com suporte nativo Android (Capacitor) e PWA offline.",
   "private": true,
   "scripts": {

@@ -205,7 +205,7 @@ flowchart TD
 
 7. **Publicação e Disponibilização:**
    - **GitHub Artifacts:** Salva o binário na aba Actions por até 30 dias para download interno e inspeção.
-   - **GitHub Releases:** Cria ou atualiza a release pública com a tag correspondente (`v1.0.1`), anexando o arquivo `jogos-de-papel.apk` com download direto pelo endpoint `releases/latest/download/jogos-de-papel.apk`.
+   - **GitHub Releases:** Cria ou atualiza a release pública com a tag correspondente (`v1.0.2`), anexando o arquivo `jogos-de-papel.apk` com download direto pelo endpoint `releases/latest/download/jogos-de-papel.apk`.
 
 ---
 
@@ -271,10 +271,10 @@ O aplicativo conta com verificação e download contínuo de novas versões sem 
 1. **Manifesto Público (`version.json`):**
    ```json
    {
-     "version": "1.0.1",
+     "version": "1.0.2",
      "versionCode": 1,
      "apkUrl": "https://github.com/JBSilvaDev/retro-jogos/releases/latest/download/jogos-de-papel.apk",
-     "minRequiredVersion": "1.0.1",
+     "minRequiredVersion": "1.0.2",
      "releaseNotes": "Versão inicial com Jogo da Velha, Complete os Quadrados, Forca e Corrida das Casas.",
      "publishedAt": "2026-12-09T00:00:00Z"
    }

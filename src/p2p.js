@@ -681,7 +681,13 @@ const P2PManager = (function () {
         video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } },
       });
       video.srcObject = cameraStream;
-      await video.play();
+      try {
+        await video.play();
+      } catch (playErr) {
+        if (playErr?.name !== "AbortError") {
+          throw playErr;
+        }
+      }
 
       if (typeof window.showToast === "function") {
         window.showToast("Câmera ativada. Aponte para o QR Code na outra tela.");
@@ -766,6 +772,10 @@ const P2PManager = (function () {
     if (cameraStream) {
       cameraStream.getTracks().forEach((track) => track.stop());
       cameraStream = null;
+    }
+    const video = document.querySelector("#p2p-scanner-video");
+    if (video && video.srcObject) {
+      video.srcObject = null;
     }
     const container = document.querySelector("#p2p-scanner-container");
     if (container) container.hidden = true;

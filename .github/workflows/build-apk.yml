@@ -48,6 +48,13 @@ jobs:
           npx @capacitor/assets generate --android --assetPath assets || true
           npx cap sync android
 
+      - name: 📷 Adicionar permissão de Câmera no AndroidManifest.xml
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if ! grep -q "android.permission.CAMERA" "$MANIFEST"; then
+            sed -i 's|<application|<uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <application|' "$MANIFEST"
+          fi
+
       - name: 🐘 Configurar Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -81,8 +88,8 @@ jobs:
       - name: 🚀 Publicar APK no GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.1
-          name: "Jogos de Papel v1.0.1 - APK Android"
+          tag_name: v1.0.2
+          name: "Jogos de Papel v1.0.2 - APK Android"
           make_latest: true
           draft: false
           prerelease: false
