@@ -364,8 +364,8 @@ const P2PManager = (function () {
       p2pLog("info", "[Host] Código da Sala gerado com sucesso:", pendingOfferCode);
       console.log("%c[P2P Host Code] %s", "color: #38bdf8; font-weight: bold;", pendingOfferCode);
 
-      renderQRCode(pendingOfferCode);
       showStepUI("host-offer-ready");
+      renderQRCode(pendingOfferCode, "#p2p-qrcode-canvas");
     } catch (err) {
       p2pLog("error", "Falha ao criar sala P2P:", err);
       if (typeof window.showToast === "function") {
@@ -380,9 +380,16 @@ const P2PManager = (function () {
    */
   async function applyGuestAnswer(answerCode) {
     try {
-      const answerData = decodeSignalingData("JJ1:ANSWER", answerCode);
-      p2pLog("info", "[Host] Aplicando Resposta do Convidado...");
-      console.log("%c[P2P Guest Answer Received] %s", "color: #4ade80; font-weight: bold;", answerCode);
+      const trimmedCode = String(answerCode || "").trim();
+      if (!trimmedCode) return;
+
+      const answerData = decodeSignalingData("JJ1:ANSWER", trimmedCode);
+      p2pLog("info", "[Host] Aplicando Resposta do Convidado...", { signalingState: peerConnection?.signalingState });
+      console.log("%c[P2P Guest Answer Received] %s", "color: #4ade80; font-weight: bold;", trimmedCode);
+
+      if (!peerConnection) {
+        throw new Error("Conexão do Anfitrião não inicializada.");
+      }
 
       await peerConnection.setRemoteDescription(new RTCSessionDescription({
         type: answerData.t || answerData.type || "answer",
@@ -390,6 +397,9 @@ const P2PManager = (function () {
       }));
 
       showStepUI("connecting");
+      if (typeof window.showToast === "function") {
+        window.showToast("Resposta do Convidado validada! Conectando... 🚀");
+      }
     } catch (err) {
       p2pLog("error", "Código de resposta inválido ou expirado:", err);
       if (typeof window.showToast === "function") {
@@ -444,8 +454,8 @@ const P2PManager = (function () {
       p2pLog("info", "[Guest] Código de Resposta gerado com sucesso:", pendingAnswerCode);
       console.log("%c[P2P Guest Code] %s", "color: #4ade80; font-weight: bold;", pendingAnswerCode);
 
-      renderQRCode(pendingAnswerCode);
       showStepUI("guest-answer-ready");
+      renderQRCode(pendingAnswerCode, "#p2p-qrcode-canvas-guest");
     } catch (err) {
       p2pLog("error", "Erro ao entrar na sala com o código informado:", err);
       if (typeof window.showToast === "function") {
@@ -673,6 +683,10 @@ const P2PManager = (function () {
       video.srcObject = cameraStream;
       await video.play();
 
+      if (typeof window.showToast === "function") {
+        window.showToast("Câmera ativada. Aponte para o QR Code na outra tela.");
+      }
+
       const scanCanvas = document.createElement("canvas");
       const scanCtx = scanCanvas.getContext("2d", { willReadFrequently: true });
       let detector = null;
@@ -685,20 +699,26 @@ const P2PManager = (function () {
       cameraScanInterval = setInterval(async () => {
         if (!video.videoWidth || !video.videoHeight || video.readyState < 2) return;
 
-        // 1. Tenta decodificar com jsQR em canvas (100% compatível com iOS, Android e Desktop)
+        // 1. Tenta decodificar com jsQR em canvas com tentativa de inversão para contraste máximo
         if (typeof window.jsQR === "function") {
           try {
-            scanCanvas.width = video.videoWidth;
-            scanCanvas.height = video.videoHeight;
+            const maxDim = 800;
+            const scale = Math.min(1, maxDim / Math.max(video.videoWidth, video.videoHeight));
+            scanCanvas.width = Math.floor(video.videoWidth * scale);
+            scanCanvas.height = Math.floor(video.videoHeight * scale);
             scanCtx.drawImage(video, 0, 0, scanCanvas.width, scanCanvas.height);
             const imageData = scanCtx.getImageData(0, 0, scanCanvas.width, scanCanvas.height);
             const qrResult = window.jsQR(imageData.data, imageData.width, imageData.height, {
-              inversionAttempts: "dontInvert",
+              inversionAttempts: "attemptBoth",
             });
             if (qrResult && qrResult.data) {
               const detectedData = qrResult.data.trim();
               if (detectedData.startsWith("JJ1:")) {
                 stopCameraScanner();
+                p2pLog("info", "QR Code lido com sucesso pela câmera via jsQR:", detectedData);
+                if (typeof window.showToast === "function") {
+                  window.showToast("QR Code detectado com sucesso! 📷");
+                }
                 onCodeDetected(detectedData);
                 return;
               }
@@ -716,6 +736,10 @@ const P2PManager = (function () {
               const rawValue = barcodes[0].rawValue;
               if (rawValue && rawValue.startsWith("JJ1:")) {
                 stopCameraScanner();
+                p2pLog("info", "QR Code lido com sucesso pela câmera via BarcodeDetector:", rawValue);
+                if (typeof window.showToast === "function") {
+                  window.showToast("QR Code detectado com sucesso! 📷");
+                }
                 onCodeDetected(rawValue);
                 return;
               }
@@ -724,7 +748,7 @@ const P2PManager = (function () {
             // Frame skip
           }
         }
-      }, 200);
+      }, 150);
     } catch (err) {
       p2pLog("warn", "Acesso à câmera recusado ou não suportado:", err);
       container.hidden = true;
