@@ -115,42 +115,51 @@ const gameCatalog = [
 ];
 const gameNames = Object.fromEntries(gameCatalog.map(({ kind, title }) => [kind, title]));
 
-const elements = {
-  gameContent: document.querySelector("#game-content"),
-  invalidGame: document.querySelector("#invalid-game"),
-  board: document.querySelector("#board"),
-  boardScroll: document.querySelector(".board-scroll"),
-  title: document.querySelector("#game-title"),
-  gameEyebrow: document.querySelector("#game-eyebrow"),
-  message: document.querySelector("#game-message"),
-  hangmanCompanion: document.querySelector("#hangman-companion"),
-  funeralOverlay: document.querySelector("#funeral-overlay"),
-  funeralTitle: document.querySelector("#funeral-title"),
-  raceRollOverlay: document.querySelector("#race-roll-overlay"),
-  raceRollDie: document.querySelector("#race-roll-die"),
-  raceRollCube: document.querySelector("#race-roll-cube"),
-  raceRollCaption: document.querySelector("#race-roll-caption"),
-  raceFloatingDie: document.querySelector("#race-floating-die"),
-  raceFloatingDieFace: document.querySelector("#race-floating-die-face"),
-  raceFloatingDieLabel: document.querySelector("#race-floating-die-label"),
-  status: document.querySelector("#app-status"),
-  newGameButton: document.querySelector("#new-game-button"),
-  resetGameButton: document.querySelector("#restart-button"),
-  gameOptions: document.querySelector("#game-options"),
-  resetDialog: document.querySelector("#reset-dialog"),
-  cancelResetButton: document.querySelector("#cancel-reset-button"),
-  confirmResetButton: document.querySelector("#confirm-reset-button"),
-  scoreX: document.querySelector("#score-x"),
-  scoreO: document.querySelector("#score-o"),
-  playerXName: document.querySelector("#player-x-name"),
-  playerOName: document.querySelector("#player-o-name"),
-  toast: document.querySelector("#toast"),
-  install: document.querySelector("#install-button"),
-  fixedPwa: document.querySelector("#fixed-pwa-button"),
-  modeP2P: document.querySelector("#mode-p2p"),
-  modeCpu: document.querySelector("#mode-cpu"),
-  modeToggle: document.querySelector("#mode-toggle-button"),
-};
+const elements = {};
+
+function refreshElements() {
+  elements.homeScreen = document.querySelector("#home-screen");
+  elements.gameContent = document.querySelector("#game-content");
+  elements.invalidGame = document.querySelector("#invalid-game");
+  elements.board = document.querySelector("#board");
+  elements.boardScroll = document.querySelector(".board-scroll");
+  elements.title = document.querySelector("#game-title");
+  elements.gameEyebrow = document.querySelector("#game-eyebrow");
+  elements.message = document.querySelector("#game-message");
+  elements.hangmanCompanion = document.querySelector("#hangman-companion");
+  elements.funeralOverlay = document.querySelector("#funeral-overlay");
+  elements.funeralTitle = document.querySelector("#funeral-title");
+  elements.raceRollOverlay = document.querySelector("#race-roll-overlay");
+  elements.raceRollDie = document.querySelector("#race-roll-die");
+  elements.raceRollCube = document.querySelector("#race-roll-cube");
+  elements.raceRollCaption = document.querySelector("#race-roll-caption");
+  elements.raceFloatingDie = document.querySelector("#race-floating-die");
+  elements.raceFloatingDieFace = document.querySelector("#race-floating-die-face");
+  elements.raceFloatingDieLabel = document.querySelector("#race-floating-die-label");
+  elements.status = document.querySelector("#app-status");
+  elements.newGameButton = document.querySelector("#new-game-button");
+  elements.resetGameButton = document.querySelector("#restart-button");
+  elements.gameOptions = document.querySelector("#game-options");
+  elements.resetDialog = document.querySelector("#reset-dialog");
+  elements.cancelResetButton = document.querySelector("#cancel-reset-button");
+  elements.confirmResetButton = document.querySelector("#confirm-reset-button");
+  elements.scoreX = document.querySelector("#score-x");
+  elements.scoreO = document.querySelector("#score-o");
+  elements.playerXName = document.querySelector("#player-x-name");
+  elements.playerOName = document.querySelector("#player-o-name");
+  elements.toast = document.querySelector("#toast");
+  elements.install = document.querySelector("#install-button");
+  elements.fixedPwa = document.querySelector("#fixed-pwa-button");
+  elements.modeP2P = document.querySelector("#mode-p2p");
+  elements.modeCpu = document.querySelector("#mode-cpu");
+  elements.modeToggle = document.querySelector("#mode-toggle-button");
+  elements.backButton = document.querySelector("#back-button");
+  elements.p2pSessionBanner = document.querySelector("#p2p-session-banner");
+  elements.p2pSessionTitle = document.querySelector("#p2p-session-title");
+  elements.p2pSessionDesc = document.querySelector("#p2p-session-desc");
+}
+
+refreshElements();
 
 const PLAY_MODE_KEY = "joga-junto-play-mode";
 let playMode = loadPlayMode();
@@ -1122,6 +1131,30 @@ function createGameCard(game) {
   arrow.setAttribute("aria-hidden", "true");
   arrow.textContent = "→";
   playButton.append(arrow);
+
+  playButton.addEventListener("click", (e) => {
+    if (window.P2PManager && window.P2PManager.isConnected()) {
+      e.preventDefault();
+      if (window.P2PManager.getRole() === "guest") {
+        showToast("Aguarde o Criador da Sala escolher o jogo no catálogo 📡");
+        return;
+      }
+      const size = selectedGameSize(game);
+      window.P2PManager.sendMessage({
+        type: "SELECT_GAME",
+        gameKind: game.kind,
+        size: size,
+      });
+      launchGameInApp(game.kind, size);
+      return;
+    }
+
+    if (elements.homeScreen && elements.gameContent) {
+      e.preventDefault();
+      launchGameInApp(game.kind, selectedGameSize(game));
+    }
+  });
+
   actions.append(playButton);
   cardContent.push(actions);
   card.append(...cardContent);
@@ -2810,12 +2843,163 @@ function updateHomeModeUI() {
   }
 }
 
+function updateHomeP2PState() {
+  refreshElements();
+  const banner = elements.p2pSessionBanner;
+  if (!banner) return;
+
+  const isConnected = window.P2PManager && window.P2PManager.isConnected();
+  if (!isConnected) {
+    banner.hidden = true;
+    banner.classList.remove("is-host", "is-guest");
+    return;
+  }
+
+  const role = window.P2PManager.getRole();
+  banner.hidden = false;
+  banner.classList.remove("is-host", "is-guest");
+
+  if (role === "host") {
+    banner.classList.add("is-host");
+    if (elements.p2pSessionTitle) elements.p2pSessionTitle.textContent = "Multiplayer Wi-Fi Ativo · Jogador X (Criador)";
+    if (elements.p2pSessionDesc) elements.p2pSessionDesc.textContent = "Você é o Criador da Sala. Escolha qualquer jogo no catálogo abaixo para iniciar a partida!";
+  } else {
+    banner.classList.add("is-guest");
+    if (elements.p2pSessionTitle) elements.p2pSessionTitle.textContent = "Multiplayer Wi-Fi Ativo · Jogador O (Convidado)";
+    if (elements.p2pSessionDesc) elements.p2pSessionDesc.textContent = "Conectado com o Criador da Sala (Jogador X)! Aguarde o anfitrião escolher o jogo no catálogo... ⏳";
+  }
+}
+
+let gameListenersInitialized = false;
+function initializeGameListeners() {
+  if (gameListenersInitialized) return;
+  refreshElements();
+  if (elements.resetGameButton) elements.resetGameButton.addEventListener("click", resetGame);
+  if (elements.newGameButton) elements.newGameButton.addEventListener("click", startNewMatch);
+  if (elements.cancelResetButton && elements.resetDialog) {
+    elements.cancelResetButton.addEventListener("click", () => elements.resetDialog.close());
+  }
+  if (elements.confirmResetButton) elements.confirmResetButton.addEventListener("click", confirmGameReset);
+
+  if (elements.modeToggle) {
+    elements.modeToggle.addEventListener("click", () => {
+      if (window.P2PManager && window.P2PManager.isConnected()) {
+        showToast("No modo Wi-Fi/P2P, a partida é entre 2 jogadores reais.");
+        return;
+      }
+      const nextMode = playMode === "cpu" ? "pvp" : "cpu";
+      savePlayMode(nextMode);
+      window.clearTimeout(computerMoveTimer);
+      showToast(nextMode === "cpu" ? "Modo: Contra o Computador 🤖" : "Modo: 2 Jogadores 👥");
+      const startingPlayer = (currentGame && currentGame.kind === "hangman" && nextMode === "cpu") ? "O" : "X";
+      if (currentGame) {
+        newGame(currentGame.kind, currentGame.columns || 3, startingPlayer);
+      }
+    });
+  }
+
+  if (elements.backButton) {
+    elements.backButton.addEventListener("click", (e) => {
+      if (elements.homeScreen) {
+        e.preventDefault();
+        if (window.P2PManager && window.P2PManager.isConnected()) {
+          if (window.P2PManager.getRole() === "host") {
+            window.P2PManager.sendMessage({ type: "RETURN_TO_CATALOG" });
+          }
+        }
+        returnToCatalogInApp();
+      }
+    });
+  }
+
+  const invalidBackBtn = document.querySelector("#invalid-back-button");
+  if (invalidBackBtn && elements.homeScreen) {
+    invalidBackBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      returnToCatalogInApp();
+    });
+  }
+
+  gameListenersInitialized = true;
+}
+
+async function launchGameInApp(kind, size = 3, startingPlayer = "X") {
+  refreshElements();
+  const game = gameCatalog.find((entry) => entry.kind === kind);
+  if (!game) {
+    if (elements.homeScreen) elements.homeScreen.hidden = true;
+    if (elements.gameContent) elements.gameContent.hidden = true;
+    if (elements.invalidGame) elements.invalidGame.hidden = false;
+    document.title = "Jogo não encontrado | Jogos de Papel";
+    setStatus("Jogo não encontrado", "error");
+    return;
+  }
+
+  if (elements.homeScreen) elements.homeScreen.hidden = true;
+  if (elements.invalidGame) elements.invalidGame.hidden = true;
+  if (elements.gameContent) elements.gameContent.hidden = false;
+
+  if (elements.title) elements.title.textContent = game.title;
+  document.title = `${game.title} | Jogos de Papel`;
+
+  initializeGameListeners();
+
+  if (game.kind === "board-race") {
+    if (elements.raceFloatingDie) elements.raceFloatingDie.addEventListener("click", startRaceRoll);
+    initializeRaceBoardNavigation();
+  }
+
+  try {
+    setStatus("Carregando o jogo...");
+    if (!pyodide) {
+      await loadPyodideEngine();
+    }
+    if (game.kind === "hangman") {
+      await loadHangmanDatabase();
+    }
+
+    if (window.P2PManager && window.P2PManager.isConnected()) {
+      savePlayMode("pvp");
+    }
+
+    let actualStartingPlayer = startingPlayer;
+    if (game.kind === "hangman" && playMode === "cpu") {
+      actualStartingPlayer = "O";
+    }
+
+    newGame(game.kind, size || selectedGameSize(game), actualStartingPlayer);
+    setStatus("Pronto para jogar");
+    Logger.info("App", `Partida de [${game.kind}] carregada dinamicamente.`);
+  } catch (error) {
+    Logger.error("App", "Erro ao carregar motor Python para o jogo:", error);
+    setGameLoadingError("Falha ao inicializar partida", "Conecte-se à internet uma vez para carregar o motor Python.");
+    showToast("Conecte-se à internet uma vez para carregar o motor Python.");
+  }
+}
+
+function returnToCatalogInApp() {
+  refreshElements();
+  window.clearTimeout(computerMoveTimer);
+  currentGame = null;
+  window.currentGame = null;
+
+  if (elements.gameContent) elements.gameContent.hidden = true;
+  if (elements.invalidGame) elements.invalidGame.hidden = true;
+  if (elements.homeScreen) elements.homeScreen.hidden = false;
+
+  document.title = "Jogos de Papel";
+  setStatus("Pronto para jogar");
+
+  updateHomeP2PState();
+}
+
 function initializeHomePage() {
   elements.playerXName.value = playerNames.X;
   elements.playerOName.value = playerNames.O;
   updateHomeModeUI();
   renderGameCards();
   setupGameFilters();
+  updateHomeP2PState();
   if (window.P2PManager && typeof window.P2PManager.initUI === "function") {
     window.P2PManager.initUI();
   }
@@ -2863,21 +3047,7 @@ function initializeGamePage() {
   elements.gameContent.hidden = false;
   elements.title.textContent = game.title;
   document.title = `${game.title} | Jogos de Papel`;
-  elements.resetGameButton.addEventListener("click", resetGame);
-  elements.newGameButton.addEventListener("click", startNewMatch);
-  elements.cancelResetButton.addEventListener("click", () => elements.resetDialog.close());
-  elements.confirmResetButton.addEventListener("click", confirmGameReset);
-
-  if (elements.modeToggle) {
-    elements.modeToggle.addEventListener("click", () => {
-      const nextMode = playMode === "cpu" ? "pvp" : "cpu";
-      savePlayMode(nextMode);
-      window.clearTimeout(computerMoveTimer);
-      showToast(nextMode === "cpu" ? "Modo: Contra o Computador 🤖" : "Modo: 2 Jogadores 👥");
-      const startingPlayer = (currentGame.kind === "hangman" && nextMode === "cpu") ? "O" : "X";
-      newGame(currentGame.kind, currentGame.columns || 3, startingPlayer);
-    });
-  }
+  initializeGameListeners();
 
   if (game.kind === "board-race") {
     elements.raceFloatingDie.addEventListener("click", startRaceRoll);
@@ -3492,6 +3662,10 @@ try {
   window.renderGame = renderGame;
   window.savePlayerNames = savePlayerNames;
   window.savePlayMode = savePlayMode;
+  window.launchGameInApp = launchGameInApp;
+  window.returnToCatalogInApp = returnToCatalogInApp;
+  window.updateHomeP2PState = updateHomeP2PState;
+  window.getGameName = (k) => gameNames[k] || k;
   window.setPlayMode = function (mode) {
     savePlayMode(mode);
     if (pageType === "home") {

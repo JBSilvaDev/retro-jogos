@@ -4035,6 +4035,61 @@ input[type="password"]::-webkit-credentials-auto-fill-button {
   color: var(--muted-light);
 }
 
+.p2p-session-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 16px 0 24px;
+  padding: 14px 18px;
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: var(--radius-md);
+  box-shadow: 0 4px 20px -4px rgba(56, 189, 248, 0.2);
+  animation: p2p-banner-appear 0.3s ease-out;
+}
+
+.p2p-session-banner.is-host {
+  background: rgba(215, 247, 91, 0.08);
+  border-color: rgba(215, 247, 91, 0.4);
+  box-shadow: 0 4px 20px -4px rgba(215, 247, 91, 0.2);
+}
+
+.p2p-session-banner.is-guest {
+  background: rgba(56, 189, 248, 0.1);
+  border-color: rgba(56, 189, 248, 0.45);
+  box-shadow: 0 4px 20px -4px rgba(56, 189, 248, 0.25);
+}
+
+.p2p-session-icon {
+  font-size: 24px;
+  flex-shrink: 0;
+  animation: p2p-pulse-icon 2s infinite ease-in-out;
+}
+
+@keyframes p2p-pulse-icon {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.15); }
+}
+
+.p2p-session-text strong {
+  display: block;
+  font-size: 14px;
+  color: var(--text-main);
+  margin-bottom: 2px;
+}
+
+.p2p-session-text p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted-light);
+  line-height: 1.4;
+}
+
+@keyframes p2p-banner-appear {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 .button.is-p2p-active,
 #mode-toggle-button.is-p2p-active {
   background: rgba(56, 189, 248, 0.15);

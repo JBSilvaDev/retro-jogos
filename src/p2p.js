@@ -210,6 +210,9 @@ const P2PManager = (function () {
       p2pLog("warn", "Canal de dados WebRTC foi desconectado.");
       cleanup();
       updateConnectionStatusUI();
+      if (typeof window.updateHomeP2PState === "function") {
+        window.updateHomeP2PState();
+      }
       if (typeof window.showToast === "function") {
         window.showToast("Conexão Wi-Fi/P2P encerrada.");
       }
@@ -254,6 +257,23 @@ const P2PManager = (function () {
           window.newGame(msg.gameKind, msg.size || 3, "X");
         }
       }
+    } else if (msg.type === "SELECT_GAME") {
+      p2pLog("info", `[Guest] O Anfitrião selecionou o jogo: ${msg.gameKind}`);
+      if (typeof window.launchGameInApp === "function") {
+        window.launchGameInApp(msg.gameKind, msg.size || 3);
+      }
+      if (typeof window.showToast === "function") {
+        const gameTitle = typeof window.getGameName === "function" ? window.getGameName(msg.gameKind) : msg.gameKind;
+        window.showToast(`O Anfitrião iniciou ${gameTitle}! 🎮`);
+      }
+    } else if (msg.type === "RETURN_TO_CATALOG") {
+      p2pLog("info", "[Guest] O Anfitrião retornou ao catálogo de jogos.");
+      if (typeof window.returnToCatalogInApp === "function") {
+        window.returnToCatalogInApp();
+      }
+      if (typeof window.showToast === "function") {
+        window.showToast("O Anfitrião voltou ao catálogo. Aguarde a próxima partida.");
+      }
     } else if (msg.type === "MOVE") {
       if (typeof window.playMove === "function") {
         window.playMove(msg.move, { fromRemoteP2P: true });
@@ -285,6 +305,9 @@ const P2PManager = (function () {
     });
     if (typeof window.showToast === "function") {
       window.showToast(role === "host" ? "🎉 Conectado! Você é o Jogador X (Inicia a partida)." : "🎉 Conectado! Você é o Jogador O.");
+    }
+    if (typeof window.updateHomeP2PState === "function") {
+      window.updateHomeP2PState();
     }
     if (window.currentGame && typeof window.renderGame === "function") {
       window.renderGame();
@@ -713,6 +736,9 @@ const P2PManager = (function () {
     role = null;
     pendingOfferCode = "";
     pendingAnswerCode = "";
+    if (typeof window.updateHomeP2PState === "function") {
+      window.updateHomeP2PState();
+    }
   }
 
   function updateConnectionStatusUI() {

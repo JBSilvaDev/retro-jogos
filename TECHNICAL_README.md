@@ -49,7 +49,7 @@ O modo de jogo contra o computador opera de forma totalmente desacoplada de rede
 
 ### Modo 2 Jogadores em Rede Local / Wi-Fi (P2P WebRTC Serverless)
 
-A conectividade multiplayer entre dois dispositivos na mesma rede Wi-Fi ou rede local é implementada de forma 100% serverless através da API nativa WebRTC (`RTCPeerConnection` + `RTCDataChannel`):
+A conectividade multiplayer entre dois dispositivos na mesma rede Wi-Fi ou rede local é implementada de forma 100% serverless através da API nativa WebRTC (`RTCPeerConnection` + `RTCDataChannel`) e arquitetura SPA (Single Page Application):
 
 1. **Arquitetura Serverless de Sinalização:** O Host cria uma `RTCPeerConnection` e gera uma Offer SDP compacta após o término da coleta de ICE candidates locais (`iceGatheringState === "complete"`).
 2. **Compactação e Formato de Troca:** O SDP completo é serializado em JSON e codificado em Base64 prefixado com `JJ1:OFFER` e `JJ1:ANSWER`.
@@ -60,8 +60,15 @@ A conectividade multiplayer entre dois dispositivos na mesma rede Wi-Fi ou rede 
    - Botões dedicados `📋 Colar` nos formulários de entrada permitem colar rapidamente o código sem depender do menu de contexto do navegador.
    - O código bruto e eventos de handshake são registrados detalhadamente no módulo de telemetria `Logger.info("P2P", ...)` e no console de desenvolvedor.
 4. **Scanner por Câmera e Fallback:** O Guest pode ler o QR Code diretamente pela câmera utilizando `BarcodeDetector` com fallback para processamento frame-a-frame de imagem ou colar o código recebido em um campo de texto.
-5. **Sincronização em Tempo Real:** Uma vez estabelecido o canal `RTCDataChannel` ("joga-junto-p2p"), o `P2PManager` sincroniza:
+5. **Navegação SPA e Persistência do Canal WebRTC:**
+   - Para evitar a perda e interrupção do `RTCDataChannel` (`User-Initiated Abort`) decorrente do descarregamento da página ao navegar entre catálogo e arena de jogo, a transição é feita internamente em modo Single Page Application (`launchGameInApp` e `returnToCatalogInApp`).
+   - Banner de sessão conectado (`#p2p-session-banner`) na tela inicial identifica o papel do jogador (Host ou Guest) e status do pareamento.
+   - O Convidado (Guest) permanece em estado de espera no catálogo ("Aguardando o Criador da Sala escolher o jogo..."), tendo os cards de jogo bloqueados para seleção individual com aviso amigável.
+   - Quando o Criador da Sala (Host) escolhe um jogo no catálogo, a mensagem `{ type: "SELECT_GAME", gameKind, size }` é enviada pelo canal e ambos os participantes entram na arena sincronizados.
+   - Ao clicar em "Voltar aos Jogos", o Host envia `{ type: "RETURN_TO_CATALOG" }`, fazendo com que ambos retornem juntos ao catálogo mantendo a conexão P2P estabelecida e pronta para novas partidas.
+6. **Sincronização em Tempo Real:** Uma vez estabelecido o canal `RTCDataChannel` ("joga-junto-p2p"), o `P2PManager` sincroniza:
    - Handshake de nomes dos jogadores (`NAME_SYNC`).
+   - Seleção e troca sincronizada de jogos (`SELECT_GAME` e `RETURN_TO_CATALOG`).
    - Jogadas em tempo real (`MOVE` com payload `{ action, ...args }`), acionando os métodos de tabuleiro do jogo aberto.
    - Ações de ciclo de vida (`NEW_MATCH`, `RESET_GAME`).
    - Forçamento automático e bidirecional do modo de jogo para `pvp` (`setPlayMode("pvp")`), desativando o robô CPU e qualquer timer de jogada do computador (`isComputerTurn() = false` sob conexão ativa).

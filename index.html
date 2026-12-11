@@ -61,6 +61,14 @@
           <button id="mode-cpu" class="mode-select-btn" type="button" role="radio" aria-checked="false">🤖 1 Jogador (vs Computador)</button>
         </div>
 
+        <div id="p2p-session-banner" class="p2p-session-banner" hidden role="status">
+          <div class="p2p-session-icon" aria-hidden="true">📡</div>
+          <div class="p2p-session-text">
+            <strong id="p2p-session-title">Multiplayer Wi-Fi Conectado</strong>
+            <p id="p2p-session-desc">Aguardando...</p>
+          </div>
+        </div>
+
         <section class="players-setup" aria-label="Nomes dos jogadores">
           <label for="player-x-name">Jogador X<input id="player-x-name" maxlength="20" autocomplete="nickname" value="Jogador X"></label>
           <label for="player-o-name">Jogador O<input id="player-o-name" maxlength="20" autocomplete="nickname" value="Jogador O"></label>
@@ -105,6 +113,171 @@
             </a>
           </nav>
         </footer>
+      </section>
+
+      <section id="invalid-game" class="screen invalid-game" hidden>
+        <p class="eyebrow">LINK INVÁLIDO</p>
+        <h1>Não encontramos esse jogo.</h1>
+        <p>Escolha um jogo disponível no catálogo.</p>
+        <a id="invalid-back-button" class="button button-primary" href="./index.html">Ver todos os jogos</a>
+      </section>
+
+      <section id="game-content" class="screen game-screen" hidden>
+        <a id="back-button" class="back-button" href="./index.html"><span aria-hidden="true">←</span> Todos os jogos</a>
+        <div class="game-layout">
+          <section id="game-panel" class="game-panel">
+            <div class="game-heading">
+              <div>
+                <p id="game-eyebrow" class="eyebrow">DUELO LOCAL</p>
+                <h1 id="game-title">Jogo</h1>
+              </div>
+              <div class="game-actions">
+                <button id="p2p-open-btn" class="button button-quiet button-p2p-toggle" type="button" title="Jogar junto na mesma rede Wi-Fi / P2P">
+                  <span class="p2p-btn-icon" aria-hidden="true">📡</span>
+                  <span class="p2p-status-badge">Wi-Fi (P2P)</span>
+                </button>
+                <button id="fullscreen-game-btn" class="button button-quiet button-fullscreen" type="button" aria-label="Ativar tela cheia do jogo" title="Alternar tela cheia do jogo">
+                  <svg class="icon-expand" aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+                  </svg>
+                  <svg class="icon-compress" aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+                    <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3" />
+                  </svg>
+                  <span class="fullscreen-text">Tela cheia</span>
+                </button>
+                <button id="mode-toggle-button" class="button button-quiet button-mode-toggle" type="button" title="Alternar modo de jogo">🤖 vs Computador</button>
+                <button id="new-game-button" class="button button-quiet" type="button" disabled>Nova partida</button>
+                <button id="restart-button" class="button button-quiet" type="button" aria-label="Reiniciar jogo e zerar o placar" disabled>Reiniciar jogo</button>
+              </div>
+            </div>
+            <div id="game-options" class="game-options" hidden></div>
+            <p id="game-message" class="game-message" role="status" aria-live="polite">Carregando o jogo...</p>
+            <div class="board-scroll">
+              <div id="board" class="board" aria-label="Tabuleiro"></div>
+            </div>
+            <p class="turn-hint">Passe o dispositivo para o próximo jogador.</p>
+
+            <figure id="hangman-companion" class="hangman-companion" hidden aria-hidden="true">
+              <svg viewBox="0 0 180 220" role="presentation">
+                <path class="hangman-scaffold" d="M25 202h130M48 202V22h91v18M123 22h16v18" />
+                <path class="hangman-rope" d="M139 40v3" />
+                <circle class="hangman-part" data-error-step="1" cx="139" cy="61" r="18" />
+                <g class="face-happy">
+                  <circle cx="133" cy="57" r="2" />
+                  <circle cx="145" cy="57" r="2" />
+                  <path d="M133 66q6 6 12 0" />
+                </g>
+                <path class="hangman-part" data-error-step="2" d="M139 79v48" />
+                <path class="hangman-part" data-error-step="3" d="m139 92-27 21" />
+                <path class="hangman-part" data-error-step="4" d="m139 92 27 21" />
+                <path class="hangman-part" data-error-step="5" d="m139 127-23 32" />
+                <path class="hangman-part" data-error-step="6" d="m139 127 23 32" />
+                <g class="face-dead">
+                  <path d="m130 53 6 6m0-6-6 6m12-6 6 6m0-6-6 6" />
+                  <path d="M133 69q6-6 12 0" />
+                </g>
+              </svg>
+              <figcaption id="hangman-caption">0 de 6 erros</figcaption>
+            </figure>
+            <div id="funeral-overlay" class="funeral-overlay" hidden role="status" aria-live="assertive">
+              <div class="funeral-scene">
+                <p class="eyebrow">UM MINUTO DE SILÊNCIO</p>
+                <h2 id="funeral-title">Descanse em paz</h2>
+                <svg class="funeral-coffin" viewBox="0 0 260 290" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="coffin-wood" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stop-color="#79644c" />
+                      <stop offset=".38" stop-color="#4a3947" />
+                      <stop offset="1" stop-color="#211c28" />
+                    </linearGradient>
+                    <linearGradient id="coffin-sidewood" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stop-color="#4b3b4b" />
+                      <stop offset="1" stop-color="#171720" />
+                    </linearGradient>
+                    <linearGradient id="coffin-lining" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stop-color="#645064" />
+                      <stop offset="1" stop-color="#302937" />
+                    </linearGradient>
+                    <linearGradient id="coffin-garment" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stop-color="#beddf2" />
+                      <stop offset=".55" stop-color="#82acd0" />
+                      <stop offset="1" stop-color="#527caa" />
+                    </linearGradient>
+                    <radialGradient id="coffin-skin" cx=".35" cy=".25" r=".8">
+                      <stop offset="0" stop-color="#fff0d5" />
+                      <stop offset="1" stop-color="#eaa982" />
+                    </radialGradient>
+                    <filter id="coffin-depth" x="-.3" y="-.2" width="1.7" height="1.6">
+                      <feDropShadow dx="5" dy="8" stdDeviation="5" flood-color="#000" flood-opacity=".42" />
+                    </filter>
+                  </defs>
+                  <ellipse cx="130" cy="251" rx="103" ry="15" fill="rgb(0 0 0 / 28%)" />
+                  <path class="coffin-side" fill="url(#coffin-sidewood)" d="m169 20 12 10 24 42 25 122-30 45-12-10 30-45-25-122-24-42Z" />
+                  <path class="coffin-foot" d="m72 229 116 0 12 10H84Z" />
+                  <path class="coffin-shape" fill="url(#coffin-wood)" filter="url(#coffin-depth)" d="M91 20h78l24 42 25 122-30 45H72l-30-45 25-122 24-42Z" />
+                  <path class="coffin-inset" fill="url(#coffin-lining)" d="M96 32h68l20 35 22 113-26 39H80l-26-39 22-113 20-35Z" />
+                  <path class="coffin-trim" d="M96 32h68l20 35 22 113-26 39H80l-26-39 22-113 20-35Z" />
+                  <ellipse class="coffin-pillow" cx="130" cy="82" rx="34" ry="31" />
+                  <path class="coffin-handles" d="M49 139h-8v20h8m162-20h8v20h-8" />
+                  <path class="coffin-legs" stroke="url(#coffin-garment)" d="m119 173-10 31m22-31 10 31" />
+                  <path class="coffin-feet" d="m109 201-5 7q-8 2-9 8 0 4 21 3l8-5-4-13Zm32 0 5 7q8 2 9 8 0 4-21 3l-8-5 4-13Z" />
+                  <rect class="coffin-body" fill="url(#coffin-garment)" x="106" y="104" width="48" height="79" rx="22" />
+                  <path class="coffin-highlight" d="M115 116v49" />
+                  <path class="coffin-arm" d="M114 126q-16 6-10 20l22 10m20-30q16 6 10 20l-22 10" />
+                  <circle class="coffin-hand" fill="url(#coffin-skin)" cx="126" cy="155" r="5" />
+                  <circle class="coffin-hand" fill="url(#coffin-skin)" cx="134" cy="155" r="5" />
+                  <circle class="coffin-face" fill="url(#coffin-skin)" cx="130" cy="82" r="25" />
+                  <path class="coffin-hair" d="M106 78q1-22 24-23 23 1 24 23-10-3-15-13-12 13-33 13Z" />
+                  <path class="coffin-face-detail" d="M117 83q5 6 10 0m6 0q5 6 10 0m-15 11q3 3 6 0" />
+                  <g class="coffin-flower">
+                    <circle cx="37" cy="226" r="5" /><circle cx="31" cy="220" r="5" />
+                    <circle cx="43" cy="220" r="5" /><circle cx="37" cy="214" r="5" />
+                    <circle cx="37" cy="220" r="3" />
+                  </g>
+                  <g class="coffin-flower coffin-flower-blue">
+                    <circle cx="223" cy="226" r="5" /><circle cx="217" cy="220" r="5" />
+                    <circle cx="229" cy="220" r="5" /><circle cx="223" cy="214" r="5" />
+                    <circle cx="223" cy="220" r="3" />
+                  </g>
+                </svg>
+                <p class="funeral-caption">A palavra venceu desta vez.</p>
+              </div>
+            </div>
+            <div id="race-roll-overlay" class="race-roll-overlay" role="status" aria-live="assertive" hidden>
+              <div class="race-roll-stage">
+                <div id="race-roll-die" class="race-roll-die" role="img" aria-label="Dado rolando">
+                  <div id="race-roll-cube" class="race-cube">
+                    <span class="race-die-face race-cube-face face-front" data-value="1" aria-hidden="true"></span>
+                    <span class="race-die-face race-cube-face face-right" data-value="2" aria-hidden="true"></span>
+                    <span class="race-die-face race-cube-face face-back" data-value="3" aria-hidden="true"></span>
+                    <span class="race-die-face race-cube-face face-left" data-value="4" aria-hidden="true"></span>
+                    <span class="race-die-face race-cube-face face-top" data-value="5" aria-hidden="true"></span>
+                    <span class="race-die-face race-cube-face face-bottom" data-value="6" aria-hidden="true"></span>
+                  </div>
+                </div>
+                <p id="race-roll-caption" class="race-roll-caption">O dado está rolando...</p>
+              </div>
+            </div>
+            <button id="race-floating-die" class="race-floating-die" type="button" aria-label="Rolar dado" hidden>
+              <span id="race-floating-die-face" class="race-die-face race-floating-die-face" aria-hidden="true"></span>
+              <span id="race-floating-die-label" class="race-floating-die-label">Rolar dado</span>
+            </button>
+            <dialog id="reset-dialog" class="reset-dialog" aria-labelledby="reset-dialog-title" aria-describedby="reset-dialog-message">
+              <h2 id="reset-dialog-title">Reiniciar jogo?</h2>
+              <p id="reset-dialog-message">A pontuação deste jogo será zerada e uma nova partida começará.</p>
+              <div class="reset-dialog-actions">
+                <button id="cancel-reset-button" class="button button-quiet" type="button">Cancelar</button>
+                <button id="confirm-reset-button" class="button button-primary" type="button">Reiniciar jogo</button>
+              </div>
+            </dialog>
+          </section>
+          <aside class="score-panel">
+            <p class="eyebrow">PLACAR DA PARTIDA</p>
+            <div class="player-score player-x"><span class="player-symbol">X</span><span class="player-label">Jogador X</span><strong id="score-x">0</strong></div>
+            <div class="player-score player-o"><span class="player-symbol">O</span><span class="player-label">Jogador O</span><strong id="score-o">0</strong></div>
+            <div class="score-note"><span aria-hidden="true">✦</span> O placar fica salvo neste dispositivo.</div>
+          </aside>
+        </div>
       </section>
 
     </main>
