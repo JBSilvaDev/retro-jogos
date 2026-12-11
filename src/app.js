@@ -39,9 +39,6 @@ const Logger = {
   clear() { this.logs = []; },
 };
 
-window.AppLogger = Logger;
-window.getAppLogs = () => Logger.getLogs();
-
 const PYODIDE_VERSION = "0.27.7";
 const STORAGE_KEY = "joga-junto-scores";
 const PLAYER_NAMES_KEY = "joga-junto-player-names";
@@ -196,6 +193,9 @@ const LETTER_FREQ_PT = [
 ];
 
 function isComputerTurn() {
+  if (window.P2PManager && typeof window.P2PManager.isConnected === "function" && window.P2PManager.isConnected()) {
+    return false;
+  }
   if (playMode !== "cpu" || !currentGame || currentGame.winner || currentGame.draw) {
     return false;
   }
@@ -801,11 +801,13 @@ function newGame(kind, size = 3, startingPlayer = "X") {
   chessPromotionMove = null;
   currentGame = JSON.parse(pyodide.globals.get("create_game_json")(kind, size, startingPlayer));
   currentGame.player_names = { ...playerNames };
+  window.currentGame = currentGame;
   elements.newGameButton.disabled = false;
   elements.resetGameButton.disabled = false;
   elements.title.textContent = gameNames[kind];
   document.title = `${gameNames[kind]} | Jogos de Papel`;
-  elements.gameEyebrow.textContent = playMode === "cpu" ? "1 JOGADOR · VS COMPUTADOR" : "DUELO LOCAL";
+  const isP2P = window.P2PManager && typeof window.P2PManager.isConnected === "function" && window.P2PManager.isConnected();
+  elements.gameEyebrow.textContent = isP2P ? "DUELO WI-FI · P2P" : playMode === "cpu" ? "1 JOGADOR · VS COMPUTADOR" : "DUELO LOCAL";
   elements.gameContent.hidden = false;
   window.scrollTo({ top: 0, behavior: "smooth" });
   renderGame();
@@ -1206,9 +1208,9 @@ function resetGame() {
   }
 }
 
-function confirmGameReset() {
+function confirmGameReset({ fromRemoteP2P = false } = {}) {
   if (!currentGame) return;
-  if (elements.resetDialog.open) elements.resetDialog.close();
+  if (elements.resetDialog && elements.resetDialog.open) elements.resetDialog.close();
   const kind = currentGame.kind;
   const size = currentGame.columns || 3;
   scores[kind] = { X: 0, O: 0 };
@@ -1216,10 +1218,13 @@ function confirmGameReset() {
   sizeSelectionLocked.delete(kind);
   const startingPlayer = (kind === "hangman" && playMode === "cpu") ? "O" : "X";
   newGame(kind, size, startingPlayer);
+  if (!fromRemoteP2P && window.P2PManager && window.P2PManager.isConnected()) {
+    window.P2PManager.sendMessage({ type: "RESET_GAME" });
+  }
   if (scoresSaved) showToast("Jogo e placar zerados.");
 }
 
-function startNewMatch() {
+function startNewMatch({ fromRemoteP2P = false } = {}) {
   if (!currentGame) return;
   let startingPlayer = currentGame.starting_player === "X" ? "O" : "X";
   if (currentGame.kind === "hangman" && playMode === "cpu") {
@@ -1227,14 +1232,28 @@ function startNewMatch() {
   }
   sizeSelectionLocked.add(currentGame.kind);
   newGame(currentGame.kind, currentGame.columns || 3, startingPlayer);
+  if (!fromRemoteP2P && window.P2PManager && window.P2PManager.isConnected()) {
+    window.P2PManager.sendMessage({ type: "NEW_MATCH" });
+  }
   const message = currentGame.kind === "hangman"
     ? (playMode === "cpu" ? "Nova palavra sorteada pelo computador! Placar mantido." : `${getPlayerName(startingPlayer)} escolhe a palavra na nova partida. Placar mantido.`)
     : `${getPlayerName(startingPlayer)} começa a nova partida. Placar mantido.`;
   showToast(message);
 }
 
-function playMove(move, { deferRaceAnimation = false } = {}) {
+function isP2PBlocked() {
+  if (window.P2PManager && window.P2PManager.isConnected()) {
+    return !window.P2PManager.isMyTurn();
+  }
+  return false;
+}
+
+function playMove(move, { deferRaceAnimation = false, fromRemoteP2P = false } = {}) {
   try {
+    if (!fromRemoteP2P && isP2PBlocked()) {
+      showToast(`Aguarde a jogada de ${getPlayerName(currentGame.current_player)}...`);
+      return;
+    }
     const previousGame = currentGame;
     const previousWinner = currentGame.winner;
     currentGame = JSON.parse(
@@ -1243,8 +1262,14 @@ function playMove(move, { deferRaceAnimation = false } = {}) {
         JSON.stringify(move),
       ),
     );
+    window.currentGame = currentGame;
     if (gameHasMoves(currentGame)) sizeSelectionLocked.add(currentGame.kind);
     recordWinner(previousWinner, currentGame.winner);
+
+    if (!fromRemoteP2P && window.P2PManager && window.P2PManager.isConnected()) {
+      window.P2PManager.sendMessage({ type: "MOVE", move });
+    }
+
     if (previousGame.kind === "board-race" && move.action === "roll" && currentGame.last_roll) {
       if (deferRaceAnimation) {
         raceVisualPositions = { ...previousGame.positions };
@@ -1674,6 +1699,7 @@ function recordWinner(previousWinner, winner) {
 }
 
 function renderGame() {
+  if (!currentGame) return;
   const isTicTacToe = currentGame.kind === "tic-tac-toe";
   const isDotsAndBoxes = currentGame.kind === "dots-and-boxes";
   const isHangman = currentGame.kind === "hangman";
@@ -1724,8 +1750,13 @@ function renderGame() {
     playerRow.setAttribute("aria-label", `${getPlayerName(mark)}${isTurn ? ", jogada pendente" : ""}`);
   }
   elements.message.textContent = getGameMessage();
-  const isCpu = playMode === "cpu";
-  const defaultTurnHint = isCpu ? "Você está jogando contra o computador." : "Passe o dispositivo para o próximo jogador.";
+  const isP2P = window.P2PManager && typeof window.P2PManager.isConnected === "function" && window.P2PManager.isConnected();
+  const isCpu = !isP2P && playMode === "cpu";
+  const defaultTurnHint = isP2P
+    ? (window.P2PManager.isMyTurn() ? "É a sua vez de jogar! 📡" : "Aguardando a jogada do oponente via Wi-Fi... 📡")
+    : isCpu
+      ? "Você está jogando contra o computador."
+      : "Passe o dispositivo para o próximo jogador.";
   document.querySelector(".turn-hint").textContent = currentGame.kind === "hangman"
     ? isCpu ? "Adivinhe a palavra secreta sorteada pelo computador." : "Passe o dispositivo na troca de papéis; a palavra fica escondida durante os palpites."
     : isBoardRace
@@ -1735,9 +1766,19 @@ function renderGame() {
       : defaultTurnHint;
 
   if (elements.modeToggle) {
-    elements.modeToggle.textContent = isCpu ? "🤖 vs Computador" : "👥 2 Jogadores";
-    elements.modeToggle.classList.toggle("is-cpu-active", isCpu);
-    elements.modeToggle.setAttribute("title", `Alternar modo (atual: ${isCpu ? "Computador" : "2 Jogadores"})`);
+    if (isP2P) {
+      elements.modeToggle.textContent = "📡 Wi-Fi (P2P)";
+      elements.modeToggle.classList.remove("is-cpu-active");
+      elements.modeToggle.classList.add("is-p2p-active");
+      elements.modeToggle.disabled = true;
+      elements.modeToggle.setAttribute("title", "Duelo Wi-Fi (P2P) Ativo");
+    } else {
+      elements.modeToggle.disabled = false;
+      elements.modeToggle.textContent = isCpu ? "🤖 vs Computador" : "👥 2 Jogadores";
+      elements.modeToggle.classList.toggle("is-cpu-active", isCpu);
+      elements.modeToggle.classList.remove("is-p2p-active");
+      elements.modeToggle.setAttribute("title", `Alternar modo (atual: ${isCpu ? "Computador" : "2 Jogadores"})`);
+    }
   }
 
   checkTriggerComputerMove();
@@ -1761,13 +1802,13 @@ function renderGameOptions() {
 
 function renderTicTacToe() {
   const winningCells = new Set(currentGame.winning_line || []);
-  const isCpuBlocked = isComputerTurn();
+  const isBlocked = isComputerTurn() || isP2PBlocked();
   currentGame.board.forEach((mark, index) => {
     const cell = document.createElement("button");
     cell.type = "button";
     cell.className = `tic-cell${mark ? ` mark-${mark.toLowerCase()}` : ""}${winningCells.has(index) ? " winning-cell" : ""}`;
     cell.textContent = mark || "";
-    cell.disabled = Boolean(mark || currentGame.winner || currentGame.draw || isCpuBlocked);
+    cell.disabled = Boolean(mark || currentGame.winner || currentGame.draw || isBlocked);
     cell.setAttribute("aria-label", `Casa ${index + 1}${mark ? `, ${mark}` : ", vazia"}`);
     cell.addEventListener("click", () => playMove({ index }));
     elements.board.append(cell);
@@ -2162,7 +2203,7 @@ function renderChess() {
 
   const lastMoveFrom = currentGame.last_move?.from;
   const lastMoveTo = currentGame.last_move?.to;
-  const isCpuBlocked = isComputerTurn();
+  const isBlocked = isComputerTurn() || isP2PBlocked();
 
   for (let r = 0; r < 8; r++) {
     for (let c = 0; c < 8; c++) {
@@ -2228,7 +2269,7 @@ function renderChess() {
         }
       }
 
-      square.disabled = Boolean(currentGame.winner || currentGame.draw || isCpuBlocked);
+      square.disabled = Boolean(currentGame.winner || currentGame.draw || isBlocked);
       square.addEventListener("click", () => handleChessSquareClick(r, c));
 
       grid.append(square);
@@ -2241,7 +2282,7 @@ function renderChess() {
 }
 
 function handleChessSquareClick(r, c) {
-  if (currentGame.winner || currentGame.draw || isComputerTurn()) return;
+  if (currentGame.winner || currentGame.draw || isComputerTurn() || isP2PBlocked()) return;
 
   if (chessSelectedSquare) {
     const [fromR, fromC] = chessSelectedSquare;
@@ -2675,7 +2716,7 @@ function createEdgeButton(className, used, label, move) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = `${className}${used ? " edge-used" : ""}`;
-  button.disabled = Boolean(used || currentGame.winner || isComputerTurn());
+  button.disabled = Boolean(used || currentGame.winner || isComputerTurn() || isP2PBlocked());
   button.setAttribute("aria-label", label);
   button.addEventListener("click", () => playMove(move));
   return button;
@@ -2684,6 +2725,13 @@ function createEdgeButton(className, used, label, move) {
 function getGameMessage() {
   const { current_player: player, winner, draw, kind, owners } = currentGame;
   const isCpu = playMode === "cpu";
+  const isP2P = window.P2PManager && window.P2PManager.isConnected();
+
+  if (isP2P && !winner && !draw) {
+    if (!window.P2PManager.isMyTurn()) {
+      return `Aguardando a jogada de ${getPlayerName(player)}... 📡`;
+    }
+  }
   if (kind === "chess") {
     if (winner === "draw" || draw) {
       if (currentGame.draw_reason === "stalemate") return "Empate por Afogamento (Rei afogado)!";
@@ -2768,6 +2816,9 @@ function initializeHomePage() {
   updateHomeModeUI();
   renderGameCards();
   setupGameFilters();
+  if (window.P2PManager && typeof window.P2PManager.initUI === "function") {
+    window.P2PManager.initUI();
+  }
 
   if (elements.modeP2P) {
     elements.modeP2P.addEventListener("click", () => {
@@ -2831,6 +2882,9 @@ function initializeGamePage() {
   if (game.kind === "board-race") {
     elements.raceFloatingDie.addEventListener("click", startRaceRoll);
     initializeRaceBoardNavigation();
+  }
+  if (window.P2PManager && typeof window.P2PManager.initUI === "function") {
+    window.P2PManager.initUI();
   }
   return game;
 }
@@ -3371,6 +3425,11 @@ async function start() {
   // Registra Service Worker de forma não-bloqueante
   registerServiceWorker();
 
+  // Inicializa o módulo P2P / Wi-Fi
+  if (window.P2PManager && typeof window.P2PManager.initUI === "function") {
+    window.P2PManager.initUI();
+  }
+
   // Listener para atualizar badges offline caso a conexão caia ou volte
   window.addEventListener("online", () => {
     updateAllOfflineBadges();
@@ -3412,6 +3471,39 @@ async function start() {
     setGameLoadingError("Falha ao inicializar partida", "Conecte-se à internet uma vez para carregar o motor Python.");
     showToast("Conecte-se à internet uma vez para carregar o motor Python.");
   }
+}
+
+// Exposição global para interoperabilidade de módulos (ex: P2PManager)
+try {
+  Object.defineProperty(window, "playerNames", {
+    get: () => playerNames,
+    set: (val) => { playerNames = val; },
+    configurable: true,
+  });
+  Object.defineProperty(window, "currentGame", {
+    get: () => currentGame,
+    set: (val) => { currentGame = val; },
+    configurable: true,
+  });
+  window.playMove = playMove;
+  window.newGame = newGame;
+  window.startNewMatch = startNewMatch;
+  window.confirmGameReset = confirmGameReset;
+  window.renderGame = renderGame;
+  window.savePlayerNames = savePlayerNames;
+  window.savePlayMode = savePlayMode;
+  window.setPlayMode = function (mode) {
+    savePlayMode(mode);
+    if (pageType === "home") {
+      updateHomeModeUI();
+    }
+    if (currentGame) {
+      renderGame();
+    }
+  };
+  window.showToast = showToast;
+} catch (e) {
+  Logger.warn("App", "Aviso ao registrar propriedades em window:", e);
 }
 
 start();

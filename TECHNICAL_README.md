@@ -16,7 +16,9 @@ Aplicação estática sem backend de aplicação. A interface é feita em HTML, 
 - `src/games/chess.py`: estado, lances legais, roque, en passant, promoção, xeque, xeque-mate e regras de empate do Xadrez.
 - `src/games/__init__.py`: interface pública e fábrica de jogos, mantendo os métodos usados pela interface e pelos testes.
 - `src/hangman-words.json`: catálogo com mais de 100 palavras e dicas temáticas em formato chave-valor (palavra: dica) consumido pelo Jogo da forca.
-- `src/styles.css`: sistema de design com tokens CSS, paleta Dark Arcade / Bento grid, efeitos glassmorphism, micro-interações táteis, modo de tela cheia focado na arena de jogo e responsividade adaptativa para mobile, tablet e desktop. Na home, o breakpoint de até 768px transforma os cards em linhas compactas com arte lateral e mantém os filtros em uma faixa horizontal rolável para reduzir a altura da galeria. Na tela de jogo, o modo tela cheia usa um contêiner flexível sem overflow externo, redimensiona tabuleiros quadrados conforme o menor espaço disponível e evita barras laterais ou verticais desnecessárias. O painel também compacta o cabeçalho e os controles no mobile.
+- `src/qrcode.js`: gerador de QR Code ISO/IEC 18004 100% offline em JavaScript puro (sem bibliotecas externas) para renderização em `<canvas>`.
+- `src/p2p.js`: gerenciador WebRTC DataChannel serverless (`P2PManager`) para partidas P2P em rede Wi-Fi local sem backend de sinalização; troca de Offer/Answer em Base64 compactado com QR Code, scanner via câmera (`BarcodeDetector` / `getUserMedia`) e botões de cópia para a área de transferência.
+- `src/styles.css`: sistema de design com tokens CSS, paleta Dark Arcade / Bento grid, efeitos glassmorphism, micro-interações táteis, modo de tela cheia focado na arena de jogo, modais e componentes de pareamento P2P (QR Code, scanner de câmera e painéis de status) e responsividade adaptativa para mobile, tablet e desktop. Na home, o breakpoint de até 768px transforma os cards em linhas compactas com arte lateral e mantém os filtros em uma faixa horizontal rolável para reduzir a altura da galeria. Na tela de jogo, o modo tela cheia usa um contêiner flexível sem overflow externo, redimensiona tabuleiros quadrados conforme o menor espaço disponível e evita barras laterais ou verticais desnecessárias. O painel também compacta o cabeçalho e os controles no mobile.
 - `src/updater.js`: verificação de atualizações via `version.json`, diálogo de nova versão e acionador de download do APK em qualquer dispositivo.
 - `version.json`: manifesto público com versão, código de versão, notas e URL do binário `.apk` publicado no GitHub Releases.
 - `assets/icon.svg` e `generate_icons.py`: identidade visual do app e geração dos PNGs usados pelo navegador, PWA e build Android.
@@ -44,6 +46,28 @@ O modo de jogo contra o computador opera de forma totalmente desacoplada de rede
 - **Corrida das Casas:** Rolagem automatizada e cadenciada do dado no turno do computador.
 - **Xadrez:** Lógica clássica de prioridades em JavaScript (buscar xeque-mate em 1 lance -> capturar peça adversária de maior valor -> lance legal aleatório).
 - **Fluxo e Interações:** O método `checkTriggerComputerMove()` monitora o estado e dispara a ação da máquina com delay de ~500ms para simular tempo de resposta natural, bloqueando cliques do usuário enquanto o computador joga.
+
+### Modo 2 Jogadores em Rede Local / Wi-Fi (P2P WebRTC Serverless)
+
+A conectividade multiplayer entre dois dispositivos na mesma rede Wi-Fi ou rede local é implementada de forma 100% serverless através da API nativa WebRTC (`RTCPeerConnection` + `RTCDataChannel`):
+
+1. **Arquitetura Serverless de Sinalização:** O Host cria uma `RTCPeerConnection` e gera uma Offer SDP compacta após o término da coleta de ICE candidates locais (`iceGatheringState === "complete"`).
+2. **Compactação e Formato de Troca:** O SDP completo é serializado em JSON e codificado em Base64 prefixado com `JJ1:OFFER` e `JJ1:ANSWER`.
+3. **QR Code e Privacidade na Interface:**
+   - O código Base64 é renderizado graficamente em elementos `<canvas>` (`#p2p-qrcode-canvas` e `#p2p-qrcode-canvas-guest`) pelo módulo autônomo `src/qrcode.js`.
+   - O texto bruto da sinalização não é exposto na interface visual do usuário para manter a UI limpa e amigável.
+   - Um botão `📋 Copiar Código` transfere a string Base64 diretamente para a área de transferência com fallback multiplataforma para origens HTTP/Inseguras (`navigator.clipboard` e `execCommand`).
+   - Botões dedicados `📋 Colar` nos formulários de entrada permitem colar rapidamente o código sem depender do menu de contexto do navegador.
+   - O código bruto e eventos de handshake são registrados detalhadamente no módulo de telemetria `Logger.info("P2P", ...)` e no console de desenvolvedor.
+4. **Scanner por Câmera e Fallback:** O Guest pode ler o QR Code diretamente pela câmera utilizando `BarcodeDetector` com fallback para processamento frame-a-frame de imagem ou colar o código recebido em um campo de texto.
+5. **Sincronização em Tempo Real:** Uma vez estabelecido o canal `RTCDataChannel` ("joga-junto-p2p"), o `P2PManager` sincroniza:
+   - Handshake de nomes dos jogadores (`NAME_SYNC`).
+   - Jogadas em tempo real (`MOVE` com payload `{ action, ...args }`), acionando os métodos de tabuleiro do jogo aberto.
+   - Ações de ciclo de vida (`NEW_MATCH`, `RESET_GAME`).
+   - Forçamento automático e bidirecional do modo de jogo para `pvp` (`setPlayMode("pvp")`), desativando o robô CPU e qualquer timer de jogada do computador (`isComputerTurn() = false` sob conexão ativa).
+   - Bloqueio de alternância acidental para o modo CPU no botão de modo da arena (`is-p2p-active` e estado desabilitado).
+   - Proteção de segurança contra referências nulas (`!currentGame`) em conexões iniciadas fora da arena de jogo.
+   - Controle rígido de turnos no cliente (`isP2PBlocked()`), garantindo que cada participante só consiga interagir no tabuleiro quando for a sua vez de jogar.
 
 ## Dependências e recursos externos
 
@@ -89,7 +113,7 @@ O Firebase Hosting fornece HTTPS, necessário para instalação do PWA e service
 - **Barra de Progresso Visual de 0% a 100% (`setGameLoadingProgress` no `src/app.js`):** Na tela de jogo (`game.html`), durante a execução de `loadPyodideEngine()`, um componente dedicado exibe o progresso percentual (10% -> 25% -> 50% -> 70% -> 88% -> 95% -> 100%) com trilha animada neon e texto descritivo de cada estágio (download de scripts, compilação WebAssembly, injeção dos módulos Python no FS virtual e importação da ponte de regras).
 - **Menu Flutuante Expansível de Instalação (`setupInstallFabMenu` no `src/app.js`):** Os botões de PWA e APK ficam compactados em um FAB trigger (`#install-fab-trigger`) no canto inferior esquerdo. Ao ser acionado, expande o menu com animação suave e suporte a fechamento ao clicar fora, teclar `Escape` ou interagir com uma opção.
 - Sistema de Logs em Tempo de Execução (`Logger` no `src/app.js`): armazena até 300 eventos estruturados em memória (`window.AppLogger.getLogs()` ou `window.getAppLogs()`) com níveis `INFO`, `WARN`, `ERROR` e `DEBUG`, formatados com timestamp e estilo no console para facilitar diagnósticos remotos e auditorias de inicialização.
-- O `service-worker.js` usa caches versionados (`joga-junto-shell-v34` e `joga-junto-runtime-v1`). Incremente o nome do shell quando alterar os arquivos essenciais do app. A instalação utiliza `Promise.allSettled` para garantir resiliência caso algum ativo estático falhe.
+- O `service-worker.js` usa caches versionados (`joga-junto-shell-v35` e `joga-junto-runtime-v1`). Incremente o nome do shell quando alterar os arquivos essenciais do app. A instalação utiliza `Promise.allSettled` para garantir resiliência caso algum ativo estático falhe.
 
 ## PWA e cache
 

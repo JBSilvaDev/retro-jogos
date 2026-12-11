@@ -57,6 +57,7 @@
 
         <div class="mode-selector-container" role="radiogroup" aria-label="Modo de Jogo">
           <button id="mode-p2p" class="mode-select-btn is-active" type="button" role="radio" aria-checked="true">👥 2 Jogadores (Local)</button>
+          <button id="mode-wifi-btn" class="mode-select-btn" type="button" role="radio" aria-checked="false">📡 2 Jogadores (Wi-Fi / P2P)</button>
           <button id="mode-cpu" class="mode-select-btn" type="button" role="radio" aria-checked="false">🤖 1 Jogador (vs Computador)</button>
         </div>
 
@@ -140,7 +141,123 @@
       </button>
     </div>
 
+    <dialog id="p2p-modal-dialog" class="p2p-modal-dialog app-dialog" aria-labelledby="p2p-dialog-title">
+      <div class="dialog-content p2p-dialog-content">
+        <div class="p2p-dialog-header">
+          <div>
+            <p class="eyebrow">MULTIPLAYER LOCAL (SEM SERVIDOR)</p>
+            <h3 id="p2p-dialog-title">Jogar na mesma rede Wi-Fi</h3>
+          </div>
+          <button id="p2p-close-dialog-btn" class="p2p-close-btn" type="button" aria-label="Fechar janela">✕</button>
+        </div>
+
+        <div id="p2p-scanner-container" class="p2p-scanner-container" hidden>
+          <video id="p2p-scanner-video" class="p2p-scanner-video" playsinline muted autoplay></video>
+          <p class="p2p-scanner-hint">Aponte a câmera para o QR Code na tela do outro aparelho</p>
+        </div>
+
+        <!-- Etapa 1: Escolha Inicial -->
+        <div class="p2p-step-section" data-p2p-step="initial">
+          <p class="dialog-desc">Conecte dois celulares ou computadores na mesma rede Wi-Fi ou próximos para jogarem juntos em telas separadas.</p>
+          <div class="p2p-choice-actions">
+            <button id="p2p-action-create-room" class="p2p-main-btn p2p-btn-host" type="button">
+              <span class="p2p-btn-icon" aria-hidden="true">👑</span>
+              <strong>Criar Sala</strong>
+              <small>Gera o QR Code e joga como Jogador X</small>
+            </button>
+            <button id="p2p-action-join-room" class="p2p-main-btn p2p-btn-guest" type="button">
+              <span class="p2p-btn-icon" aria-hidden="true">📱</span>
+              <strong>Entrar em Sala</strong>
+              <small>Escaneia o QR Code e joga como Jogador O</small>
+            </button>
+          </div>
+        </div>
+
+        <!-- Etapa 2: Host gerou Oferta -->
+        <div class="p2p-step-section" data-p2p-step="host-offer-ready" hidden>
+          <p class="dialog-desc">Mostre o QR Code abaixo para o Jogador 2 escanear ou copie o código da sala para enviar:</p>
+          <div class="p2p-qr-wrapper">
+            <canvas id="p2p-qrcode-canvas" class="p2p-qrcode-canvas" width="220" height="220" aria-label="QR Code da sala"></canvas>
+          </div>
+          <div class="p2p-code-actions">
+            <button class="button button-primary p2p-copy-btn" type="button">
+              <span aria-hidden="true">📋</span> Copiar Código da Sala
+            </button>
+          </div>
+          <hr class="p2p-divider">
+          <p class="p2p-sub-desc">Após o Convidado ler o código, ele exibirá uma <strong>Resposta</strong>. Escaneie ou cole-a abaixo:</p>
+          <div class="p2p-host-finish-group">
+            <button id="p2p-host-scan-answer-btn" class="button button-quiet p2p-scan-trigger-btn" type="button">📷 Escanear QR de Resposta</button>
+            <div class="p2p-or-divider"><span>OU</span></div>
+            <form id="p2p-host-paste-answer-form" class="p2p-inline-form">
+              <div class="p2p-input-wrapper">
+                <input id="p2p-host-paste-answer-input" type="text" placeholder="Cole a resposta aqui..." autocomplete="off">
+                <button id="p2p-host-paste-btn" class="p2p-paste-btn" type="button" title="Colar código" aria-label="Colar código">📋 Colar</button>
+              </div>
+              <button class="button button-primary" type="submit">Conectar</button>
+            </form>
+          </div>
+          <button class="button button-quiet p2p-back-step-btn" type="button">← Voltar</button>
+        </div>
+
+        <!-- Etapa 3: Guest lendo ou colando Oferta -->
+        <div class="p2p-step-section" data-p2p-step="guest-input" hidden>
+          <p class="dialog-desc">Escaneie o QR Code exibido no aparelho do Criador da Sala ou cole o código enviado:</p>
+          <div class="p2p-guest-actions">
+            <button id="p2p-guest-scan-offer-btn" class="button button-primary p2p-scan-trigger-btn" type="button">
+              <span aria-hidden="true">📷</span> Escanear QR Code da Sala
+            </button>
+            <div class="p2p-or-divider"><span>OU</span></div>
+            <form id="p2p-guest-paste-offer-form" class="p2p-inline-form">
+              <div class="p2p-input-wrapper">
+                <input id="p2p-guest-paste-offer-input" type="text" placeholder="Cole o código da sala aqui..." autocomplete="off" required>
+                <button id="p2p-guest-paste-btn" class="p2p-paste-btn" type="button" title="Colar código" aria-label="Colar código">📋 Colar</button>
+              </div>
+              <button class="button button-primary" type="submit">Entrar</button>
+            </form>
+          </div>
+          <button class="button button-quiet p2p-back-step-btn" type="button">← Voltar</button>
+        </div>
+
+        <!-- Etapa 4: Guest gerou Resposta -->
+        <div class="p2p-step-section" data-p2p-step="guest-answer-ready" hidden>
+          <p class="dialog-desc">Mostre este QR Code para o Criador da Sala escanear ou copie a resposta e envie:</p>
+          <div class="p2p-qr-wrapper">
+            <canvas id="p2p-qrcode-canvas-guest" class="p2p-qrcode-canvas" width="220" height="220" aria-label="QR Code da resposta"></canvas>
+          </div>
+          <div class="p2p-code-actions">
+            <button class="button button-primary p2p-copy-btn" type="button">
+              <span aria-hidden="true">📋</span> Copiar Resposta
+            </button>
+          </div>
+          <p class="p2p-wait-note">⏳ Aguardando o Criador confirmar a conexão...</p>
+          <button class="button button-quiet p2p-back-step-btn" type="button">← Voltar</button>
+        </div>
+
+        <!-- Etapa 5: Conectando -->
+        <div class="p2p-step-section" data-p2p-step="connecting" hidden>
+          <div class="p2p-connecting-state">
+            <div class="p2p-spinner" aria-hidden="true"></div>
+            <p><strong>Estabelecendo conexão direta...</strong></p>
+            <p class="p2p-sub-desc">Sincronizando os dispositivos na rede Wi-Fi.</p>
+          </div>
+        </div>
+
+        <!-- Etapa 6: Conectado com Sucesso -->
+        <div class="p2p-step-section" data-p2p-step="connected-status" hidden>
+          <div class="p2p-connected-card">
+            <span class="p2p-success-badge" aria-hidden="true">🎉</span>
+            <h4>Conexão Wi-Fi Ativa</h4>
+            <p class="dialog-desc">Vocês estão conectados diretamente via P2P. Cada jogada é transmitida instantaneamente.</p>
+            <button id="p2p-disconnect-btn" class="button button-quiet" type="button">Encerrar Conexão Wi-Fi</button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
     <script src="./src/updater.js"></script>
+    <script src="./src/qrcode.js"></script>
+    <script src="./src/p2p.js"></script>
     <script src="./src/app.js"></script>
   </body>
 </html>

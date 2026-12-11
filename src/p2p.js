@@ -1,0 +1,904 @@
+/**
+ * Módulo de Multiplayer P2P (Wi-Fi / WebRTC DataChannel) para Jogos de Papel
+ * Permite dois dispositivos na mesma rede Wi-Fi / Local jogarem juntos sem servidor.
+ */
+
+const P2PManager = (function () {
+  let peerConnection = null;
+  let dataChannel = null;
+  let role = null; // 'host' (X) ou 'guest' (O)
+  let status = "disconnected"; // 'disconnected' | 'creating' | 'joining' | 'connected'
+  let pendingOfferCode = "";
+  let pendingAnswerCode = "";
+  let cameraStream = null;
+  let cameraScanInterval = null;
+
+  function p2pLog(level, ...args) {
+    if (typeof Logger !== "undefined" && typeof Logger[level] === "function") {
+      Logger[level]("P2P", ...args);
+    } else {
+      const fn = console[level] || console.log;
+      fn("[P2P]", ...args);
+    }
+  }
+
+  const RTC_CONFIG = {
+    iceServers: [
+      { urls: "stun:stun.l.google.com:19302" },
+      { urls: "stun:stun1.l.google.com:19302" },
+    ],
+  };
+
+  /**
+   * Compacta dados essenciais do SDP para gerar payloads ultracurtos para o QR Code
+   */
+  function compressSdpData(sdp, type, extra = {}) {
+    const ufragMatch = sdp.match(/a=ice-ufrag:([^\r\n]+)/);
+    const pwdMatch = sdp.match(/a=ice-pwd:([^\r\n]+)/);
+    const fpMatch = sdp.match(/a=fingerprint:([^\r\n]+)/);
+    const setupMatch = sdp.match(/a=setup:([^\r\n]+)/);
+    const candidates = [];
+    const candRegex = /a=candidate:([^\r\n]+)/g;
+    let m;
+    while ((m = candRegex.exec(sdp)) !== null) {
+      candidates.push(m[1]);
+    }
+    return {
+      t: type,
+      u: ufragMatch ? ufragMatch[1] : "",
+      p: pwdMatch ? pwdMatch[1] : "",
+      f: fpMatch ? fpMatch[1] : "",
+      s: setupMatch ? setupMatch[1] : (type === "offer" ? "actpass" : "active"),
+      c: candidates,
+      ...extra,
+    };
+  }
+
+  /**
+   * Reconstrói o SDP completo a partir do payload compacto ou retorna o SDP original
+   */
+  function reconstructSdp(data) {
+    if (data.sdp) return data.sdp;
+    const lines = [
+      "v=0",
+      "o=- 5500000000000000000 2 IN IP4 127.0.0.1",
+      "s=-",
+      "t=0 0",
+      "a=group:BUNDLE 0",
+      "a=extmap-allow-mixed",
+      "a=msid-semantic: WMS",
+      "m=application 9 UDP/DTLS/SCTP webrtc-datachannel",
+      "c=IN IP4 0.0.0.0",
+      `a=ice-ufrag:${data.u || ""}`,
+      `a=ice-pwd:${data.p || ""}`,
+      "a=ice-options:trickle",
+      `a=fingerprint:${data.f || ""}`,
+      `a=setup:${data.s || (data.t === "offer" ? "actpass" : "active")}`,
+      "a=mid:0",
+      "a=sctp-port:5000",
+      "a=max-message-size:262144",
+    ];
+    if (Array.isArray(data.c)) {
+      for (const cand of data.c) {
+        lines.push(`a=candidate:${cand}`);
+      }
+    }
+    return lines.join("\r\n") + "\r\n";
+  }
+
+  /**
+   * Converte string UTF-8 para Base64 de forma segura
+   */
+  function utf8ToBase64(str) {
+    if (typeof TextEncoder !== "undefined") {
+      const bytes = new TextEncoder().encode(str);
+      let binary = "";
+      const len = bytes.byteLength;
+      for (let i = 0; i < len; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binary);
+    }
+    return btoa(unescape(encodeURIComponent(str)));
+  }
+
+  /**
+   * Converte Base64 para string UTF-8 com suporte a múltiplos fallbacks
+   */
+  function base64ToUtf8(b64) {
+    let clean = String(b64 || "").replace(/\s+/g, "").replace(/ /g, "+");
+    while (clean.length % 4 !== 0) {
+      clean += "=";
+    }
+    const binary = atob(clean);
+    if (typeof TextDecoder !== "undefined") {
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return new TextDecoder("utf-8").decode(bytes);
+    }
+    return decodeURIComponent(escape(binary));
+  }
+
+  /**
+   * Converte objeto para código de conexão Base64 compacto
+   */
+  function encodeSignalingData(prefix, data) {
+    try {
+      const jsonStr = JSON.stringify(data);
+      const b64 = utf8ToBase64(jsonStr);
+      return `${prefix}:${b64}`;
+    } catch (err) {
+      p2pLog("error", "Erro ao codificar sinal P2P:", err);
+      return "";
+    }
+  }
+
+  /**
+   * Decodifica código de conexão Base64 para objeto
+   */
+  function decodeSignalingData(expectedPrefix, codeString) {
+    try {
+      const trimmed = String(codeString || "").trim();
+      if (!trimmed) throw new Error("Código vazio fornecido.");
+
+      let clean = trimmed.replace(/^["']|["']$/g, "").trim();
+
+      // Extrai a parte Base64 após o último ':'
+      let b64 = clean;
+      if (clean.includes(":")) {
+        const parts = clean.split(":");
+        b64 = parts[parts.length - 1];
+      }
+
+      let jsonStr = "";
+      try {
+        jsonStr = base64ToUtf8(b64);
+      } catch (e1) {
+        try {
+          jsonStr = decodeURIComponent(escape(atob(b64.replace(/\s+/g, "").replace(/ /g, "+"))));
+        } catch (e2) {
+          jsonStr = atob(b64.replace(/\s+/g, "").replace(/ /g, "+"));
+        }
+      }
+
+      return JSON.parse(jsonStr);
+    } catch (err) {
+      p2pLog("error", "Erro ao decodificar sinal P2P:", err);
+      throw err;
+    }
+  }
+
+  /**
+   * Aguarda a coleta de todos os candidatos ICE (ou timeout de 2s)
+   */
+  function waitForIceGathering(pc) {
+    return new Promise((resolve) => {
+      if (pc.iceGatheringState === "complete") {
+        resolve();
+        return;
+      }
+      function checkState() {
+        if (pc.iceGatheringState === "complete") {
+          pc.removeEventListener("icegatheringstatechange", checkState);
+          resolve();
+        }
+      }
+      pc.addEventListener("icegatheringstatechange", checkState);
+      // Timeout de segurança para redes locais onde o gathering é quase instantâneo
+      setTimeout(() => {
+        pc.removeEventListener("icegatheringstatechange", checkState);
+        resolve();
+      }, 2200);
+    });
+  }
+
+  /**
+   * Configura listeners no DataChannel
+   */
+  function setupDataChannel(channel) {
+    dataChannel = channel;
+    dataChannel.onopen = () => {
+      status = "connected";
+      Logger.info("P2P", "Canal de dados WebRTC aberto com sucesso!");
+      updateConnectionStatusUI();
+      onConnected();
+    };
+
+    dataChannel.onclose = () => {
+      p2pLog("warn", "Canal de dados WebRTC foi desconectado.");
+      cleanup();
+      updateConnectionStatusUI();
+      if (typeof window.showToast === "function") {
+        window.showToast("Conexão Wi-Fi/P2P encerrada.");
+      }
+    };
+
+    dataChannel.onerror = (err) => {
+      p2pLog("error", "Erro no canal de dados WebRTC:", err);
+    };
+
+    dataChannel.onmessage = (event) => {
+      try {
+        const msg = JSON.parse(event.data);
+        handleIncomingMessage(msg);
+      } catch (err) {
+        p2pLog("error", "Falha ao processar mensagem recebida:", err);
+      }
+    };
+  }
+
+  /**
+   * Trata mensagens recebidas pelo DataChannel
+   */
+  function handleIncomingMessage(msg) {
+    p2pLog("debug", "Mensagem recebida do oponente:", msg.type);
+    if (msg.type === "HANDSHAKE") {
+      if (typeof window.setPlayMode === "function") {
+        window.setPlayMode("pvp");
+      } else if (typeof window.savePlayMode === "function") {
+        window.savePlayMode("pvp");
+      }
+      if (msg.playerName) {
+        if (role === "host") {
+          window.playerNames.O = msg.playerName;
+        } else {
+          window.playerNames.X = msg.playerName;
+        }
+        if (typeof window.savePlayerNames === "function") window.savePlayerNames();
+        if (window.currentGame && typeof window.renderGame === "function") window.renderGame();
+      }
+      if (msg.gameKind && role === "guest" && window.currentGame?.kind !== msg.gameKind) {
+        if (typeof window.newGame === "function") {
+          window.newGame(msg.gameKind, msg.size || 3, "X");
+        }
+      }
+    } else if (msg.type === "MOVE") {
+      if (typeof window.playMove === "function") {
+        window.playMove(msg.move, { fromRemoteP2P: true });
+      }
+    } else if (msg.type === "NEW_MATCH") {
+      if (typeof window.startNewMatch === "function") {
+        window.startNewMatch({ fromRemoteP2P: true });
+      }
+    } else if (msg.type === "RESET_GAME") {
+      if (typeof window.confirmGameReset === "function") {
+        window.confirmGameReset({ fromRemoteP2P: true });
+      }
+    }
+  }
+
+  function onConnected() {
+    closeModal();
+    if (typeof window.setPlayMode === "function") {
+      window.setPlayMode("pvp");
+    } else if (typeof window.savePlayMode === "function") {
+      window.savePlayMode("pvp");
+    }
+    const myName = role === "host" ? window.playerNames?.X || "Jogador X" : window.playerNames?.O || "Jogador O";
+    sendMessage({
+      type: "HANDSHAKE",
+      playerName: myName,
+      gameKind: window.currentGame?.kind,
+      size: window.currentGame?.columns,
+    });
+    if (typeof window.showToast === "function") {
+      window.showToast(role === "host" ? "🎉 Conectado! Você é o Jogador X (Inicia a partida)." : "🎉 Conectado! Você é o Jogador O.");
+    }
+    if (window.currentGame && typeof window.renderGame === "function") {
+      window.renderGame();
+    }
+  }
+
+  /**
+   * Envia uma mensagem via DataChannel se estiver conectado
+   */
+  function sendMessage(payload) {
+    if (dataChannel && dataChannel.readyState === "open") {
+      try {
+        dataChannel.send(JSON.stringify(payload));
+      } catch (err) {
+        p2pLog("error", "Erro ao enviar mensagem via DataChannel:", err);
+      }
+    }
+  }
+
+  /**
+   * Host: Cria uma sala de jogo e gera o código de Oferta (SDP + ICE)
+   */
+  async function createRoom() {
+    cleanup();
+    role = "host";
+    status = "creating";
+    updateConnectionStatusUI();
+
+    try {
+      peerConnection = new RTCPeerConnection(RTC_CONFIG);
+      const channel = peerConnection.createDataChannel("joga-junto-p2p");
+      setupDataChannel(channel);
+
+      const offer = await peerConnection.createOffer();
+      await peerConnection.setLocalDescription(offer);
+
+      await waitForIceGathering(peerConnection);
+
+      const offerData = compressSdpData(
+        peerConnection.localDescription.sdp,
+        peerConnection.localDescription.type,
+        {
+          playerName: window.playerNames?.X || "Jogador X",
+          gameKind: window.currentGame?.kind || "tic-tac-toe",
+        }
+      );
+
+      pendingOfferCode = encodeSignalingData("JJ1:OFFER", offerData);
+
+      // Requisito 1 & 2: O código NÃO é exibido na UI, mas vai para os logs do console
+      p2pLog("info", "[Host] Código da Sala gerado com sucesso:", pendingOfferCode);
+      console.log("%c[P2P Host Code] %s", "color: #38bdf8; font-weight: bold;", pendingOfferCode);
+
+      renderQRCode(pendingOfferCode);
+      showStepUI("host-offer-ready");
+    } catch (err) {
+      p2pLog("error", "Falha ao criar sala P2P:", err);
+      if (typeof window.showToast === "function") {
+        window.showToast("Falha ao gerar sala Wi-Fi. Tente novamente.");
+      }
+      showStepUI("initial");
+    }
+  }
+
+  /**
+   * Host: Aplica o código de Resposta recebido do Convidado
+   */
+  async function applyGuestAnswer(answerCode) {
+    try {
+      const answerData = decodeSignalingData("JJ1:ANSWER", answerCode);
+      p2pLog("info", "[Host] Aplicando Resposta do Convidado...");
+      console.log("%c[P2P Guest Answer Received] %s", "color: #4ade80; font-weight: bold;", answerCode);
+
+      await peerConnection.setRemoteDescription(new RTCSessionDescription({
+        type: answerData.t || answerData.type || "answer",
+        sdp: reconstructSdp(answerData),
+      }));
+
+      showStepUI("connecting");
+    } catch (err) {
+      p2pLog("error", "Código de resposta inválido ou expirado:", err);
+      if (typeof window.showToast === "function") {
+        window.showToast("Código de resposta inválido. Verifique e tente novamente.");
+      }
+    }
+  }
+
+  /**
+   * Guest: Processa o código de Oferta do Host e gera o código de Resposta
+   */
+  async function joinRoomWithOffer(offerCode) {
+    cleanup();
+    role = "guest";
+    status = "joining";
+    updateConnectionStatusUI();
+
+    try {
+      const offerData = decodeSignalingData("JJ1:OFFER", offerCode);
+      p2pLog("info", "[Guest] Oferta do Host decodificada com sucesso!");
+      console.log("%c[P2P Host Offer Received] %s", "color: #38bdf8; font-weight: bold;", offerCode);
+
+      peerConnection = new RTCPeerConnection(RTC_CONFIG);
+      peerConnection.ondatachannel = (event) => {
+        setupDataChannel(event.channel);
+      };
+
+      await peerConnection.setRemoteDescription(new RTCSessionDescription({
+        type: offerData.t || offerData.type || "offer",
+        sdp: reconstructSdp(offerData),
+      }));
+
+      const answer = await peerConnection.createAnswer();
+      await peerConnection.setLocalDescription(answer);
+
+      await waitForIceGathering(peerConnection);
+
+      const answerData = compressSdpData(
+        peerConnection.localDescription.sdp,
+        peerConnection.localDescription.type,
+        {
+          playerName: window.playerNames?.O || "Jogador O",
+        }
+      );
+
+      pendingAnswerCode = encodeSignalingData("JJ1:ANSWER", answerData);
+
+      // Requisito 1 & 2: O código NÃO é visível na tela, mas é logado e tem botão de copiar
+      p2pLog("info", "[Guest] Código de Resposta gerado com sucesso:", pendingAnswerCode);
+      console.log("%c[P2P Guest Code] %s", "color: #4ade80; font-weight: bold;", pendingAnswerCode);
+
+      renderQRCode(pendingAnswerCode);
+      showStepUI("guest-answer-ready");
+    } catch (err) {
+      p2pLog("error", "Erro ao entrar na sala com o código informado:", err);
+      if (typeof window.showToast === "function") {
+        window.showToast("Código de sala inválido. Verifique o QR Code ou texto colado.");
+      }
+      showStepUI("guest-input");
+    }
+  }
+
+  /**
+   * Renderiza o QR Code nos Canvas da interface P2P
+   */
+  function renderQRCode(text, targetSelector) {
+    if (!text || !window.QRCode) return;
+    const canvases = targetSelector
+      ? document.querySelectorAll(targetSelector)
+      : document.querySelectorAll("#p2p-qrcode-canvas, #p2p-qrcode-canvas-guest");
+
+    if (!canvases || canvases.length === 0) return;
+
+    canvases.forEach((canvas) => {
+      try {
+        window.QRCode.renderToCanvas(
+          {
+            text: text,
+            width: 220,
+            height: 220,
+            colorDark: "#0c101a",
+            colorLight: "#ffffff",
+            correctLevel: window.QRCode.QRErrorCorrectLevel.L,
+          },
+          canvas
+        );
+      } catch (err) {
+        p2pLog("error", "Falha ao desenhar QR Code no canvas:", err);
+      }
+    });
+  }
+
+  /**
+   * Helper ultra-robusto para copiar texto para a área de transferência
+   */
+  async function copyTextToClipboard(text) {
+    if (!text) return false;
+    let succeeded = false;
+
+    // 1. Tenta API moderna navigator.clipboard (funciona em HTTPS e localhost)
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      try {
+        await navigator.clipboard.writeText(text);
+        succeeded = true;
+      } catch (e) {
+        p2pLog("debug", "navigator.clipboard.writeText falhou, tentando fallback...", e);
+      }
+    }
+
+    // 2. Fallback via textarea inserida DENTRO do modal ativo (evita bloqueio inert de showModal no dialog)
+    if (!succeeded) {
+      try {
+        const targetContainer =
+          document.querySelector("#p2p-modal-dialog[open]") ||
+          document.querySelector("dialog[open]") ||
+          document.body;
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.top = "0";
+        textarea.style.left = "0";
+        textarea.style.width = "2em";
+        textarea.style.height = "2em";
+        textarea.style.padding = "0";
+        textarea.style.border = "none";
+        textarea.style.outline = "none";
+        textarea.style.boxShadow = "none";
+        textarea.style.background = "transparent";
+        textarea.style.opacity = "0.01";
+        textarea.style.zIndex = "-1";
+
+        targetContainer.appendChild(textarea);
+        textarea.focus({ preventScroll: true });
+        textarea.select();
+        textarea.setSelectionRange(0, text.length);
+
+        succeeded = document.execCommand("copy");
+        targetContainer.removeChild(textarea);
+      } catch (err) {
+        p2pLog("warn", "Fallback execCommand copy falhou:", err);
+      }
+    }
+
+    return succeeded;
+  }
+
+  function triggerButtonFeedback(btn, feedbackText) {
+    if (!btn) return;
+    const originalText = btn.innerHTML;
+    btn.innerHTML = `<span aria-hidden="true">✓</span> ${feedbackText}`;
+    btn.classList.add("is-active-feedback");
+    setTimeout(() => {
+      btn.innerHTML = originalText;
+      btn.classList.remove("is-active-feedback");
+    }, 2000);
+  }
+
+  /**
+   * Helper para colar texto da área de transferência em um input
+   */
+  async function pasteIntoInput(inputElement, triggerBtn) {
+    if (!inputElement) return;
+    let text = "";
+
+    // 1. Tenta ler direto do clipboard moderno se suportado
+    if (navigator.clipboard && typeof navigator.clipboard.readText === "function") {
+      try {
+        text = await navigator.clipboard.readText();
+      } catch (err) {
+        p2pLog("debug", "navigator.clipboard.readText bloqueado pelo navegador:", err);
+      }
+    }
+
+    if (text && typeof text === "string" && text.trim()) {
+      inputElement.value = text.trim();
+      inputElement.dispatchEvent(new Event("input", { bubbles: true }));
+      inputElement.dispatchEvent(new Event("change", { bubbles: true }));
+      inputElement.focus();
+      triggerButtonFeedback(triggerBtn, "Colado!");
+      if (typeof window.showToast === "function") {
+        window.showToast("Código colado com sucesso! 📋");
+      }
+      return;
+    }
+
+    // 2. Fallback: prompt manual do navegador (essencial para conexões via IP local http://)
+    const manualText = window.prompt("Cole o código aqui (Ctrl+V ou pressione e segure):", "");
+    if (manualText && manualText.trim()) {
+      inputElement.value = manualText.trim();
+      inputElement.dispatchEvent(new Event("input", { bubbles: true }));
+      inputElement.dispatchEvent(new Event("change", { bubbles: true }));
+      inputElement.focus();
+      triggerButtonFeedback(triggerBtn, "Colado!");
+      if (typeof window.showToast === "function") {
+        window.showToast("Código colado com sucesso! 📋");
+      }
+    } else {
+      inputElement.focus();
+      inputElement.select();
+    }
+  }
+
+  /**
+   * Copia o código atual para a área de transferência
+   */
+  async function copyCurrentCode(triggerBtn) {
+    const code = role === "host" ? pendingOfferCode : pendingAnswerCode;
+    if (!code) {
+      if (typeof window.showToast === "function") window.showToast("Nenhum código disponível para copiar.");
+      return;
+    }
+    const success = await copyTextToClipboard(code);
+    if (success) {
+      triggerButtonFeedback(triggerBtn, "Copiado!");
+      if (typeof window.showToast === "function") {
+        window.showToast("Código copiado para a área de transferência! 📋");
+      }
+    } else {
+      // Fallback para restrições extremas de clipboard: abre prompt com texto pré-selecionado
+      window.prompt("Copie o código abaixo (Ctrl+C ou segure para copiar):", code);
+      if (typeof window.showToast === "function") {
+        window.showToast("Código pronto para cópia.");
+      }
+    }
+  }
+
+  /**
+   * Inicia o leitor de QR Code usando câmera (BarcodeDetector)
+   */
+  async function startCameraScanner(onCodeDetected) {
+    stopCameraScanner();
+    const video = document.querySelector("#p2p-scanner-video");
+    const container = document.querySelector("#p2p-scanner-container");
+    if (!video || !container) return;
+
+    if (!window.BarcodeDetector && !navigator.mediaDevices?.getUserMedia) {
+      if (typeof window.showToast === "function") {
+        window.showToast("Câmera indisponível neste navegador. Use a opção de colar código.");
+      }
+      return;
+    }
+
+    try {
+      container.hidden = false;
+      cameraStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment" },
+      });
+      video.srcObject = cameraStream;
+      await video.play();
+
+      if (window.BarcodeDetector) {
+        const detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+        cameraScanInterval = setInterval(async () => {
+          try {
+            const barcodes = await detector.detect(video);
+            if (barcodes && barcodes.length > 0) {
+              const rawValue = barcodes[0].rawValue;
+              stopCameraScanner();
+              onCodeDetected(rawValue);
+            }
+          } catch (e) {
+            // Frame skip
+          }
+        }, 300);
+      }
+    } catch (err) {
+      p2pLog("warn", "Acesso à câmera recusado ou não suportado:", err);
+      container.hidden = true;
+      if (typeof window.showToast === "function") {
+        window.showToast("Não foi possível acessar a câmera. Você pode colar o código.");
+      }
+    }
+  }
+
+  function stopCameraScanner() {
+    if (cameraScanInterval) {
+      clearInterval(cameraScanInterval);
+      cameraScanInterval = null;
+    }
+    if (cameraStream) {
+      cameraStream.getTracks().forEach((track) => track.stop());
+      cameraStream = null;
+    }
+    const container = document.querySelector("#p2p-scanner-container");
+    if (container) container.hidden = true;
+  }
+
+  /**
+   * Alterna a visibilidade das etapas do diálogo modal P2P
+   */
+  function showStepUI(stepName) {
+    const dialog = document.querySelector("#p2p-modal-dialog");
+    if (!dialog) return;
+
+    const sections = dialog.querySelectorAll(".p2p-step-section");
+    sections.forEach((sec) => (sec.hidden = true));
+
+    const target = dialog.querySelector(`[data-p2p-step="${stepName}"]`);
+    if (target) target.hidden = false;
+
+    stopCameraScanner();
+  }
+
+  function openModal() {
+    const dialog = document.querySelector("#p2p-modal-dialog");
+    if (!dialog) return;
+    if (status === "connected") {
+      showStepUI("connected-status");
+    } else {
+      showStepUI("initial");
+    }
+    if (typeof dialog.showModal === "function") {
+      dialog.showModal();
+    }
+  }
+
+  function closeModal() {
+    stopCameraScanner();
+    const dialog = document.querySelector("#p2p-modal-dialog");
+    if (dialog && dialog.open) {
+      dialog.close();
+    }
+  }
+
+  function cleanup() {
+    stopCameraScanner();
+    if (dataChannel) {
+      try {
+        dataChannel.onclose = null;
+        dataChannel.onerror = null;
+        dataChannel.onmessage = null;
+        dataChannel.onopen = null;
+        dataChannel.close();
+      } catch (e) {}
+      dataChannel = null;
+    }
+    if (peerConnection) {
+      try {
+        peerConnection.ondatachannel = null;
+        peerConnection.onconnectionstatechange = null;
+        peerConnection.close();
+      } catch (e) {}
+      peerConnection = null;
+    }
+    status = "disconnected";
+    role = null;
+    pendingOfferCode = "";
+    pendingAnswerCode = "";
+  }
+
+  function updateConnectionStatusUI() {
+    const statusBadges = document.querySelectorAll(".p2p-status-badge");
+    statusBadges.forEach((badge) => {
+      badge.classList.remove("is-connected", "is-connecting", "is-disconnected");
+      if (status === "connected") {
+        badge.classList.add("is-connected");
+        badge.textContent = `📡 Wi-Fi P2P Conectado (${role === "host" ? "Jogador X" : "Jogador O"})`;
+      } else if (status === "creating" || status === "joining") {
+        badge.classList.add("is-connecting");
+        badge.textContent = "📡 Conectando...";
+      } else {
+        badge.classList.add("is-disconnected");
+        badge.textContent = "📡 Jogar via Wi-Fi (P2P)";
+      }
+    });
+
+    const p2pBtns = document.querySelectorAll(".button-p2p-toggle, #mode-wifi-btn");
+    p2pBtns.forEach((btn) => {
+      btn.classList.toggle("is-active", status === "connected");
+    });
+  }
+
+  /**
+   * Inicializa e amarra todos os eventos da interface P2P
+   */
+  function initUI() {
+    const modal = document.querySelector("#p2p-modal-dialog");
+    if (!modal) return;
+
+    // Botões de acionamento do modal
+    const openBtns = document.querySelectorAll(".button-p2p-toggle, #p2p-open-btn, #mode-wifi-btn");
+    openBtns.forEach((btn) => btn.addEventListener("click", openModal));
+
+    const closeBtn = document.querySelector("#p2p-close-dialog-btn");
+    if (closeBtn) closeBtn.addEventListener("click", closeModal);
+
+    // Etapa 1: Criar Sala (Host) ou Entrar (Guest)
+    const createBtn = document.querySelector("#p2p-action-create-room");
+    if (createBtn) {
+      createBtn.addEventListener("click", () => {
+        createRoom();
+      });
+    }
+
+    const joinBtn = document.querySelector("#p2p-action-join-room");
+    if (joinBtn) {
+      joinBtn.addEventListener("click", () => {
+        showStepUI("guest-input");
+      });
+    }
+
+    // Botão de Copiar Código (Funciona tanto para Host quanto para Guest)
+    const copyBtns = document.querySelectorAll(".p2p-copy-btn");
+    copyBtns.forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        copyCurrentCode(btn);
+      });
+    });
+
+    // Botões de Colar Rápido nos inputs
+    const hostPasteBtn = document.querySelector("#p2p-host-paste-btn");
+    if (hostPasteBtn) {
+      hostPasteBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        const input = document.querySelector("#p2p-host-paste-answer-input");
+        pasteIntoInput(input, hostPasteBtn);
+      });
+    }
+
+    const guestPasteBtn = document.querySelector("#p2p-guest-paste-btn");
+    if (guestPasteBtn) {
+      guestPasteBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        const input = document.querySelector("#p2p-guest-paste-offer-input");
+        pasteIntoInput(input, guestPasteBtn);
+      });
+    }
+
+    // Host: Botão de Ler QR da Resposta do Convidado
+    const hostScanAnswerBtn = document.querySelector("#p2p-host-scan-answer-btn");
+    if (hostScanAnswerBtn) {
+      hostScanAnswerBtn.addEventListener("click", () => {
+        startCameraScanner((scannedCode) => {
+          applyGuestAnswer(scannedCode);
+        });
+      });
+    }
+
+    // Host: Formulário para colar resposta do convidado
+    const hostPasteAnswerForm = document.querySelector("#p2p-host-paste-answer-form");
+    if (hostPasteAnswerForm) {
+      hostPasteAnswerForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const input = document.querySelector("#p2p-host-paste-answer-input");
+        if (input && input.value) {
+          applyGuestAnswer(input.value);
+          input.value = "";
+        }
+      });
+    }
+
+    // Guest: Botão de Ler QR da Oferta do Host
+    const guestScanOfferBtn = document.querySelector("#p2p-guest-scan-offer-btn");
+    if (guestScanOfferBtn) {
+      guestScanOfferBtn.addEventListener("click", () => {
+        startCameraScanner((scannedCode) => {
+          joinRoomWithOffer(scannedCode);
+        });
+      });
+    }
+
+    // Guest: Formulário para colar código da oferta do Host
+    const guestPasteOfferForm = document.querySelector("#p2p-guest-paste-offer-form");
+    if (guestPasteOfferForm) {
+      guestPasteOfferForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const input = document.querySelector("#p2p-guest-paste-offer-input");
+        if (input && input.value) {
+          joinRoomWithOffer(input.value);
+          input.value = "";
+        }
+      });
+    }
+
+    // Desconectar / Voltar
+    const disconnectBtn = document.querySelector("#p2p-disconnect-btn");
+    if (disconnectBtn) {
+      disconnectBtn.addEventListener("click", () => {
+        cleanup();
+        updateConnectionStatusUI();
+        showStepUI("initial");
+        if (typeof window.showToast === "function") {
+          window.showToast("Desconectado do modo Wi-Fi/P2P.");
+        }
+      });
+    }
+
+    const backBtns = modal.querySelectorAll(".p2p-back-step-btn");
+    backBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        showStepUI("initial");
+      });
+    });
+
+    updateConnectionStatusUI();
+  }
+
+  return {
+    initUI,
+    openModal,
+    closeModal,
+    sendMessage,
+    getStatus: () => status,
+    getRole: () => role,
+    isConnected: () => status === "connected",
+    isMyTurn: () => {
+      if (status !== "connected") return true;
+      if (!window.currentGame) return true;
+      const myMark = role === "host" ? "X" : "O";
+      if (window.currentGame.kind === "hangman") {
+        if (window.currentGame.phase === "setting-word") {
+          return window.currentGame.word_setter === myMark;
+        }
+        if (window.currentGame.phase === "passing-device" || window.currentGame.phase === "guessing") {
+          return window.currentGame.guesser === myMark;
+        }
+      }
+      const current = window.currentGame.current_player;
+      return current === myMark;
+    },
+    cleanup,
+  };
+})();
+
+// Auto-inicialização no carregamento da página
+if (typeof document !== "undefined") {
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      P2PManager.initUI();
+    });
+  } else {
+    P2PManager.initUI();
+  }
+}
+
+window.P2PManager = P2PManager;

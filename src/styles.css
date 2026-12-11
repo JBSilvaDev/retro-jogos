@@ -3649,6 +3649,408 @@ input[type="password"]::-webkit-credentials-auto-fill-button {
 }
 
 /* ==========================================================================
+   P2P / WI-FI MULTIPLAYER MODAL & UI
+   ========================================================================== */
+#p2p-modal-dialog {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  padding: 24px;
+  max-width: 480px;
+  width: calc(100vw - 32px);
+  margin: auto;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+}
+
+#p2p-modal-dialog::backdrop {
+  background: rgba(8, 12, 20, 0.85);
+  backdrop-filter: blur(8px);
+}
+
+.p2p-dialog-content {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.p2p-dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+  margin-bottom: 4px;
+}
+
+.p2p-dialog-header .eyebrow {
+  margin-bottom: 4px;
+}
+
+.p2p-dialog-header h3 {
+  margin: 0;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--lime);
+}
+
+.p2p-close-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+.p2p-close-btn:hover {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+}
+
+.p2p-step-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.p2p-choice-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.p2p-main-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-main);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: center;
+}
+
+.p2p-main-btn .p2p-btn-icon {
+  font-size: 28px;
+  line-height: 1;
+}
+
+.p2p-main-btn strong {
+  font-size: 14px;
+  display: block;
+}
+
+.p2p-main-btn small {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.3;
+  margin-top: 2px;
+  display: block;
+}
+
+.p2p-btn-host:hover {
+  background: rgba(163, 230, 53, 0.1);
+  border-color: var(--lime);
+  transform: translateY(-2px);
+}
+
+.p2p-btn-guest:hover {
+  background: rgba(56, 189, 248, 0.1);
+  border-color: var(--sky);
+  transform: translateY(-2px);
+}
+
+.p2p-qr-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: #ffffff;
+  border-radius: var(--radius-md);
+  margin: 4px auto;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.p2p-qrcode-canvas {
+  width: 210px !important;
+  height: 210px !important;
+  display: block;
+}
+
+.p2p-code-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 4px;
+}
+
+.p2p-code-actions .button {
+  width: 100%;
+}
+
+.p2p-divider {
+  border: 0;
+  height: 1px;
+  background: var(--line);
+  margin: 8px 0;
+}
+
+.p2p-or-divider {
+  display: flex;
+  align-items: center;
+  text-align: center;
+  margin: 4px 0;
+}
+
+.p2p-or-divider::before,
+.p2p-or-divider::after {
+  content: "";
+  flex: 1;
+  border-bottom: 1px solid var(--line);
+}
+
+.p2p-or-divider span {
+  padding: 0 10px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: 1px;
+}
+
+.p2p-sub-desc {
+  font-size: 12px;
+  color: var(--muted-light);
+  line-height: 1.4;
+  margin: 0;
+}
+
+.p2p-host-finish-group,
+.p2p-guest-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.p2p-inline-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.p2p-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.p2p-input-wrapper input[type="text"] {
+  width: 100%;
+  height: 42px;
+  padding: 0 78px 0 12px;
+  background: rgba(10, 14, 22, 0.85);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 12px;
+  transition: all 0.2s ease;
+}
+
+.p2p-input-wrapper input[type="text"]:focus {
+  outline: none;
+  border-color: var(--lime);
+  box-shadow: 0 0 0 2px rgba(163, 230, 53, 0.2);
+}
+
+.p2p-paste-btn {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-main);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.p2p-paste-btn:hover {
+  background: rgba(163, 230, 53, 0.2);
+  border-color: var(--lime);
+  color: var(--lime);
+}
+
+.p2p-paste-btn.is-active-feedback,
+.p2p-copy-btn.is-active-feedback {
+  background: var(--lime) !important;
+  color: #0c101a !important;
+  border-color: var(--lime) !important;
+  font-weight: 700 !important;
+}
+
+.p2p-inline-form button[type="submit"] {
+  height: 42px;
+  padding: 0 16px;
+  white-space: nowrap;
+  font-weight: 700;
+  font-size: 12px;
+  flex-shrink: 0;
+  width: auto;
+}
+
+.p2p-scan-trigger-btn {
+  width: 100%;
+  justify-content: center;
+}
+
+.p2p-scanner-container {
+  position: relative;
+  width: 100%;
+  max-width: 320px;
+  height: 220px;
+  margin: 0 auto;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 2px solid var(--lime);
+  background: #000;
+}
+
+.p2p-scanner-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.p2p-scanner-hint {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  right: 8px;
+  margin: 0;
+  padding: 4px 8px;
+  background: rgba(0, 0, 0, 0.7);
+  border-radius: var(--radius-sm);
+  color: var(--text-main);
+  font-size: 11px;
+  text-align: center;
+}
+
+.p2p-wait-note {
+  font-size: 12px;
+  color: var(--muted-light);
+  text-align: center;
+  margin: 6px 0;
+}
+
+.p2p-back-step-btn {
+  font-size: 12px;
+  align-self: flex-start;
+  width: auto;
+  margin-top: 4px;
+}
+
+.p2p-connecting-state,
+.p2p-connected-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 16px 8px;
+  gap: 10px;
+}
+
+.p2p-spinner {
+  width: 38px;
+  height: 38px;
+  border: 3px solid rgba(163, 230, 53, 0.2);
+  border-top-color: var(--lime);
+  border-radius: 50%;
+  animation: p2p-spin 0.8s linear infinite;
+}
+
+@keyframes p2p-spin {
+  to { transform: rotate(360deg); }
+}
+
+.p2p-success-badge {
+  font-size: 32px;
+  line-height: 1;
+}
+
+.p2p-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  color: var(--muted-light);
+}
+
+.p2p-status-badge.is-connected {
+  background: rgba(34, 197, 94, 0.15);
+  border-color: rgba(34, 197, 94, 0.4);
+  color: #86efac;
+}
+
+.p2p-status-badge.is-connecting {
+  background: rgba(234, 179, 8, 0.15);
+  border-color: rgba(234, 179, 8, 0.4);
+  color: #fde047;
+}
+
+.p2p-status-badge.is-disconnected {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--line);
+  color: var(--muted-light);
+}
+
+.button.is-p2p-active,
+#mode-toggle-button.is-p2p-active {
+  background: rgba(56, 189, 248, 0.15);
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #38bdf8;
+  cursor: default;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.2);
+}
+
+@media (max-width: 520px) {
+  .p2p-choice-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
    PREFERS-REDUCED-MOTION ACCESSIBILITY
    ========================================================================== */
 @media (prefers-reduced-motion: reduce) {

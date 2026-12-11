@@ -8,7 +8,7 @@ Jogos clássicos e rápidos para desafiar outra pessoa no mesmo dispositivo, com
 
 - **Visual arcade moderno:** cartões interativos, cores vibrantes e animações suaves.
 - **Catálogo responsivo:** a página inicial apresenta uma galeria organizada por categorias; no celular, os cards usam um formato compacto para reduzir a rolagem e manter a arte, descrição e ação de jogar visíveis na mesma área.
-- **Modos 1 ou 2 Jogadores:** jogue sozinho contra o computador ou dispute localmente com amigos no mesmo aparelho.
+- **Modos de Jogo:** jogue sozinho contra o computador, dispute localmente no mesmo aparelho ou conecte dois aparelhos na mesma rede Wi-Fi via P2P usando leitura de QR Code ou cópia rápida do código de pareamento.
 - **Identidade visual própria:** o ícone de papel e lápis identifica o jogo no site e nos atalhos instalados.
 - **Jogadores personalizados:** escolha os nomes de X e O; eles ficam salvos neste dispositivo.
 - **Placar e indicador de vez:** acompanhe quem joga e os resultados de cada jogo.
@@ -38,6 +38,7 @@ Escolha **Jogar** no card do jogo desejado para abrir a arena. Você pode altern
 
 Você pode jogar no seu celular ou computador mesmo sem internet:
 
+- **Modo 2 Jogadores na mesma rede Wi-Fi (P2P):** Conecte dois celulares ou computadores na mesma rede local sem precisar de internet ou servidor externo. Um jogador escolhe "Criar Sala (Host)" para gerar um QR Code instantâneo; o outro toca em "Entrar (Conectar)" e escaneia pela câmera do aparelho ou cola o código gerado. O código de sinalização também possui botão de copiar para envio direto por mensagens, mantendo a tela do jogo limpa e sem textos longos poluindo o visual.
 - **Aplicativo para Android (.APK):** Toque no botão flutuante **📲 Instalar App** no canto da tela e escolha **Baixar APK** para obter o instalador. Ao acessar o aplicativo com internet, um aviso avisa quando houver uma nova versão. Caso já tenha uma versão anterior instalada no celular, lembre-se de desinstalá-la antes de instalar o novo arquivo para garantir uma instalação limpa.
 - **Instalação pelo navegador:** Toque no botão flutuante **📲 Instalar App** e selecione **Instalar PWA**, quando a opção estiver disponível. Se não aparecer uma janela de instalação, use a opção de instalar ou adicionar à tela inicial no menu do navegador.
 
