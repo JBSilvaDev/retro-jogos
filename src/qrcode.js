@@ -798,26 +798,27 @@
 
     var moduleCount = qr.getModuleCount();
     var totalModules = moduleCount + margin * 2;
-    canvas.width = width;
-    canvas.height = height;
+    var moduleSize = Math.max(2, Math.floor(Math.min(width, height) / totalModules));
+    var canvasSize = totalModules * moduleSize;
+
+    canvas.width = canvasSize;
+    canvas.height = canvasSize;
     var ctx = canvas.getContext("2d");
 
     // Fundo branco limpo com zona de silêncio (essencial para detecção de câmeras)
     ctx.fillStyle = colorLight;
-    ctx.fillRect(0, 0, width, height);
-
-    var tileW = width / totalModules;
-    var tileH = height / totalModules;
+    ctx.fillRect(0, 0, canvasSize, canvasSize);
 
     ctx.fillStyle = colorDark;
     for (var r = 0; r < moduleCount; r++) {
       for (var c = 0; c < moduleCount; c++) {
         if (qr.isDark(r, c)) {
-          var x = Math.floor((c + margin) * tileW);
-          var y = Math.floor((r + margin) * tileH);
-          var w = Math.ceil((c + margin + 1) * tileW) - x;
-          var h = Math.ceil((r + margin + 1) * tileH) - y;
-          ctx.fillRect(x, y, w, h);
+          ctx.fillRect(
+            (c + margin) * moduleSize,
+            (r + margin) * moduleSize,
+            moduleSize,
+            moduleSize
+          );
         }
       }
     }
