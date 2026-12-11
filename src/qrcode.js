@@ -780,39 +780,44 @@
 
   /**
    * Helper de alto nível para renderizar o QR Code em um <canvas> HTML5
-   * @param {Object} options { text, width, height, colorDark, colorLight, correctLevel }
+   * @param {Object} options { text, width, height, colorDark, colorLight, correctLevel, margin }
    * @param {HTMLCanvasElement} canvas
    */
   function renderQRCodeToCanvas(options, canvas) {
     var text = options.text || "";
-    var width = options.width || 220;
-    var height = options.height || 220;
+    var width = options.width || 260;
+    var height = options.height || 260;
     var colorDark = options.colorDark || "#000000";
     var colorLight = options.colorLight || "#ffffff";
-    var correctLevel = options.correctLevel !== undefined ? options.correctLevel : QRErrorCorrectLevel.M;
+    var correctLevel = options.correctLevel !== undefined ? options.correctLevel : QRErrorCorrectLevel.L;
+    var margin = options.margin !== undefined ? options.margin : 4; // Margem padrão ISO/IEC 18004 (4 módulos de Quiet Zone)
 
     var qr = new QRCodeModel(0, correctLevel);
     qr.addData(text);
     qr.make();
 
     var moduleCount = qr.getModuleCount();
+    var totalModules = moduleCount + margin * 2;
     canvas.width = width;
     canvas.height = height;
     var ctx = canvas.getContext("2d");
 
-    var tileW = width / moduleCount;
-    var tileH = height / moduleCount;
-
+    // Fundo branco limpo com zona de silêncio (essencial para detecção de câmeras)
     ctx.fillStyle = colorLight;
     ctx.fillRect(0, 0, width, height);
+
+    var tileW = width / totalModules;
+    var tileH = height / totalModules;
 
     ctx.fillStyle = colorDark;
     for (var r = 0; r < moduleCount; r++) {
       for (var c = 0; c < moduleCount; c++) {
         if (qr.isDark(r, c)) {
-          var w = Math.ceil((c + 1) * tileW) - Math.floor(c * tileW);
-          var h = Math.ceil((r + 1) * tileH) - Math.floor(r * tileH);
-          ctx.fillRect(Math.round(c * tileW), Math.round(r * tileH), w, h);
+          var x = Math.floor((c + margin) * tileW);
+          var y = Math.floor((r + margin) * tileH);
+          var w = Math.ceil((c + margin + 1) * tileW) - x;
+          var h = Math.ceil((r + margin + 1) * tileH) - y;
+          ctx.fillRect(x, y, w, h);
         }
       }
     }

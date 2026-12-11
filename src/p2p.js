@@ -471,10 +471,11 @@ const P2PManager = (function () {
         window.QRCode.renderToCanvas(
           {
             text: text,
-            width: 220,
-            height: 220,
-            colorDark: "#0c101a",
+            width: 260,
+            height: 260,
+            colorDark: "#000000",
             colorLight: "#ffffff",
+            margin: 4,
             correctLevel: window.QRCode.QRErrorCorrectLevel.L,
           },
           canvas
@@ -657,7 +658,7 @@ const P2PManager = (function () {
     const container = document.querySelector("#p2p-scanner-container");
     if (!video || !container) return;
 
-    if (!window.BarcodeDetector && !navigator.mediaDevices?.getUserMedia) {
+    if (!navigator.mediaDevices?.getUserMedia) {
       if (typeof window.showToast === "function") {
         window.showToast("Câmera indisponível neste navegador. Use a opção de colar código.");
       }
@@ -667,26 +668,63 @@ const P2PManager = (function () {
     try {
       container.hidden = false;
       cameraStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment" },
+        video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } },
       });
       video.srcObject = cameraStream;
       await video.play();
 
+      const scanCanvas = document.createElement("canvas");
+      const scanCtx = scanCanvas.getContext("2d", { willReadFrequently: true });
+      let detector = null;
       if (window.BarcodeDetector) {
-        const detector = new window.BarcodeDetector({ formats: ["qr_code"] });
-        cameraScanInterval = setInterval(async () => {
+        try {
+          detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+        } catch (e) {}
+      }
+
+      cameraScanInterval = setInterval(async () => {
+        if (!video.videoWidth || !video.videoHeight || video.readyState < 2) return;
+
+        // 1. Tenta decodificar com jsQR em canvas (100% compatível com iOS, Android e Desktop)
+        if (typeof window.jsQR === "function") {
           try {
-            const barcodes = await detector.detect(video);
-            if (barcodes && barcodes.length > 0) {
-              const rawValue = barcodes[0].rawValue;
-              stopCameraScanner();
-              onCodeDetected(rawValue);
+            scanCanvas.width = video.videoWidth;
+            scanCanvas.height = video.videoHeight;
+            scanCtx.drawImage(video, 0, 0, scanCanvas.width, scanCanvas.height);
+            const imageData = scanCtx.getImageData(0, 0, scanCanvas.width, scanCanvas.height);
+            const qrResult = window.jsQR(imageData.data, imageData.width, imageData.height, {
+              inversionAttempts: "dontInvert",
+            });
+            if (qrResult && qrResult.data) {
+              const detectedData = qrResult.data.trim();
+              if (detectedData.startsWith("JJ1:")) {
+                stopCameraScanner();
+                onCodeDetected(detectedData);
+                return;
+              }
             }
           } catch (e) {
             // Frame skip
           }
-        }, 300);
-      }
+        }
+
+        // 2. Fallback via BarcodeDetector nativo
+        if (detector) {
+          try {
+            const barcodes = await detector.detect(video);
+            if (barcodes && barcodes.length > 0) {
+              const rawValue = barcodes[0].rawValue;
+              if (rawValue && rawValue.startsWith("JJ1:")) {
+                stopCameraScanner();
+                onCodeDetected(rawValue);
+                return;
+              }
+            }
+          } catch (e) {
+            // Frame skip
+          }
+        }
+      }, 200);
     } catch (err) {
       p2pLog("warn", "Acesso à câmera recusado ou não suportado:", err);
       container.hidden = true;

@@ -1,4 +1,4 @@
-const SHELL_CACHE_NAME = "joga-junto-shell-v39";
+const SHELL_CACHE_NAME = "joga-junto-shell-v40";
 const RUNTIME_CACHE_NAME = "joga-junto-runtime-v1";
 const APP_ASSETS = [
   "./",
@@ -11,6 +11,7 @@ const APP_ASSETS = [
   "./src/p2p.js",
   "./src/hangman-words.json",
   "./src/updater.js",
+  "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js",
   "./src/games/__init__.py",
   "./src/games/base.py",
   "./src/games/tic_tac_toe.py",
