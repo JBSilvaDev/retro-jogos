@@ -42,7 +42,7 @@ const Logger = {
 const PYODIDE_VERSION = "0.27.7";
 const STORAGE_KEY = "joga-junto-scores";
 const PLAYER_NAMES_KEY = "joga-junto-player-names";
-const GAME_MODULES = ["__init__.py", "base.py", "tic_tac_toe.py", "dots_and_boxes.py", "hangman.py", "board_race.py", "chess.py"];
+const GAME_MODULES = ["__init__.py", "base.py", "tic_tac_toe.py", "dots_and_boxes.py", "hangman.py", "board_race.py", "chess.py", "checkers.py"];
 const defaultPlayerNames = { X: "Jogador X", O: "Jogador O" };
 const gameCatalog = [
   {
@@ -110,6 +110,17 @@ const gameCatalog = [
     artwork: {
       className: "chess-art",
       symbols: ["♜", "♞", "♝", "♛", "♚", "♟"],
+    },
+  },
+  {
+    kind: "checkers",
+    title: "Damas",
+    category: "ESTRATÉGIA",
+    description: "Capturas em cadeia e damas voadoras. Domine as diagonais neste clássico de tabuleiro.",
+    icon: { primary: "⛀", className: "chess-icon" },
+    artwork: {
+      className: "chess-art",
+      symbols: ["⛀", "⛁", "⛂", "⛃"],
     },
   },
 ];
@@ -634,6 +645,8 @@ function executeComputerMove() {
     move = getComputerHangmanMove(currentGame);
   } else if (kind === "chess") {
     move = getComputerChessMove(currentGame);
+  } else if (kind === "checkers") {
+    move = getComputerCheckersMove(currentGame);
   }
 
   if (move) {
@@ -1217,7 +1230,7 @@ function gameHasMoves(game) {
   if (game.kind === "board-race") {
     return Boolean(game.last_event) || Object.values(game.positions).some((position) => position > 1);
   }
-  if (game.kind === "chess") {
+  if (game.kind === "chess" || game.kind === "checkers") {
     return Boolean(game.last_move) || game.fullmove_number > 1 || Boolean(game.captured?.X?.length) || Boolean(game.captured?.O?.length);
   }
   if (game.kind === "dots-and-boxes") {
@@ -1733,13 +1746,15 @@ function renderGame() {
   const isHangman = currentGame.kind === "hangman";
   const isBoardRace = currentGame.kind === "board-race";
   const isChess = currentGame.kind === "chess";
+  const isCheckers = currentGame.kind === "checkers";
+  const isBoard8x8 = isChess || isCheckers;
   renderGameOptions();
   elements.board.replaceChildren();
-  elements.board.className = `board ${isTicTacToe ? "board-tic" : isDotsAndBoxes ? "board-dots" : isHangman ? "board-hangman" : isChess ? "board-chess" : "board-race"}`;
+  elements.board.className = `board ${isTicTacToe ? "board-tic" : isDotsAndBoxes ? "board-dots" : isHangman ? "board-hangman" : isBoard8x8 ? "board-chess" : "board-race"}`;
   elements.board.setAttribute("aria-label", gameNames[currentGame.kind]);
   elements.boardScroll.classList.toggle("board-scroll-hangman", currentGame.kind === "hangman");
   elements.boardScroll.classList.toggle("board-scroll-race", isBoardRace);
-  elements.boardScroll.classList.toggle("board-scroll-chess", isChess);
+  elements.boardScroll.classList.toggle("board-scroll-chess", isBoard8x8);
   if (isBoardRace) {
     elements.boardScroll.setAttribute("role", "region");
     elements.boardScroll.setAttribute("aria-label", "Trilha arrastável; use as setas para navegar");
@@ -1758,6 +1773,7 @@ function renderGame() {
   else if (isDotsAndBoxes) renderDotsAndBoxes();
   else if (isHangman) renderHangman();
   else if (isChess) renderChess();
+  else if (isCheckers) renderCheckersBoard();
   else renderBoardRace();
 
   elements.scoreX.textContent = scores[currentGame.kind].X;
@@ -2424,6 +2440,321 @@ function showChessPromotionModal() {
   modalHost.append(overlay);
 }
 
+let checkersSelectedSquare = null;
+
+function getCheckersPieceOwner(piece) {
+  if (!piece) return null;
+  return piece.toLowerCase() === "w" ? "X" : "O";
+}
+
+function getCheckersCapturesForSquare(board, r, c) {
+  const piece = board[r][c];
+  if (!piece) return [];
+  const player = getCheckersPieceOwner(piece);
+  const isKing = piece === "W" || piece === "B";
+  const captures = [];
+  const dirs = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+
+  for (const [dr, dc] of dirs) {
+    if (!isKing) {
+      const mr = r + dr;
+      const mc = c + dc;
+      const jr = r + 2 * dr;
+      const jc = c + 2 * dc;
+      if (
+        jr >= 0 && jr < 8 && jc >= 0 && jc < 8 &&
+        board[mr][mc] !== null &&
+        getCheckersPieceOwner(board[mr][mc]) !== player &&
+        board[jr][jc] === null
+      ) {
+        captures.push({ from: [r, c], to: [jr, jc], captured: [mr, mc] });
+      }
+    } else {
+      let nr = r + dr;
+      let nc = c + dc;
+      let enemyPos = null;
+      while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+        const cell = board[nr][nc];
+        if (cell === null) {
+          if (enemyPos !== null) {
+            captures.push({ from: [r, c], to: [nr, nc], captured: enemyPos });
+          }
+        } else {
+          if (getCheckersPieceOwner(cell) === player || enemyPos !== null) break;
+          enemyPos = [nr, nc];
+        }
+        nr += dr;
+        nc += dc;
+      }
+    }
+  }
+  return captures;
+}
+
+function getCheckersSimpleMovesForSquare(board, r, c) {
+  const piece = board[r][c];
+  if (!piece) return [];
+  const player = getCheckersPieceOwner(piece);
+  const isKing = piece === "W" || piece === "B";
+  const moves = [];
+
+  if (!isKing) {
+    const dr = player === "X" ? -1 : 1;
+    for (const dc of [-1, 1]) {
+      const nr = r + dr;
+      const nc = c + dc;
+      if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && board[nr][nc] === null) {
+        moves.push({ from: [r, c], to: [nr, nc] });
+      }
+    }
+  } else {
+    for (const [dr, dc] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
+      let nr = r + dr;
+      let nc = c + dc;
+      while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && board[nr][nc] === null) {
+        moves.push({ from: [r, c], to: [nr, nc] });
+        nr += dr;
+        nc += dc;
+      }
+    }
+  }
+  return moves;
+}
+
+function getCheckersAllCaptures(board, player) {
+  const captures = [];
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const p = board[r][c];
+      if (p && getCheckersPieceOwner(p) === player) {
+        captures.push(...getCheckersCapturesForSquare(board, r, c));
+      }
+    }
+  }
+  return captures;
+}
+
+function getCheckersLegalMovesForSquare(game, r, c) {
+  const piece = game.board[r][c];
+  if (!piece || getCheckersPieceOwner(piece) !== game.current_player) return [];
+  if (game.must_continue_from) {
+    if (game.must_continue_from[0] !== r || game.must_continue_from[1] !== c) return [];
+    return getCheckersCapturesForSquare(game.board, r, c);
+  }
+  const allCaptures = getCheckersAllCaptures(game.board, game.current_player);
+  if (allCaptures.length > 0) {
+    return getCheckersCapturesForSquare(game.board, r, c);
+  }
+  return getCheckersSimpleMovesForSquare(game.board, r, c);
+}
+
+function getComputerCheckersMove(game) {
+  const player = game.current_player;
+  const moves = [];
+  if (game.must_continue_from) {
+    const [r, c] = game.must_continue_from;
+    moves.push(...getCheckersCapturesForSquare(game.board, r, c));
+  } else {
+    const captures = getCheckersAllCaptures(game.board, player);
+    if (captures.length > 0) {
+      moves.push(...captures);
+    } else {
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = game.board[r][c];
+          if (p && getCheckersPieceOwner(p) === player) {
+            moves.push(...getCheckersSimpleMovesForSquare(game.board, r, c));
+          }
+        }
+      }
+    }
+  }
+  if (moves.length === 0) return null;
+  const chosen = moves[Math.floor(Math.random() * moves.length)];
+  return { from: chosen.from, to: chosen.to };
+}
+
+function createCheckersPieceSvg(piece, isMini = false) {
+  const isWhite = piece.toLowerCase() === "w";
+  const isKing = piece === "W" || piece === "B";
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 64 64");
+  svg.setAttribute("aria-hidden", "true");
+  svg.classList.add("chess-piece-svg", isWhite ? "piece-white" : "piece-black");
+  if (isMini) svg.classList.add("is-mini");
+
+  const outer = document.createElementNS(ns, "circle");
+  outer.setAttribute("cx", "32");
+  outer.setAttribute("cy", "32");
+  outer.setAttribute("r", "24");
+  outer.setAttribute("fill", isWhite ? "#f8fafc" : "#1e293b");
+  outer.setAttribute("stroke", isWhite ? "#cbd5e1" : "#38bdf8");
+  outer.setAttribute("stroke-width", "3.5");
+  svg.append(outer);
+
+  const inner = document.createElementNS(ns, "circle");
+  inner.setAttribute("cx", "32");
+  inner.setAttribute("cy", "32");
+  inner.setAttribute("r", "16");
+  inner.setAttribute("fill", "none");
+  inner.setAttribute("stroke", isWhite ? "#94a3b8" : "#0ea5e9");
+  inner.setAttribute("stroke-width", "2");
+  inner.setAttribute("stroke-dasharray", isKing ? "none" : "4 2");
+  svg.append(inner);
+
+  if (isKing) {
+    const crown = document.createElementNS(ns, "path");
+    crown.setAttribute("d", "M21 38 L23 25 L29 31 L32 22 L35 31 L41 25 L43 38 Z");
+    crown.setAttribute("fill", isWhite ? "#eab308" : "#fbbf24");
+    crown.setAttribute("stroke", isWhite ? "#b45309" : "#f59e0b");
+    crown.setAttribute("stroke-width", "1.5");
+    crown.setAttribute("stroke-linejoin", "round");
+    svg.append(crown);
+  }
+
+  return svg;
+}
+
+function renderCheckersBoard() {
+  if (currentGame.must_continue_from) {
+    checkersSelectedSquare = currentGame.must_continue_from;
+  }
+
+  const topBar = document.createElement("div");
+  topBar.className = "chess-captured-bar bar-black";
+  const blackName = document.createElement("span");
+  blackName.className = "chess-player-badge badge-black";
+  blackName.textContent = `⚫ ${getPlayerName("O")}`;
+  const blackCapturedList = document.createElement("div");
+  blackCapturedList.className = "chess-captured-pieces";
+  for (let i = 0; i < (currentGame.captured?.O || 0); i++) {
+    blackCapturedList.append(createCheckersPieceSvg("w", true));
+  }
+  topBar.append(blackName, blackCapturedList);
+
+  const bottomBar = document.createElement("div");
+  bottomBar.className = "chess-captured-bar bar-white";
+  const whiteName = document.createElement("span");
+  whiteName.className = "chess-player-badge badge-white";
+  whiteName.textContent = `⚪ ${getPlayerName("X")}`;
+  const whiteCapturedList = document.createElement("div");
+  whiteCapturedList.className = "chess-captured-pieces";
+  for (let i = 0; i < (currentGame.captured?.X || 0); i++) {
+    whiteCapturedList.append(createCheckersPieceSvg("b", true));
+  }
+  bottomBar.append(whiteName, whiteCapturedList);
+
+  const boardWrapper = document.createElement("div");
+  boardWrapper.className = "chess-board-wrapper";
+
+  const grid = document.createElement("div");
+  grid.className = "chess-grid";
+  grid.setAttribute("role", "grid");
+  grid.setAttribute("aria-label", "Tabuleiro de Damas 8 por 8");
+
+  const validTargets = new Map();
+  if (checkersSelectedSquare) {
+    const [selR, selC] = checkersSelectedSquare;
+    const moves = getCheckersLegalMovesForSquare(currentGame, selR, selC);
+    moves.forEach((m) => validTargets.set(`${m.to[0]},${m.to[1]}`, m));
+  }
+
+  const lastMoveFrom = currentGame.last_move?.from;
+  const lastMoveTo = currentGame.last_move?.to;
+
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const square = document.createElement("button");
+      square.type = "button";
+      const isLight = (r + c) % 2 === 0;
+      const piece = currentGame.board[r][c];
+      const isSelected = checkersSelectedSquare && checkersSelectedSquare[0] === r && checkersSelectedSquare[1] === c;
+      const isValidTarget = validTargets.has(`${r},${c}`);
+      const isCapture = isValidTarget && validTargets.get(`${r},${c}`).captured !== undefined;
+      const isLastMove =
+        (lastMoveFrom && lastMoveFrom[0] === r && lastMoveFrom[1] === c) ||
+        (lastMoveTo && lastMoveTo[0] === r && lastMoveTo[1] === c);
+
+      let squareClasses = `chess-square ${isLight ? "square-light" : "square-dark"}`;
+      if (isSelected) squareClasses += " is-selected";
+      if (isValidTarget) squareClasses += isCapture ? " is-valid-capture" : " is-valid-target";
+      if (isLastMove) squareClasses += " is-last-move";
+
+      square.className = squareClasses;
+      square.dataset.row = r;
+      square.dataset.col = c;
+
+      const fileLetter = String.fromCharCode(97 + c);
+      const rankNumber = 8 - r;
+      square.setAttribute("aria-label", `Casa ${fileLetter}${rankNumber}`);
+
+      if (c === 0) {
+        const rankLabel = document.createElement("span");
+        rankLabel.className = "chess-coord coord-rank";
+        rankLabel.textContent = rankNumber;
+        square.append(rankLabel);
+      }
+      if (r === 7) {
+        const fileLabel = document.createElement("span");
+        fileLabel.className = "chess-coord coord-file";
+        fileLabel.textContent = fileLetter;
+        square.append(fileLabel);
+      }
+
+      if (piece) {
+        square.append(createCheckersPieceSvg(piece, false));
+      }
+
+      square.addEventListener("click", () => handleCheckersSquareClick(r, c));
+      grid.append(square);
+    }
+  }
+
+  boardWrapper.append(grid);
+  elements.board.append(topBar, boardWrapper, bottomBar);
+}
+
+function handleCheckersSquareClick(r, c) {
+  if (currentGame.winner || currentGame.draw) return;
+  if (playMode === "cpu" && currentGame.current_player === "O") return;
+  if (playMode === "online" && !isMyOnlineTurn()) return;
+
+  if (checkersSelectedSquare) {
+    const [fromR, fromC] = checkersSelectedSquare;
+    if (fromR === r && fromC === c && !currentGame.must_continue_from) {
+      checkersSelectedSquare = null;
+      renderGame();
+      return;
+    }
+
+    const moves = getCheckersLegalMovesForSquare(currentGame, fromR, fromC);
+    const chosenMove = moves.find((m) => m.to[0] === r && m.to[1] === c);
+    if (chosenMove) {
+      checkersSelectedSquare = null;
+      playMove({ from: [fromR, fromC], to: [r, c] });
+      return;
+    }
+
+    if (!currentGame.must_continue_from) {
+      const clickedPiece = currentGame.board[r][c];
+      if (clickedPiece && getCheckersPieceOwner(clickedPiece) === currentGame.current_player) {
+        checkersSelectedSquare = [r, c];
+      } else {
+        checkersSelectedSquare = null;
+      }
+      renderGame();
+    }
+    return;
+  }
+
+  const clickedPiece = currentGame.board[r][c];
+  if (clickedPiece && getCheckersPieceOwner(clickedPiece) === currentGame.current_player) {
+    checkersSelectedSquare = [r, c];
+    renderGame();
+  }
+}
+
 function renderBoardRace() {
   const playerMustSkip = currentGame.skip_turns[currentGame.current_player] > 0;
   elements.raceFloatingDie.hidden = Boolean(currentGame.winner) || raceAnimationActive;
@@ -2771,6 +3102,13 @@ function getGameMessage() {
       return `Aguardando a jogada de ${getPlayerName(player)}... 📡`;
     }
   }
+  if (kind === "checkers") {
+    if (winner) return `Vitória! ${getPlayerName(winner)} venceu a partida! 👑`;
+    if (draw) return game.draw_reason || "Empate!";
+    if (game.must_continue_from) return `Captura em cadeia! ${getPlayerName(player)} pode capturar novamente.`;
+    return `Vez de ${getPlayerName(player)} mover.`;
+  }
+
   if (kind === "chess") {
     if (winner === "draw" || draw) {
       if (currentGame.draw_reason === "stalemate") return "Empate por Afogamento (Rei afogado)!";

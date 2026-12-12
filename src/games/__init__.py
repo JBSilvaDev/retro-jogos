@@ -5,6 +5,7 @@ import json
 from .dots_and_boxes import DotsAndBoxes
 from .board_race import BoardRace
 from .chess import Chess
+from .checkers import Checkers
 from .hangman import Hangman
 from .tic_tac_toe import TicTacToe
 
@@ -22,6 +23,8 @@ def create_game(kind, size=3, starting_player="X"):
         return BoardRace(starting_player=starting_player).state
     if kind == "chess":
         return Chess(starting_player=starting_player).state
+    if kind == "checkers":
+        return Checkers(starting_player=starting_player).state
     raise ValueError("Jogo desconhecido.")
 
 
@@ -36,6 +39,8 @@ def apply_move(state, move):
         game = BoardRace(state)
     elif state["kind"] == "chess":
         game = Chess(state)
+    elif state["kind"] == "checkers":
+        game = Checkers(state)
     else:
         raise ValueError("Jogo desconhecido.")
     return game.apply_move(move)
