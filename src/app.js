@@ -2187,12 +2187,6 @@ function renderChess() {
   const blackCapturedList = document.createElement("div");
   blackCapturedList.className = "chess-captured-pieces";
   capturedByBlack.forEach((p) => blackCapturedList.append(createChessPieceSvg(p, true)));
-  if (diff < 0) {
-    const adv = document.createElement("span");
-    adv.className = "chess-advantage-pill";
-    adv.textContent = `+${Math.abs(diff)}`;
-    blackCapturedList.append(adv);
-  }
   topBar.append(blackName, blackCapturedList);
 
   const bottomBar = document.createElement("div");
@@ -2203,12 +2197,6 @@ function renderChess() {
   const whiteCapturedList = document.createElement("div");
   whiteCapturedList.className = "chess-captured-pieces";
   capturedByWhite.forEach((p) => whiteCapturedList.append(createChessPieceSvg(p, true)));
-  if (diff > 0) {
-    const adv = document.createElement("span");
-    adv.className = "chess-advantage-pill";
-    adv.textContent = `+${diff}`;
-    whiteCapturedList.append(adv);
-  }
   bottomBar.append(whiteName, whiteCapturedList);
 
   const boardWrapper = document.createElement("div");

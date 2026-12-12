@@ -1267,6 +1267,19 @@ body[data-page="game"] .game-message {
   max-height: 100%;
 }
 
+.game-panel:fullscreen .board-scroll.board-scroll-chess,
+.game-panel:-webkit-full-screen .board-scroll.board-scroll-chess,
+.game-panel.is-fullscreen-arena .board-scroll.board-scroll-chess {
+  overflow-y: auto;
+  align-items: safe center;
+}
+
+.game-panel:fullscreen .board-chess,
+.game-panel:-webkit-full-screen .board-chess,
+.game-panel.is-fullscreen-arena .board-chess {
+  width: min(66vh, 520px, calc(100vw - 32px));
+}
+
 .game-panel:fullscreen .board-dots,
 .game-panel:-webkit-full-screen .board-dots,
 .game-panel.is-fullscreen-arena .board-dots {
