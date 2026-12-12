@@ -2415,7 +2415,8 @@ function showChessPromotionModal() {
 
   dialog.append(title, desc, choicesContainer);
   overlay.append(dialog);
-  document.body.append(overlay);
+  const modalHost = document.fullscreenElement || document.body;
+  modalHost.append(overlay);
 }
 
 function renderBoardRace() {
