@@ -3320,7 +3320,7 @@ async function launchGameInApp(kind, size = 3, startingPlayer = "X") {
     }
 
     newGame(game.kind, size || selectedGameSize(game), actualStartingPlayer);
-    setStatus("Pronto para jogar");
+    setStatus("Pronto");
     Logger.info("App", `Partida de [${game.kind}] carregada dinamicamente.`);
   } catch (error) {
     Logger.error("App", "Erro ao carregar motor Python para o jogo:", error);
@@ -3340,7 +3340,7 @@ function returnToCatalogInApp() {
   if (elements.homeScreen) elements.homeScreen.hidden = false;
 
   document.title = "Jogos de Papel";
-  setStatus("Pronto para jogar");
+  setStatus("Pronto");
 
   updateHomeP2PState();
 }
@@ -3850,7 +3850,7 @@ async function loadPyodideEngine() {
   }
 
   // 2. Inicializa o ambiente WebAssembly do Pyodide
-  setGameLoadingProgress(50, "Compilando WebAssembly...", "Inicializando ambiente de execução Pyodide...");
+  setGameLoadingProgress(50, "Carregando...", "Inicializando ambiente de execução Pyodide...");
   Logger.info("Pyodide", "Chamando loadPyodide() para compilar e iniciar o runtime WASM...");
   pyodide = await loadPyodide({
     indexURL: `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`,
@@ -3963,7 +3963,7 @@ async function start() {
   try {
     if (pageType === "home") {
       Logger.info("App", "Catálogo inicial pronto para interação.");
-      setStatus("Pronto para jogar");
+      setStatus("Pronto");
       updateAllOfflineBadges();
       return;
     }
@@ -3986,7 +3986,7 @@ async function start() {
     }
 
     newGame(selectedGame.kind, selectedGameSize(selectedGame));
-    setStatus("Pronto para jogar");
+    setStatus("Pronto");
     Logger.info("App", `Partida de [${selectedGame.kind}] iniciada com sucesso.`);
   } catch (error) {
     Logger.error("App", "Erro crítico durante a inicialização dos jogos:", error);
