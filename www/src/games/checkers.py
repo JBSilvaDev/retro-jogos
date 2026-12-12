@@ -172,6 +172,32 @@ class Checkers:
         if self.state["winner"] or self.state["draw"]:
             raise ValueError("A partida já foi encerrada.")
 
+        player = self.state["current_player"]
+        board = self.state["board"]
+
+        if move.get("action") == "end-turn":
+            cont = self.state.get("must_continue_from")
+            if cont is None:
+                raise ValueError("Não há captura em cadeia em andamento.")
+            tr, tc = cont
+            piece = board[tr][tc]
+            self.state["must_continue_from"] = None
+            promoted = False
+            if piece == "w" and tr == 0:
+                board[tr][tc] = "W"
+                promoted = True
+            elif piece == "b" and tr == 7:
+                board[tr][tc] = "B"
+                promoted = True
+            if player == "O":
+                self.state["fullmove_number"] += 1
+            self.state["current_player"] = self._other_player(player)
+            self.state["last_event"] = (
+                f"Dama! Peça de {player} foi promovida." if promoted else None
+            )
+            self._update_status()
+            return self.state
+
         from_pos = move.get("from")
         to_pos = move.get("to")
         if not from_pos or not to_pos:
@@ -179,13 +205,11 @@ class Checkers:
 
         fr, fc = from_pos
         tr, tc = to_pos
-        player = self.state["current_player"]
         legal_moves = self.get_legal_moves_for_square(fr, fc)
         chosen = next((m for m in legal_moves if m["to"] == [tr, tc]), None)
         if chosen is None:
             raise ValueError("Movimento ilegal.")
 
-        board = self.state["board"]
         piece = board[fr][fc]
         board[fr][fc] = None
         board[tr][tc] = piece

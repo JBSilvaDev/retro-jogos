@@ -2725,7 +2725,12 @@ function handleCheckersSquareClick(r, c) {
 
   if (checkersSelectedSquare) {
     const [fromR, fromC] = checkersSelectedSquare;
-    if (fromR === r && fromC === c && !currentGame.must_continue_from) {
+    if (fromR === r && fromC === c) {
+      if (currentGame.must_continue_from) {
+        checkersSelectedSquare = null;
+        playMove({ action: "end-turn" });
+        return;
+      }
       checkersSelectedSquare = null;
       renderGame();
       return;
@@ -3108,7 +3113,7 @@ function getGameMessage() {
   if (kind === "checkers") {
     if (winner) return `Vitória! ${getPlayerName(winner)} venceu a partida! 👑`;
     if (draw) return currentGame.draw_reason || "Empate!";
-    if (currentGame.must_continue_from) return `Captura em cadeia! ${getPlayerName(player)} pode capturar novamente.`;
+    if (currentGame.must_continue_from) return `Captura em cadeia! Continue ou clique na peça para encerrar a vez.`;
     return `Vez de ${getPlayerName(player)} mover.`;
   }
 
