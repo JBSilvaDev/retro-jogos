@@ -563,12 +563,7 @@ function simulateChessMove(board, move) {
 function getChessLegalMovesForSquare(board, r, c, castling, enPassant) {
   const piece = board[r][c];
   if (!piece) return [];
-  const player = getChessPieceOwner(piece);
-  const pseudo = getChessPseudoLegalMoves(board, r, c, castling, enPassant);
-  return pseudo.filter((m) => {
-    const simBoard = simulateChessMove(board, m);
-    return !isChessKingAttacked(simBoard, player);
-  });
+  return getChessPseudoLegalMoves(board, r, c, castling, enPassant);
 }
 
 function getAllChessLegalMoves(board, player, castling, enPassant) {
@@ -2207,6 +2202,9 @@ function renderChess() {
   grid.setAttribute("role", "grid");
   grid.setAttribute("aria-label", "Tabuleiro de Xadrez 8 por 8");
 
+  const whiteKingInCheck = !currentGame.winner && isChessKingAttacked(currentGame.board, "X");
+  const blackKingInCheck = !currentGame.winner && isChessKingAttacked(currentGame.board, "O");
+
   const validTargets = new Map();
   if (chessSelectedSquare) {
     const [selR, selC] = chessSelectedSquare;
@@ -2236,8 +2234,8 @@ function renderChess() {
       const isValidTarget = validTargets.has(`${r},${c}`);
       const isLastMove = (lastMoveFrom && lastMoveFrom[0] === r && lastMoveFrom[1] === c) ||
                          (lastMoveTo && lastMoveTo[0] === r && lastMoveTo[1] === c);
-      const isKingInCheck = currentGame.is_check &&
-        ((currentGame.current_player === "X" && piece === "K") || (currentGame.current_player === "O" && piece === "k"));
+      const isKingInCheck =
+        (piece === "K" && whiteKingInCheck) || (piece === "k" && blackKingInCheck);
 
       const isCapture = isValidTarget && (piece !== null || (
         currentGame.en_passant &&
@@ -2298,6 +2296,23 @@ function renderChess() {
   }
 
   boardWrapper.append(grid);
+
+  if (currentGame.winner) {
+    const loser = currentGame.winner === "X" ? "O" : "X";
+    const loserKingChar = loser === "X" ? "K" : "k";
+    const loserKingExists = currentGame.board.some((row) => row.includes(loserKingChar));
+    if (!loserKingExists) {
+      const defeatOverlay = document.createElement("div");
+      defeatOverlay.className = "chess-king-defeat-overlay";
+      const kingSvg = createChessPieceSvg(loserKingChar, false);
+      kingSvg.classList.add("chess-king-defeat-piece");
+      const defeatText = document.createElement("div");
+      defeatText.className = "chess-king-defeat-text";
+      defeatText.textContent = "Rei Derrotado! 👑";
+      defeatOverlay.append(kingSvg, defeatText);
+      boardWrapper.append(defeatOverlay);
+    }
+  }
   container.append(topBar, boardWrapper, bottomBar);
   elements.board.append(container);
 }

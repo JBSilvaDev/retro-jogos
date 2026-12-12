@@ -201,6 +201,15 @@ class Chess(Game):
     def _update_status(self):
         player = self.state["current_player"]
         other = self._other_player(player)
+        king_symbol = "K" if player == "X" else "k"
+        king_exists = any(king_symbol in row for row in self.state["board"])
+        if not king_exists:
+            self.state["in_check"] = False
+            self.state["winner"] = other
+            self.state["draw"] = False
+            self.state["last_event"] = f"Rei capturado! Jogador {other} venceu a partida."
+            return
+
         in_check = self.is_in_check(player)
         self.state["in_check"] = in_check
 
@@ -433,32 +442,7 @@ class Chess(Game):
         piece = self.state["board"][r][c]
         if not piece:
             return []
-        player = get_piece_owner(piece)
-        pseudo = self.get_pseudo_legal_moves_for_square(r, c)
-        legal = []
-
-        for m in pseudo:
-            to_r, to_c = m["to"]
-            # Simula lance no tabuleiro cópia
-            sim_board = [row[:] for row in self.state["board"]]
-            sim_board[r][c] = None
-            sim_board[to_r][to_c] = piece
-
-            if m.get("is_en_passant"):
-                sim_board[r][to_c] = None
-
-            if m.get("is_castling"):
-                if to_c == 6:
-                    sim_board[r][7] = None
-                    sim_board[r][5] = "R" if player == "X" else "r"
-                elif to_c == 2:
-                    sim_board[r][0] = None
-                    sim_board[r][3] = "R" if player == "X" else "r"
-
-            if not self.is_in_check(player, sim_board):
-                legal.append(m)
-
-        return legal
+        return self.get_pseudo_legal_moves_for_square(r, c)
 
     def get_all_legal_moves(self, player):
         moves = []
