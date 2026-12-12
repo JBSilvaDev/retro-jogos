@@ -4158,6 +4158,14 @@ input[type="password"]::-webkit-credentials-auto-fill-button {
   color: var(--muted-light);
 }
 
+.button-p2p-toggle .p2p-status-badge {
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  font-size: inherit;
+}
+
 .p2p-session-banner {
   display: flex;
   align-items: center;
