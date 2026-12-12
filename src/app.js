@@ -4079,4 +4079,31 @@ document.querySelectorAll(".game-actions-drawer .game-actions .button").forEach(
   });
 });
 
+const THEME_STORAGE_KEY = "retro-jogos-theme";
+
+function applyTheme(theme) {
+  const isLight = theme === "light";
+  if (isLight) {
+    document.documentElement.dataset.theme = "light";
+  } else {
+    delete document.documentElement.dataset.theme;
+  }
+  const themeBtn = document.querySelector("#theme-toggle-btn");
+  if (themeBtn) {
+    const icon = themeBtn.querySelector(".install-fab-option-icon");
+    const label = themeBtn.querySelector("span:last-child");
+    if (icon) icon.textContent = isLight ? "🌙" : "☀️";
+    if (label) label.textContent = isLight ? "Escuro" : "Claro";
+  }
+}
+
+const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || "dark";
+applyTheme(savedTheme);
+
+document.querySelector("#theme-toggle-btn")?.addEventListener("click", () => {
+  const nextTheme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+  localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+  applyTheme(nextTheme);
+});
+
 start();

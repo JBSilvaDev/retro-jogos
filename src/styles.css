@@ -1,8 +1,166 @@
 @import url("https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Space+Grotesk:wght@500;600;700&display=swap");
 
 /* ==========================================================================
-   DESIGN TOKENS & SYSTEM VARIABLES
+   LIGHT THEME OVERRIDES
    ========================================================================== */
+:root[data-theme="light"] {
+  color-scheme: light;
+  background-color: #f8fafc;
+  color: #0f172a;
+  --bg-space: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #f1f5f9;
+  --bg-surface-hover: #e2e8f0;
+  --panel: #ffffff;
+  --line: rgba(15, 23, 42, 0.1);
+  --line-strong: rgba(15, 23, 42, 0.2);
+  --ink: #0f172a;
+  --muted: #64748b;
+  --muted-light: #334155;
+  --lime: #2563eb;
+  --lime-glow: rgba(37, 99, 235, 0.22);
+  --lime-subtle: rgba(37, 99, 235, 0.1);
+}
+
+:root[data-theme="light"] body {
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 45%, #f1f5f9 100%);
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .site-header {
+  background: rgba(255, 255, 255, 0.88);
+  border-bottom-color: rgba(15, 23, 42, 0.08);
+}
+
+:root[data-theme="light"] .brand,
+:root[data-theme="light"] h1,
+:root[data-theme="light"] h2,
+:root[data-theme="light"] h3,
+:root[data-theme="light"] strong {
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .game-panel,
+:root[data-theme="light"] .score-panel,
+:root[data-theme="light"] .game-card,
+:root[data-theme="light"] .players-setup,
+:root[data-theme="light"] .games-section,
+:root[data-theme="light"] .install-fab-menu,
+:root[data-theme="light"] .p2p-modal-dialog {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.1);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+:root[data-theme="light"] .showcase-card-main {
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+}
+
+:root[data-theme="light"] .game-artwork {
+  background: #f1f5f9;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+:root[data-theme="light"] .back-button,
+:root[data-theme="light"] .game-message,
+:root[data-theme="light"] .chess-captured-bar,
+:root[data-theme="light"] .game-count {
+  background: #f1f5f9;
+  color: #1e293b;
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+:root[data-theme="light"] .install-fab-menu {
+  padding: 10px;
+  border-radius: 16px;
+}
+
+:root[data-theme="light"] .install-fab-option {
+  background: #f1f5f9;
+  color: #0f172a;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+}
+
+:root[data-theme="light"] .button-quiet,
+:root[data-theme="light"] .game-filter,
+:root[data-theme="light"] .mode-select-btn {
+  background: #f1f5f9;
+  color: #1e293b;
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+:root[data-theme="light"] .button-quiet:hover,
+:root[data-theme="light"] .game-filter:hover,
+:root[data-theme="light"] .mode-select-btn:hover {
+  background: #e2e8f0;
+}
+
+:root[data-theme="light"] .game-filter.is-active,
+:root[data-theme="light"] .mode-select-btn.is-active,
+:root[data-theme="light"] .button-primary {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #2563eb;
+}
+
+:root[data-theme="light"] input,
+:root[data-theme="light"] select,
+:root[data-theme="light"] textarea {
+  background: #f8fafc;
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.16);
+}
+
+#clear-player-names-button,
+#theme-toggle-btn,
+#online-reload-btn,
+#app-status {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 999px !important;
+  padding: 6px !important;
+  min-height: auto !important;
+  min-width: auto !important;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#clear-player-names-button:hover,
+#theme-toggle-btn:hover,
+#online-reload-btn:hover,
+#clear-player-names-button:active,
+#theme-toggle-btn:active,
+#online-reload-btn:active,
+#clear-player-names-button:focus,
+#theme-toggle-btn:focus,
+#online-reload-btn:focus {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+.button-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  font-size: 13px;
+  min-height: 34px;
+}
+
+@media (max-width: 768px) {
+  :root[data-theme="light"] .game-actions {
+    background: rgba(255, 255, 255, 0.96);
+  }
+  .button-theme-toggle .theme-toggle-label {
+    display: none;
+  }
+}
 :root {
   color-scheme: dark;
   font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
