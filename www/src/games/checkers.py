@@ -138,12 +138,7 @@ class Checkers:
                 return []
             return self.get_captures_for_square(r, c)
 
-        # Se houver qualquer captura disponível para o jogador, captura é obrigatória
-        all_captures = self._get_all_captures(player)
-        if all_captures:
-            return self.get_captures_for_square(r, c)
-
-        return self.get_simple_moves_for_square(r, c)
+        return self.get_captures_for_square(r, c) + self.get_simple_moves_for_square(r, c)
 
     def _get_all_captures(self, player):
         captures = []

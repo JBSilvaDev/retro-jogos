@@ -710,6 +710,7 @@ function loadScores() {
       hangman: { X: 0, O: 0 },
       "board-race": { X: 0, O: 0 },
       chess: { X: 0, O: 0 },
+      checkers: { X: 0, O: 0 },
     };
   }
 }
@@ -1776,6 +1777,9 @@ function renderGame() {
   else if (isCheckers) renderCheckersBoard();
   else renderBoardRace();
 
+  if (!scores[currentGame.kind]) {
+    scores[currentGame.kind] = { X: 0, O: 0 };
+  }
   elements.scoreX.textContent = scores[currentGame.kind].X;
   elements.scoreO.textContent = scores[currentGame.kind].O;
   document.querySelector(".player-x .player-label").textContent = getPlayerName("X");
@@ -2541,11 +2545,10 @@ function getCheckersLegalMovesForSquare(game, r, c) {
     if (game.must_continue_from[0] !== r || game.must_continue_from[1] !== c) return [];
     return getCheckersCapturesForSquare(game.board, r, c);
   }
-  const allCaptures = getCheckersAllCaptures(game.board, game.current_player);
-  if (allCaptures.length > 0) {
-    return getCheckersCapturesForSquare(game.board, r, c);
-  }
-  return getCheckersSimpleMovesForSquare(game.board, r, c);
+  return [
+    ...getCheckersCapturesForSquare(game.board, r, c),
+    ...getCheckersSimpleMovesForSquare(game.board, r, c),
+  ];
 }
 
 function getComputerCheckersMove(game) {
