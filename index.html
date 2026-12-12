@@ -131,24 +131,29 @@
                 <p id="game-eyebrow" class="eyebrow">DUELO LOCAL</p>
                 <h1 id="game-title">Jogo</h1>
               </div>
-              <div class="game-actions">
-                <button id="p2p-open-btn" class="button button-quiet button-p2p-toggle" type="button" title="Jogar junto na mesma rede Wi-Fi / P2P">
-                  <span class="p2p-btn-icon" aria-hidden="true">📡</span>
-                  <span class="p2p-status-badge">Wi-Fi (P2P)</span>
-                </button>
-                <button id="fullscreen-game-btn" class="button button-quiet button-fullscreen" type="button" aria-label="Ativar tela cheia do jogo" title="Alternar tela cheia do jogo">
-                  <svg class="icon-expand" aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
-                  </svg>
-                  <svg class="icon-compress" aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
-                    <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3" />
-                  </svg>
-                  <span class="fullscreen-text">Tela cheia</span>
-                </button>
-                <button id="mode-toggle-button" class="button button-quiet button-mode-toggle" type="button" title="Alternar modo de jogo">🤖 vs Computador</button>
-                <button id="new-game-button" class="button button-quiet" type="button" disabled>Nova partida</button>
-                <button id="restart-button" class="button button-quiet" type="button" aria-label="Reiniciar jogo e zerar o placar" disabled>Reiniciar jogo</button>
-              </div>
+              <details class="game-actions-drawer">
+                <summary class="button button-quiet game-actions-toggle" aria-label="Abrir menu de ações do jogo">
+                  <span aria-hidden="true">☰</span> Opções
+                </summary>
+                <div class="game-actions">
+                  <button id="p2p-open-btn" class="button button-quiet button-p2p-toggle" type="button" title="Jogar junto na mesma rede Wi-Fi / P2P">
+                    <span class="p2p-btn-icon" aria-hidden="true">📡</span>
+                    <span class="p2p-status-badge">Wi-Fi (P2P)</span>
+                  </button>
+                  <button id="fullscreen-game-btn" class="button button-quiet button-fullscreen" type="button" aria-label="Ativar tela cheia do jogo" title="Alternar tela cheia do jogo">
+                    <svg class="icon-expand" aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+                    </svg>
+                    <svg class="icon-compress" aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+                      <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3" />
+                    </svg>
+                    <span class="fullscreen-text">Tela cheia</span>
+                  </button>
+                  <button id="mode-toggle-button" class="button button-quiet button-mode-toggle" type="button" title="Alternar modo de jogo">🤖 vs Computador</button>
+                  <button id="new-game-button" class="button button-quiet" type="button" disabled>Nova partida</button>
+                  <button id="restart-button" class="button button-quiet" type="button" aria-label="Reiniciar jogo e zerar o placar" disabled>Reiniciar jogo</button>
+                </div>
+              </details>
             </div>
             <div id="game-options" class="game-options" hidden></div>
             <p id="game-message" class="game-message" role="status" aria-live="polite">Carregando o jogo...</p>

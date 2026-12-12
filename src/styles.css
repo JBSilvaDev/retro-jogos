@@ -1367,6 +1367,14 @@ body[data-page="game"] .game-message {
   letter-spacing: -1px;
 }
 
+.game-actions-drawer {
+  display: contents;
+}
+
+.game-actions-toggle {
+  display: none;
+}
+
 .game-actions {
   display: flex;
   flex-wrap: wrap;
@@ -3601,18 +3609,46 @@ input[type="password"]::-webkit-credentials-auto-fill-button {
     align-items: flex-start;
     flex-direction: column;
   }
-  .game-actions {
+  .game-actions-drawer {
+    display: block;
     width: 100%;
   }
-  .game-actions .button {
-    flex: 1;
+  .game-actions-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    font-size: 13px;
+    min-height: 34px;
+    list-style: none;
+    cursor: pointer;
   }
-  .button-fullscreen {
-    flex: 0 0 auto !important;
-    padding: 0 10px;
+  .game-actions-toggle::-webkit-details-marker {
+    display: none;
+  }
+  .game-actions-drawer:not([open]) .game-actions {
+    display: none;
+  }
+  .game-actions {
+    margin-top: 8px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+  }
+  .game-actions .button {
+    width: 100%;
+    justify-content: flex-start;
+    min-height: 38px;
+    padding: 8px 12px;
+    font-size: 13px;
   }
   .button-fullscreen .fullscreen-text {
-    display: none;
+    display: inline;
   }
   .score-panel {
     padding: 18px;
