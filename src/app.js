@@ -2333,7 +2333,9 @@ function handleChessSquareClick(r, c) {
 
     if (chosenMove) {
       const piece = currentGame.board[fromR][fromC];
-      const isPromotion = (piece === "P" && r === 0) || (piece === "p" && r === 7);
+      const targetPiece = currentGame.board[r][c];
+      const isCapturingKing = targetPiece === "K" || targetPiece === "k";
+      const isPromotion = !isCapturingKing && ((piece === "P" && r === 0) || (piece === "p" && r === 7));
       if (isPromotion) {
         chessPromotionMove = chosenMove;
         showChessPromotionModal();
