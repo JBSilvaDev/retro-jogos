@@ -4071,4 +4071,12 @@ function syncResponsiveLayout() {
 mobileMediaQuery.addEventListener("change", syncResponsiveLayout);
 syncResponsiveLayout();
 
+document.querySelectorAll(".game-actions-drawer .game-actions .button").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    if (mobileMediaQuery.matches) {
+      btn.closest(".game-actions-drawer")?.removeAttribute("open");
+    }
+  });
+});
+
 start();
