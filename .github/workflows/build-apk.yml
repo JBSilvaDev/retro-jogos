@@ -88,8 +88,8 @@ jobs:
       - name: 🚀 Publicar APK no GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.2
-          name: "Jogos de Papel v1.0.2 - APK Android"
+          tag_name: v1.0.3
+          name: "Jogos de Papel v1.0.3 - APK Android"
           make_latest: true
           draft: false
           prerelease: false

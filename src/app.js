@@ -3107,8 +3107,8 @@ function getGameMessage() {
   }
   if (kind === "checkers") {
     if (winner) return `Vitória! ${getPlayerName(winner)} venceu a partida! 👑`;
-    if (draw) return game.draw_reason || "Empate!";
-    if (game.must_continue_from) return `Captura em cadeia! ${getPlayerName(player)} pode capturar novamente.`;
+    if (draw) return currentGame.draw_reason || "Empate!";
+    if (currentGame.must_continue_from) return `Captura em cadeia! ${getPlayerName(player)} pode capturar novamente.`;
     return `Vez de ${getPlayerName(player)} mover.`;
   }
 

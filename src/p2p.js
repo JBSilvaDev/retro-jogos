@@ -859,7 +859,7 @@ const P2PManager = (function () {
         badge.textContent = "📡 Conectando...";
       } else {
         badge.classList.add("is-disconnected");
-        badge.textContent = "📡 Jogar via Wi-Fi (P2P)";
+        badge.textContent = "Wi-Fi (P2P)";
       }
     });
 
