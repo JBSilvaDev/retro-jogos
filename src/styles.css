@@ -1367,6 +1367,14 @@ body[data-page="game"] .game-message {
   letter-spacing: -1px;
 }
 
+.mode-selector-drawer {
+  display: block;
+}
+
+.mode-selector-toggle {
+  display: none;
+}
+
 .game-actions-drawer {
   display: contents;
 }
@@ -3609,7 +3617,60 @@ input[type="password"]::-webkit-credentials-auto-fill-button {
     align-items: flex-start;
     flex-direction: column;
   }
-  .game-actions-drawer {
+  .mode-selector-drawer {
+    display: block;
+    width: 100%;
+  }
+  .mode-selector-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    font-size: 13px;
+    min-height: 34px;
+    list-style: none;
+    cursor: pointer;
+  }
+  .mode-selector-toggle::-webkit-details-marker {
+    display: none;
+  }
+  .mode-selector-drawer:not([open]) .mode-selector-container {
+    display: none;
+  }
+  #install-fab-menu .mode-selector-container {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+  }
+  #install-fab-menu .mode-select-btn {
+    width: 100%;
+    justify-content: flex-start;
+    min-height: 38px;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+  .mode-select-btn {
+    width: 100%;
+    justify-content: center;
+    min-height: 42px;
+    padding: 10px 14px;
+    font-size: 14px;
+  }
+  .mode-selector-drawer {
+  display: block;
+}
+
+.mode-selector-toggle {
+  display: none;
+}
+
+.game-actions-drawer {
     display: block;
     width: 100%;
   }
@@ -3639,6 +3700,10 @@ input[type="password"]::-webkit-credentials-auto-fill-button {
     background: rgba(15, 23, 42, 0.72);
     border: 1px solid var(--line);
     border-radius: var(--radius-md);
+  }
+  .game-actions #p2p-open-btn,
+  .game-actions #mode-toggle-button {
+    display: none;
   }
   .game-actions .button {
     width: 100%;

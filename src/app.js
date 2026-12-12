@@ -4032,4 +4032,21 @@ try {
   Logger.warn("App", "Aviso ao registrar propriedades em window:", e);
 }
 
+if (window.matchMedia("(max-width: 768px)").matches) {
+  document.querySelectorAll(".game-actions-drawer").forEach((el) => {
+    el.removeAttribute("open");
+  });
+  const modeContainer = document.querySelector(".mode-selector-container");
+  const fabMenu = document.querySelector("#install-fab-menu");
+  if (modeContainer && fabMenu) {
+    fabMenu.prepend(modeContainer);
+    const p2pBtn = modeContainer.querySelector("#mode-p2p");
+    const wifiBtn = modeContainer.querySelector("#mode-wifi-btn");
+    const cpuBtn = modeContainer.querySelector("#mode-cpu");
+    if (p2pBtn) p2pBtn.textContent = "👥 VS 1 tela";
+    if (wifiBtn) wifiBtn.textContent = "📡 VS 2 telas (wi-fi)";
+    if (cpuBtn) cpuBtn.textContent = "🤖 VS Computador";
+  }
+}
+
 start();
