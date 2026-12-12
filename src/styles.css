@@ -85,6 +85,43 @@
   border: 1px solid rgba(15, 23, 42, 0.1);
 }
 
+:root[data-theme="light"] .pyodide-loader,
+:root[data-theme="light"] .pyodide-loading-card,
+:root[data-theme="light"] .loading-card {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+:root[data-theme="light"] .race-dice-overlay {
+  background: rgba(248, 250, 252, 0.88);
+}
+
+:root[data-theme="light"] .game-panel:fullscreen,
+:root[data-theme="light"] .game-panel:-webkit-full-screen,
+:root[data-theme="light"] .game-panel.is-fullscreen-arena {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .score-card {
+  background: #f1f5f9;
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+:root[data-theme="light"] .score-card.is-active {
+  background: #eff6ff;
+  border-color: #2563eb;
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .score-name,
+:root[data-theme="light"] .score-value {
+  color: #0f172a;
+}
+
 :root[data-theme="light"] .button-quiet,
 :root[data-theme="light"] .game-filter,
 :root[data-theme="light"] .mode-select-btn {
@@ -4519,4 +4556,67 @@ input[type="password"]::-webkit-credentials-auto-fill-button {
     opacity: 1;
     transform: none;
   }
+}
+
+
+/* ==========================================================================
+   LIGHT THEME OVERRIDES (FINAL CASCADE)
+   ========================================================================== */
+:root[data-theme="light"] .player-score {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+}
+
+:root[data-theme="light"] .player-score.is-active {
+  background: #eff6ff !important;
+  border-color: #2563eb !important;
+  color: #0f172a !important;
+}
+
+:root[data-theme="light"] .player-label,
+:root[data-theme="light"] .player-score strong {
+  color: #0f172a !important;
+}
+
+:root[data-theme="light"] .game-panel:fullscreen,
+:root[data-theme="light"] .game-panel:-webkit-full-screen,
+:root[data-theme="light"] .game-panel.is-fullscreen-arena {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+:root[data-theme="light"] .game-loading-card,
+:root[data-theme="light"] .loading-progress-card {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+}
+
+:root[data-theme="light"] .race-roll-overlay,
+:root[data-theme="light"] .race-dice-overlay {
+  background: rgba(248, 250, 252, 0.9) !important;
+}
+
+:root[data-theme="light"] .game-loader {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08) !important;
+}
+
+:root[data-theme="light"] .game-loader-status-text {
+  color: #0f172a !important;
+}
+
+:root[data-theme="light"] .game-loader-hint {
+  color: #475569 !important;
+}
+
+:root[data-theme="light"] .game-loader-track {
+  background: #e2e8f0 !important;
+}
+
+:root[data-theme="light"] .dialog-desc {
+  color: #334155 !important;
 }
