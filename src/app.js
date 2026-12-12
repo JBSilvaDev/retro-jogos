@@ -4032,21 +4032,43 @@ try {
   Logger.warn("App", "Aviso ao registrar propriedades em window:", e);
 }
 
-if (window.matchMedia("(max-width: 768px)").matches) {
-  document.querySelectorAll(".game-actions-drawer").forEach((el) => {
-    el.removeAttribute("open");
-  });
+const mobileMediaQuery = window.matchMedia("(max-width: 768px)");
+
+function syncResponsiveLayout() {
+  const isMobile = mobileMediaQuery.matches;
   const modeContainer = document.querySelector(".mode-selector-container");
   const fabMenu = document.querySelector("#install-fab-menu");
-  if (modeContainer && fabMenu) {
-    fabMenu.prepend(modeContainer);
-    const p2pBtn = modeContainer.querySelector("#mode-p2p");
-    const wifiBtn = modeContainer.querySelector("#mode-wifi-btn");
-    const cpuBtn = modeContainer.querySelector("#mode-cpu");
+  const p2pSessionBanner = document.querySelector("#p2p-session-banner");
+  const p2pBtn = modeContainer?.querySelector("#mode-p2p");
+  const wifiBtn = modeContainer?.querySelector("#mode-wifi-btn");
+  const cpuBtn = modeContainer?.querySelector("#mode-cpu");
+
+  document.querySelectorAll(".game-actions-drawer").forEach((el) => {
+    if (isMobile) {
+      el.removeAttribute("open");
+    } else {
+      el.setAttribute("open", "");
+    }
+  });
+
+  if (isMobile) {
+    if (modeContainer && fabMenu && modeContainer.parentElement !== fabMenu) {
+      fabMenu.prepend(modeContainer);
+    }
     if (p2pBtn) p2pBtn.textContent = "👥 VS 1 tela";
     if (wifiBtn) wifiBtn.textContent = "📡 VS 2 telas (wi-fi)";
     if (cpuBtn) cpuBtn.textContent = "🤖 VS Computador";
+  } else {
+    if (modeContainer && p2pSessionBanner && modeContainer.parentElement === fabMenu) {
+      p2pSessionBanner.before(modeContainer);
+    }
+    if (p2pBtn) p2pBtn.textContent = "👥 2 Jogadores (Local)";
+    if (wifiBtn) wifiBtn.textContent = "📡 2 Jogadores (Wi-Fi / P2P)";
+    if (cpuBtn) cpuBtn.textContent = "🤖 1 Jogador (vs Computador)";
   }
 }
+
+mobileMediaQuery.addEventListener("change", syncResponsiveLayout);
+syncResponsiveLayout();
 
 start();
