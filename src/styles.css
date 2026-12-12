@@ -3843,9 +3843,11 @@ input[type="password"]::-webkit-credentials-auto-fill-button {
     gap: 6px;
     width: 100%;
   }
-  #install-fab-menu .mode-select-btn {
+  #install-fab-menu .mode-select-btn,
+  #install-fab-menu .install-fab-option {
     width: 100%;
     justify-content: flex-start;
+    text-align: left;
     min-height: 38px;
     padding: 8px 12px;
     font-size: 13px;
