@@ -3238,6 +3238,11 @@ input[type="password"]::-webkit-credentials-auto-fill-button {
   filter: drop-shadow(0 2px 8px rgba(239, 68, 68, 0.6)) grayscale(0.55);
 }
 
+.loser-piece.checkers-loser-piece {
+  transform-origin: center bottom;
+  animation: checkers-coin-fall 0.9s cubic-bezier(0.25, 1, 0.35, 1) forwards;
+}
+
 .loser-fallen-mark {
   position: absolute;
   top: 50%;
@@ -3434,6 +3439,30 @@ input[type="password"]::-webkit-credentials-auto-fill-button {
   }
 }
 
+@keyframes checkers-coin-fall {
+  0% {
+    transform: perspective(320px) rotateX(0deg) rotateZ(0deg) translateY(0);
+    opacity: 1;
+  }
+  28% {
+    transform: perspective(320px) rotateX(25deg) rotateZ(-8deg) translateY(-6px);
+    opacity: 1;
+  }
+  60% {
+    transform: perspective(320px) rotateX(82deg) rotateZ(4deg) translateY(4px);
+    opacity: 0.92;
+  }
+  78% {
+    transform: perspective(320px) rotateX(70deg) rotateZ(-2deg) translateY(3px);
+    opacity: 0.88;
+  }
+  100% {
+    transform: perspective(320px) rotateX(76deg) rotateZ(0deg) translateY(4px) scale(0.98);
+    opacity: 0.85;
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.8)) grayscale(0.4) brightness(0.82);
+  }
+}
+
 @keyframes checkers-mark-stamp {
   0% {
     transform: translate(-50%, -50%) scale(2.5);
@@ -3468,6 +3497,7 @@ input[type="password"]::-webkit-credentials-auto-fill-button {
   .loser-fallen-mark,
   .winner-piece.chess-winner-king,
   .loser-piece.chess-loser-king,
+  .loser-piece.checkers-loser-piece,
   .checkers-particle,
   .arcade-particle {
     animation: none !important;
@@ -3478,6 +3508,10 @@ input[type="password"]::-webkit-credentials-auto-fill-button {
   }
   .loser-piece.chess-loser-king {
     transform: rotate(-90deg) translateY(8px);
+    opacity: 0.85;
+  }
+  .loser-piece.checkers-loser-piece {
+    transform: perspective(320px) rotateX(76deg) translateY(4px);
     opacity: 0.85;
   }
   .loser-fallen-mark {

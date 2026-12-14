@@ -85,7 +85,7 @@ A conectividade multiplayer entre dois dispositivos na mesma rede Wi-Fi ou rede 
 
 A arena de jogos adota componentes visuais comemorativos de encerramento em padrão arcade moderno sobrepostos ao tabuleiro:
 
-1. **Damas (`createCheckersVictoryOverlay`):** Celebra a vitória e identifica o motivo da derrota (todas as peças capturadas ou bloqueio/encurralamento total sem lances legais possíveis).
+1. **Damas (`createCheckersVictoryOverlay`):** Celebra a vitória e identifica o motivo da derrota (todas as peças capturadas ou bloqueio/encurralamento total sem lances legais possíveis). A peça derrotada executa animação de moeda caindo no chão (`checkers-coin-fall` com inclinação em perspectiva 3D a 76º), repousando na horizontal de forma limpa, sem sobreposição de marcas.
 2. **Arcade (`createArcadeGameOverOverlay`):** Utilizado em Jogo da Velha, Complete os Quadrados e Lig 4, exibindo pódios com a peça ou ficha do vencedor (troféu 🏆) contra a marca do derrotado (selo dinâmico `.stamp-by-x` ou `.stamp-by-o` evitando duplicações conceituais de símbolos) ou estado comemorativo de empate (🤝 / "Deu Velha!").
 3. **Xadrez (`createChessGameOverOverlay` e `createChessReopenButton`):**
    - **Duelo de Reis com Arte Vetorial SVG:** Renderiza dinamicamente os Reis Branco (`K`) e Preto (`k`) através de `createChessPieceSvg()`, adaptando-os com gradientes e sombras ao pódio temático.

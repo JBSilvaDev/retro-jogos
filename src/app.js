@@ -3664,15 +3664,10 @@ function createCheckersVictoryOverlay(winner, loser) {
   loserStage.className = "checkers-stage stage-loser";
 
   const loserPieceWrap = document.createElement("div");
-  loserPieceWrap.className = "checkers-piece-wrapper loser-piece";
+  loserPieceWrap.className = "checkers-piece-wrapper loser-piece checkers-loser-piece";
   loserPieceWrap.append(createCheckersPieceSvg(loserIsWhite ? "w" : "b", false));
 
-  const loserFallenMark = document.createElement("span");
-  loserFallenMark.className = "loser-fallen-mark";
-  loserFallenMark.setAttribute("aria-hidden", "true");
-  loserFallenMark.textContent = "✕";
-
-  loserStage.append(loserPieceWrap, loserFallenMark);
+  loserStage.append(loserPieceWrap);
 
   const loserPlayerName = document.createElement("strong");
   loserPlayerName.className = "checkers-player-title";
