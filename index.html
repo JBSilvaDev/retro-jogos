@@ -437,6 +437,42 @@
       </div>
     </dialog>
 
+    <dialog id="p2p-name-dialog" class="p2p-name-dialog app-dialog" aria-labelledby="p2p-name-dialog-title">
+      <div class="dialog-content p2p-name-dialog-content">
+        <div class="p2p-name-dialog-header">
+          <span class="p2p-name-dialog-badge" aria-hidden="true">🎮</span>
+          <div>
+            <p class="eyebrow">CONEXÃO WI-FI ESTABELECIDA</p>
+            <h3 id="p2p-name-dialog-title">Quem é você no duelo?</h3>
+          </div>
+        </div>
+        <p id="p2p-name-dialog-desc" class="dialog-desc">
+          Digite seu nome de jogador para esta partida. Seu oponente verá seu nome em tempo real no placar.
+        </p>
+        <form id="p2p-name-form" class="p2p-name-form">
+          <div class="p2p-name-input-group">
+            <label id="p2p-name-input-label" for="p2p-player-name-input">Seu nome de jogador</label>
+            <div class="p2p-name-input-wrapper">
+              <span id="p2p-name-mark-tag" class="p2p-name-mark-tag" aria-hidden="true">X</span>
+              <input
+                id="p2p-player-name-input"
+                type="text"
+                maxlength="20"
+                autocomplete="nickname"
+                placeholder="Seu nome ou apelido..."
+                required
+              >
+            </div>
+          </div>
+          <div class="dialog-actions p2p-name-dialog-actions">
+            <button id="p2p-name-confirm-btn" class="button button-primary" type="submit">
+              Confirmar Nome e Jogar 🚀
+            </button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
     <script src="./src/updater.js"></script>
     <script src="./src/qrcode.js"></script>

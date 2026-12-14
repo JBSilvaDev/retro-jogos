@@ -70,8 +70,9 @@ A conectividade multiplayer entre dois dispositivos na mesma rede Wi-Fi ou rede 
    - O Convidado (Guest) permanece em estado de espera no catálogo ("Aguardando o Criador da Sala escolher o jogo..."), tendo os cards de jogo bloqueados para seleção individual com aviso amigável.
    - Quando o Criador da Sala (Host) escolhe um jogo no catálogo, a mensagem `{ type: "SELECT_GAME", gameKind, size }` é enviada pelo canal e ambos os participantes entram na arena sincronizados.
    - Ao clicar em "Voltar aos Jogos", o Host envia `{ type: "RETURN_TO_CATALOG" }`, fazendo com que ambos retornem juntos ao catálogo mantendo a conexão P2P estabelecida e pronta para novas partidas.
-6. **Sincronização em Tempo Real:** Uma vez estabelecido o canal `RTCDataChannel` ("joga-junto-p2p"), o `P2PManager` sincroniza:
-   - Handshake de nomes dos jogadores (`NAME_SYNC`).
+6. **Sincronização em Tempo Real e Nomes dos Jogadores:** Uma vez estabelecido o canal `RTCDataChannel` ("joga-junto-p2p"), o `P2PManager` sincroniza:
+   - **Identificação e Prompt Automático de Nomes (`PLAYER_NAME` e `#p2p-name-dialog`):** Imediatamente após a abertura do canal (`dataChannel.onopen`), a função `promptPlayerNameOnConnection()` exibe um modal nativo (`<dialog id="p2p-name-dialog">`) na tela de cada participante. O modal indica a marca atribuída (X para o Criador da Sala, O para o Convidado) e permite ao jogador definir ou confirmar seu apelido. Ao confirmar, o nome é salvo no `localStorage` local e transmitido via WebRTC com o payload `{ type: "PLAYER_NAME", playerName, senderRole, mark }`. O par remoto recebe a mensagem, atualiza `window.playerNames`, preenche os campos de input correspondentes, persiste em disco e executa `renderGame()`, atualizando o placar e cabeçalhos em tempo real em ambas as telas.
+   - Handshake inicial de nomes legados (`NAME_SYNC`).
    - Seleção e troca sincronizada de jogos (`SELECT_GAME` e `RETURN_TO_CATALOG`).
    - Jogadas em tempo real (`MOVE` com payload `{ action, ...args }`), acionando os métodos de tabuleiro do jogo aberto.
    - Ações de ciclo de vida (`NEW_MATCH`, `RESET_GAME`).

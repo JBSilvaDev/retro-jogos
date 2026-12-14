@@ -4734,6 +4734,7 @@ try {
   window.confirmGameReset = confirmGameReset;
   window.renderGame = renderGame;
   window.savePlayerNames = savePlayerNames;
+  window.normalizePlayerName = normalizePlayerName;
   window.savePlayMode = savePlayMode;
   window.launchGameInApp = launchGameInApp;
   window.returnToCatalogInApp = returnToCatalogInApp;

@@ -244,18 +244,38 @@ const P2PManager = (function () {
         window.savePlayMode("pvp");
       }
       if (msg.playerName) {
-        if (role === "host") {
-          window.playerNames.O = msg.playerName;
-        } else {
-          window.playerNames.X = msg.playerName;
+        const opponentMark = role === "host" ? "O" : "X";
+        if (window.playerNames) {
+          window.playerNames[opponentMark] = msg.playerName;
         }
+        const oppInput = document.querySelector(opponentMark === "X" ? "#player-x-name" : "#player-o-name");
+        if (oppInput) oppInput.value = msg.playerName;
         if (typeof window.savePlayerNames === "function") window.savePlayerNames();
-        if (window.currentGame && typeof window.renderGame === "function") window.renderGame();
+        if (window.currentGame) {
+          window.currentGame.player_names = { ...window.playerNames };
+          if (typeof window.renderGame === "function") window.renderGame();
+        }
       }
       if (msg.gameKind && role === "guest" && window.currentGame?.kind !== msg.gameKind) {
         if (typeof window.newGame === "function") {
           window.newGame(msg.gameKind, msg.size || 3, "X");
         }
+      }
+    } else if (msg.type === "PLAYER_NAME") {
+      p2pLog("info", `Nome do oponente (${msg.mark || (role === "host" ? "O" : "X")}) recebido via P2P:`, msg.playerName);
+      const opponentMark = role === "host" ? "O" : "X";
+      if (window.playerNames && msg.playerName) {
+        window.playerNames[opponentMark] = msg.playerName;
+      }
+      const oppInput = document.querySelector(opponentMark === "X" ? "#player-x-name" : "#player-o-name");
+      if (oppInput) oppInput.value = msg.playerName;
+      if (typeof window.savePlayerNames === "function") window.savePlayerNames();
+      if (window.currentGame) {
+        window.currentGame.player_names = { ...window.playerNames };
+        if (typeof window.renderGame === "function") window.renderGame();
+      }
+      if (typeof window.showToast === "function" && msg.playerName) {
+        window.showToast(`Oponente conectado: "${msg.playerName}"! ⚔️`);
       }
     } else if (msg.type === "SELECT_GAME") {
       p2pLog("info", `[Guest] O Anfitrião selecionou o jogo: ${msg.gameKind}`);
@@ -311,6 +331,140 @@ const P2PManager = (function () {
     }
     if (window.currentGame && typeof window.renderGame === "function") {
       window.renderGame();
+    }
+    promptPlayerNameOnConnection();
+  }
+
+  /**
+   * Solicita o nome de usuário do jogador em sua respectiva tela logo após a conexão P2P
+   */
+  function promptPlayerNameOnConnection() {
+    let nameDialog = document.querySelector("#p2p-name-dialog");
+    if (!nameDialog) {
+      nameDialog = document.createElement("dialog");
+      nameDialog.id = "p2p-name-dialog";
+      nameDialog.className = "p2p-name-dialog app-dialog";
+      nameDialog.setAttribute("aria-labelledby", "p2p-name-dialog-title");
+      nameDialog.innerHTML = `
+        <div class="dialog-content p2p-name-dialog-content">
+          <div class="p2p-name-dialog-header">
+            <span class="p2p-name-dialog-badge" aria-hidden="true">🎮</span>
+            <div>
+              <p class="eyebrow">CONEXÃO WI-FI ESTABELECIDA</p>
+              <h3 id="p2p-name-dialog-title">Quem é você no duelo?</h3>
+            </div>
+          </div>
+          <p id="p2p-name-dialog-desc" class="dialog-desc">
+            Digite seu nome de jogador para esta partida. Seu oponente verá seu nome em tempo real no placar.
+          </p>
+          <form id="p2p-name-form" class="p2p-name-form">
+            <div class="p2p-name-input-group">
+              <label id="p2p-name-input-label" for="p2p-player-name-input">Seu nome de jogador</label>
+              <div class="p2p-name-input-wrapper">
+                <span id="p2p-name-mark-tag" class="p2p-name-mark-tag" aria-hidden="true">X</span>
+                <input
+                  id="p2p-player-name-input"
+                  type="text"
+                  maxlength="20"
+                  autocomplete="nickname"
+                  placeholder="Seu nome ou apelido..."
+                  required
+                >
+              </div>
+            </div>
+            <div class="dialog-actions p2p-name-dialog-actions">
+              <button id="p2p-name-confirm-btn" class="button button-primary" type="submit">
+                Confirmar Nome e Jogar 🚀
+              </button>
+            </div>
+          </form>
+        </div>
+      `;
+      document.body.appendChild(nameDialog);
+    }
+
+    const myMark = role === "host" ? "X" : "O";
+    const roleLabel = role === "host" ? "Criador da Sala" : "Convidado";
+    const defaultFallback = `Jogador ${myMark}`;
+    const currentStoredName = (window.playerNames && window.playerNames[myMark])
+      ? window.playerNames[myMark]
+      : defaultFallback;
+
+    const descEl = nameDialog.querySelector("#p2p-name-dialog-desc");
+    if (descEl) {
+      descEl.innerHTML = `Você está conectado como <strong>Jogador ${myMark} (${roleLabel})</strong>. Digite como deseja ser chamado no placar:`;
+    }
+
+    const markTag = nameDialog.querySelector("#p2p-name-mark-tag");
+    if (markTag) {
+      markTag.textContent = myMark;
+      markTag.className = `p2p-name-mark-tag mark-${myMark.toLowerCase()}`;
+    }
+
+    const nameInput = nameDialog.querySelector("#p2p-player-name-input");
+    if (nameInput) {
+      nameInput.value = currentStoredName;
+    }
+
+    const nameForm = nameDialog.querySelector("#p2p-name-form");
+    if (nameForm) {
+      nameForm.onsubmit = (e) => {
+        e.preventDefault();
+        const rawValue = nameInput ? nameInput.value : "";
+        const cleanName = typeof window.normalizePlayerName === "function"
+          ? window.normalizePlayerName(rawValue, defaultFallback)
+          : (String(rawValue || "").trim().slice(0, 20) || defaultFallback);
+
+        if (window.playerNames) {
+          window.playerNames[myMark] = cleanName;
+        }
+        if (typeof window.savePlayerNames === "function") {
+          window.savePlayerNames();
+        }
+
+        const myHomeInput = document.querySelector(myMark === "X" ? "#player-x-name" : "#player-o-name");
+        if (myHomeInput) {
+          myHomeInput.value = cleanName;
+        }
+
+        if (window.currentGame) {
+          window.currentGame.player_names = { ...window.playerNames };
+          if (typeof window.renderGame === "function") {
+            window.renderGame();
+          }
+        }
+
+        sendMessage({
+          type: "PLAYER_NAME",
+          playerName: cleanName,
+          senderRole: role,
+          mark: myMark,
+        });
+
+        if (typeof nameDialog.close === "function") {
+          nameDialog.close();
+        }
+
+        if (typeof window.showToast === "function") {
+          window.showToast(`Nome confirmado: "${cleanName}"! 🎮`);
+        }
+      };
+    }
+
+    try {
+      if (typeof nameDialog.showModal === "function") {
+        nameDialog.showModal();
+      } else {
+        nameDialog.setAttribute("open", "");
+      }
+      setTimeout(() => {
+        if (nameInput) {
+          nameInput.focus();
+          nameInput.select();
+        }
+      }, 120);
+    } catch (err) {
+      p2pLog("warn", "Não foi possível exibir o diálogo de nome:", err);
     }
   }
 
@@ -820,6 +974,10 @@ const P2PManager = (function () {
 
   function cleanup() {
     stopCameraScanner();
+    const nameDialog = document.querySelector("#p2p-name-dialog");
+    if (nameDialog && nameDialog.open) {
+      nameDialog.close();
+    }
     if (dataChannel) {
       try {
         dataChannel.onclose = null;
