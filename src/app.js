@@ -2995,6 +2995,11 @@ function createCheckersVictoryOverlay(winner, loser) {
   const matchup = document.createElement("div");
   matchup.className = "checkers-result-matchup";
 
+  const loserHasPieces = currentGame.board.some((row) =>
+    row.some((p) => p && getCheckersPieceOwner(p) === loser)
+  );
+  const isBlocked = currentGame.loss_reason === "blocked" || loserHasPieces;
+
   // --- Lado do Vencedor ---
   const winnerCard = document.createElement("div");
   winnerCard.className = "checkers-podium is-winner";
@@ -3031,7 +3036,7 @@ function createCheckersVictoryOverlay(winner, loser) {
 
   const winnerSubtext = document.createElement("span");
   winnerSubtext.className = "checkers-status-subtext win-text";
-  winnerSubtext.textContent = "Dominou o tabuleiro!";
+  winnerSubtext.textContent = isBlocked ? "Encurralou o adversário!" : "Dominou o tabuleiro!";
 
   winnerCard.append(winBadge, winnerStage, winnerPlayerName, winnerSideTag, winnerSubtext);
 
@@ -3046,8 +3051,10 @@ function createCheckersVictoryOverlay(winner, loser) {
   loserCard.className = "checkers-podium is-loser";
 
   const loseBadge = document.createElement("span");
-  loseBadge.className = "checkers-podium-badge lose-badge";
-  loseBadge.innerHTML = `<span class="badge-icon" aria-hidden="true">💀</span> DERROTA`;
+  loseBadge.className = `checkers-podium-badge lose-badge ${isBlocked ? "badge-blocked" : ""}`;
+  loseBadge.innerHTML = isBlocked
+    ? `<span class="badge-icon" aria-hidden="true">🚫</span> ENCURRALADO`
+    : `<span class="badge-icon" aria-hidden="true">💀</span> DERROTA`;
 
   const loserStage = document.createElement("div");
   loserStage.className = "checkers-stage stage-loser";
@@ -3073,7 +3080,7 @@ function createCheckersVictoryOverlay(winner, loser) {
 
   const loserSubtext = document.createElement("span");
   loserSubtext.className = "checkers-status-subtext lose-text";
-  loserSubtext.textContent = "Sem lances legais";
+  loserSubtext.textContent = isBlocked ? "Sem saída! Bloqueio total" : "Todas as peças capturadas";
 
   loserCard.append(loseBadge, loserStage, loserPlayerName, loserSideTag, loserSubtext);
 

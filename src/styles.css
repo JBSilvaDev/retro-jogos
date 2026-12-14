@@ -3046,6 +3046,17 @@ input[type="password"]::-webkit-credentials-auto-fill-button {
   color: #dc2626;
 }
 
+.checkers-podium-badge.lose-badge.badge-blocked {
+  background: rgba(249, 115, 22, 0.28);
+  color: #fdba74;
+  border-color: rgba(249, 115, 22, 0.55);
+}
+
+[data-theme="light"] .checkers-podium-badge.lose-badge.badge-blocked {
+  background: rgba(249, 115, 22, 0.15);
+  color: #c2410c;
+}
+
 .checkers-stage {
   position: relative;
   width: clamp(58px, 14vw, 76px);

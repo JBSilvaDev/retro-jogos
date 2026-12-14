@@ -275,5 +275,57 @@ class ConnectFourTests(unittest.TestCase):
             apply_move(state, {"column": 0})
 
 
+class CheckersTests(unittest.TestCase):
+    def test_initial_state(self):
+        state = create_game("checkers")
+        self.assertEqual(state["kind"], "checkers")
+        self.assertEqual(state["current_player"], "X")
+        self.assertIsNone(state["winner"])
+        self.assertIsNone(state["loss_reason"])
+
+    def test_win_by_elimination(self):
+        state = create_game("checkers")
+        # Clear board and set up 1 white piece capturing the only black piece
+        state["board"] = [[None for _ in range(8)] for _ in range(8)]
+        state["board"][4][3] = "w"  # White
+        state["board"][3][4] = "b"  # Black
+        state["current_player"] = "X"
+        # White captures black: from [4,3] to [2,5] over [3,4]
+        state = apply_move(state, {"from": [4, 3], "to": [2, 5]})
+        self.assertEqual(state["winner"], "X")
+        self.assertEqual(state["loss_reason"], "eliminated")
+        self.assertIsNone(state["board"][3][4])
+
+    def test_win_by_blocking_encurralado(self):
+        state = create_game("checkers")
+        # Set up a situation where Black has pieces, but has 0 legal moves
+        state["board"] = [[None for _ in range(8)] for _ in range(8)]
+        # Black piece at [0, 1] (top edge)
+        state["board"][0][1] = "b"
+        # White piece blocks black's only forward moves:
+        # From [0,1], normal black piece moves down to [1,0] and [1,2]
+        state["board"][1][0] = "w"
+        state["board"][1][2] = "w"
+        # Behind those white pieces, place other pieces so black cannot jump over them:
+        state["board"][2][1] = "w"
+        state["board"][2][3] = "w"
+        # White moves a distant piece to pass the turn to Black:
+        state["board"][6][1] = "w"
+        state["current_player"] = "X"
+        state = apply_move(state, {"from": [6, 1], "to": [5, 0]})
+        # Black has no legal moves and is trapped/encurralado
+        self.assertEqual(state["winner"], "X")
+        self.assertEqual(state["loss_reason"], "blocked")
+        self.assertIn("Bloqueio", state["last_event"])
+
+    def test_risky_move_is_allowed_and_does_not_declare_defeat(self):
+        state = create_game("checkers")
+        # White makes standard opening move
+        state = apply_move(state, {"from": [5, 0], "to": [4, 1]})
+        self.assertEqual(state["current_player"], "O")
+        self.assertIsNone(state["winner"])
+        self.assertIsNone(state["loss_reason"])
+
+
 if __name__ == "__main__":
     unittest.main()

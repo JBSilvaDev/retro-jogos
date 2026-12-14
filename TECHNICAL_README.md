@@ -14,7 +14,7 @@ Aplicação estática sem backend de aplicação. A interface é feita em HTML, 
 - `src/games/hangman.py`: fases, validação de palavras/letras e regras de vitória do Jogo da forca.
 - `src/games/board_race.py`: estado, rolagem do dado, efeitos de casas e vitória da Corrida das Casas.
 - `src/games/chess.py`: estado, lances legais, roque, en passant, promoção, xeque, xeque-mate e regras de empate do Xadrez.
-- `src/games/checkers.py`: estado, lances simples, capturas obrigatórias encadeadas (lei da maioria), promoção e movimentação de damas voadoras e detecção de vitória/bloqueio do Jogo de Damas.
+- `src/games/checkers.py`: estado, lances simples, capturas obrigatórias encadeadas (lei da maioria), promoção e movimentação de damas voadoras e detecção precisa de vitória por eliminação de peças ou por bloqueio total/encurralamento (`loss_reason`: `"blocked"` vs `"eliminated"`).
 - `src/games/connect_four.py`: estado, física de gravidade por colunas em grade 6×7, detecção de alinhamento em 4 eixos (horizontal, vertical e diagonais) e empate do Lig 4.
 - `src/games/__init__.py`: interface pública e fábrica de jogos, mantendo os métodos usados pela interface e pelos testes.
 - `src/hangman-words.json`: catálogo com mais de 100 palavras e dicas temáticas em formato chave-valor (palavra: dica) consumido pelo Jogo da forca.
