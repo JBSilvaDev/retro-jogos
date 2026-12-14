@@ -22,13 +22,13 @@ Jogos clássicos e rápidos para desafiar outra pessoa no mesmo dispositivo, com
 
 ## 🎮 Jogos Disponíveis
 
-- **Jogo da velha**: disputas rápidas de X contra O, com traço animado na combinação vencedora e placar salvo no dispositivo.
-- **Complete os quadrados**: escolha ao abrir um jogo novo uma grade de 4×4 a 8×8 pontos (3×3 a 7×7 quadros).
+- **Jogo da velha**: disputas rápidas de X contra O, com traço animado na combinação vencedora, cena comemorativa de vitória com pódio e troféu arcade ou "Deu Velha! 👵" em empates, além de atalhos rápidos para revanche e inspeção do tabuleiro.
+- **Complete os quadrados**: dispute a conquista de caixas em grades de 4×4 a 8×8 pontos (3×3 a 7×7 quadros). Ao finalizar a disputa, uma cena animada celebra o maior pontuador ou o empate, exibindo o total de territórios conquistados com opção de revanche ou visualização do tabuleiro final.
 - **Jogo da forca**: no modo 2 jogadores, uma pessoa escolhe a palavra e a outra adivinha; no modo contra o computador, a máquina sorteia a palavra e apresenta uma dica temática para você tentar descobrir letra por letra ou arriscar a palavra completa. Inclui animações dinâmicas e cena comemorativa de velório ao esgotar as tentativas.
 - **Corrida das Casas**: role o dado flutuante com física de cubo 3D e acompanhe os mascotes em uma trilha com efeitos especiais, zoom inteligente e exploração de cenário interativo.
 - **Xadrez**: dispute partidas clássicas de xadrez com regras oficiais completas (roque, en passant, promoção de peões e xeque-mate), indicadores visuais de lances válidos e capturas, contador de peças capturadas, vantagem de material e visual arcade estilizado no padrão do Corrida das Casas.
 - **Damas**: dispute partidas estratégicas em tabuleiro 8×8 com regras tradicionais (capturas obrigatórias, damas voadoras com coroa e vitória por eliminação ou encurralamento/bloqueio total). Ao fim da partida, uma cena animada celebra a vitória do campeão e destaca o motivo da derrota (peças capturadas ou jogador encurralado sem saída), com opções rápidas de revanche imediata ou de examinar o tabuleiro final.
-- **Lig 4**: conecte quatro fichas da sua cor em linha (horizontal, vertical ou diagonal) antes do adversário. Solte as peças pelas 7 colunas com efeito dinâmico de gravidade, destaque especial na sequência vencedora e suporte a partidas contra o computador, localmente ou via conexão sem fio.
+- **Lig 4**: conecte quatro fichas da sua cor em linha (horizontal, vertical ou diagonal) antes do adversário. Solte as peças pelas 7 colunas com efeito dinâmico de gravidade, destaque especial na sequência vencedora, cena comemorativa animada de vitória ou empate com fichas 3D e opções imediatas de revanche ou inspeção da arena, com suporte a partidas contra o computador, localmente ou via conexão sem fio.
 
 Personalize os nomes dos dois jogadores e use **Limpar nomes** para voltar aos padrões. **Nova partida** começa outra rodada sem alterar o placar acumulado; **Reiniciar jogo** zera a pontuação do jogo atual após confirmação.
 
