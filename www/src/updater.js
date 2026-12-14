@@ -1,12 +1,12 @@
 /**
  * Gerenciador de Atualizações e Download do APK
  */
-const CURRENT_APP_VERSION = "1.0.4";
+const CURRENT_APP_VERSION = "1.0.5";
 const VERSION_MANIFEST_URL = "./version.json";
 const GITHUB_RELEASE_APK_URL = "https://github.com/JBSilvaDev/retro-jogos/releases/latest/download/jogos-de-papel.apk";
 
 /**
- * Compara duas versões no formato semver (ex: "1.0.4" vs "1.0.4")
+ * Compara duas versões no formato semver (ex: "1.0.5" vs "1.0.5")
  */
 function compareSemver(v1, v2) {
   const parts1 = String(v1).split(".").map(Number);
