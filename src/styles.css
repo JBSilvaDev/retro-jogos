@@ -1475,6 +1475,12 @@ body[data-page="game"] .game-message {
   width: min(66vh, 520px, calc(100vw - 32px));
 }
 
+.game-panel:fullscreen .board-connect-four,
+.game-panel:-webkit-full-screen .board-connect-four,
+.game-panel.is-fullscreen-arena .board-connect-four {
+  width: min(72vh, 540px, calc(100vw - 32px));
+}
+
 .game-panel:fullscreen .board-dots,
 .game-panel:-webkit-full-screen .board-dots,
 .game-panel.is-fullscreen-arena .board-dots {
@@ -2260,6 +2266,202 @@ input[type="password"]::-webkit-credentials-auto-fill-button {
   48% { transform: scale(1.3) rotate(9deg); }
   70% { transform: scale(1.15) rotate(-7deg); }
   100% { transform: scale(1) rotate(0); }
+}
+
+/* --- CONNECT FOUR (LIG 4) --- */
+.board-scroll-connect-four {
+  width: min(100%, 540px);
+  max-width: 100%;
+  max-height: none;
+  overflow: visible;
+}
+
+.board-connect-four {
+  width: min(100%, 520px);
+  aspect-ratio: auto;
+  margin: 0 auto;
+}
+
+.connect-four-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0 auto;
+  user-select: none;
+}
+
+.connect-four-drop-row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: clamp(4px, 1.4vw, 8px);
+  width: 100%;
+  padding: 0 clamp(8px, 2vw, 16px);
+  box-sizing: border-box;
+}
+
+.connect-four-drop-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: rgba(26, 35, 54, 0.7);
+  color: var(--lime);
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.18s cubic-bezier(0.2, 0.8, 0.25, 1);
+  backdrop-filter: blur(8px);
+  touch-action: manipulation;
+}
+
+.connect-four-drop-btn:not(:disabled):hover {
+  background: rgba(215, 247, 91, 0.18);
+  border-color: var(--lime);
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 14px var(--lime-glow);
+}
+
+.connect-four-drop-btn:not(:disabled):active {
+  transform: translateY(1px);
+}
+
+.connect-four-drop-btn:disabled,
+.connect-four-drop-btn.is-full {
+  opacity: 0.25;
+  cursor: default;
+  border-color: transparent;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.connect-four-drop-arrow {
+  display: inline-block;
+  transition: transform 0.18s ease;
+}
+
+.connect-four-drop-btn:not(:disabled):hover .connect-four-drop-arrow {
+  transform: translateY(2px);
+}
+
+.connect-four-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  grid-template-rows: repeat(6, 1fr);
+  gap: clamp(4px, 1.4vw, 8px);
+  width: 100%;
+  padding: clamp(10px, 2.2vw, 18px);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(145deg, #1e3a8a 0%, #172554 50%, #0f172a 100%);
+  border: 3px solid #3b82f6;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65), inset 0 2px 4px rgba(255, 255, 255, 0.18), 0 0 24px rgba(59, 130, 246, 0.3);
+  box-sizing: border-box;
+}
+
+.connect-four-slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.connect-four-slot:disabled {
+  cursor: default;
+}
+
+.connect-four-chip-hole {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #080c14;
+  box-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.85), inset 0 -1px 2px rgba(255, 255, 255, 0.1);
+  display: grid;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+  transition: box-shadow 0.15s ease;
+}
+
+.connect-four-slot:not(:disabled):hover .connect-four-chip-hole {
+  box-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.85), 0 0 0 2px rgba(215, 247, 91, 0.4);
+}
+
+.connect-four-chip {
+  width: 90%;
+  height: 90%;
+  border-radius: 50%;
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+}
+
+.connect-four-chip::before {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  border: 2px dashed rgba(255, 255, 255, 0.3);
+  pointer-events: none;
+}
+
+.connect-four-chip.chip-x {
+  background: radial-gradient(circle at 35% 35%, #ff4b72, #e11d48 60%, #9f1239 100%);
+  box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.45), inset 0 -3px 6px rgba(0, 0, 0, 0.45), 0 4px 10px rgba(225, 29, 72, 0.45);
+}
+
+.connect-four-chip.chip-o {
+  background: radial-gradient(circle at 35% 35%, #fef08a, #eab308 60%, #a16207 100%);
+  box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.55), inset 0 -3px 6px rgba(0, 0, 0, 0.45), 0 4px 10px rgba(234, 179, 8, 0.45);
+}
+
+.connect-four-chip.is-last-chip {
+  animation: c4-drop-piece 0.35s cubic-bezier(0.34, 1.25, 0.64, 1) both;
+  will-change: transform;
+}
+
+@keyframes c4-drop-piece {
+  0% {
+    transform: translateY(-260px) scaleY(1.15);
+    opacity: 0.3;
+  }
+  70% {
+    transform: translateY(0) scaleY(0.92);
+    opacity: 1;
+  }
+  88% {
+    transform: translateY(-8px) scaleY(1.02);
+  }
+  100% {
+    transform: translateY(0) scaleY(1);
+    opacity: 1;
+  }
+}
+
+.connect-four-chip.is-winning-chip {
+  animation: c4-win-pulse 0.9s infinite alternate ease-in-out !important;
+  z-index: 2;
+}
+
+@keyframes c4-win-pulse {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.8), 0 0 22px #22c55e, inset 0 0 8px rgba(255, 255, 255, 0.6);
+  }
+  100% {
+    transform: scale(1.12);
+    box-shadow: 0 0 16px rgba(255, 255, 255, 1), 0 0 32px #22c55e, inset 0 0 12px rgba(255, 255, 255, 0.9);
+  }
 }
 
 /* --- CHESS (XADREZ) --- */
@@ -4621,4 +4823,28 @@ input[type="password"]::-webkit-credentials-auto-fill-button {
 
 :root[data-theme="light"] .dialog-desc {
   color: #334155 !important;
+}
+
+:root[data-theme="light"] .connect-four-grid {
+  background: linear-gradient(145deg, #2563eb 0%, #1d4ed8 50%, #1e40af 100%) !important;
+  border-color: #1d4ed8 !important;
+  box-shadow: 0 12px 32px rgba(37, 99, 235, 0.25), inset 0 2px 4px rgba(255, 255, 255, 0.3) !important;
+}
+
+:root[data-theme="light"] .connect-four-chip-hole {
+  background: #f1f5f9 !important;
+  box-shadow: inset 0 4px 8px rgba(15, 23, 42, 0.2), inset 0 -1px 2px rgba(255, 255, 255, 0.8) !important;
+}
+
+:root[data-theme="light"] .connect-four-drop-btn {
+  background: #f1f5f9 !important;
+  color: #1d4ed8 !important;
+  border-color: rgba(15, 23, 42, 0.15) !important;
+}
+
+:root[data-theme="light"] .connect-four-drop-btn:not(:disabled):hover {
+  background: #eff6ff !important;
+  border-color: #2563eb !important;
+  color: #2563eb !important;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2) !important;
 }

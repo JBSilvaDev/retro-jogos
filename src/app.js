@@ -42,7 +42,7 @@ const Logger = {
 const PYODIDE_VERSION = "0.27.7";
 const STORAGE_KEY = "joga-junto-scores";
 const PLAYER_NAMES_KEY = "joga-junto-player-names";
-const GAME_MODULES = ["__init__.py", "base.py", "tic_tac_toe.py", "dots_and_boxes.py", "hangman.py", "board_race.py", "chess.py", "checkers.py"];
+const GAME_MODULES = ["__init__.py", "base.py", "tic_tac_toe.py", "dots_and_boxes.py", "hangman.py", "board_race.py", "chess.py", "checkers.py", "connect_four.py"];
 const defaultPlayerNames = { X: "Jogador X", O: "Jogador O" };
 const gameCatalog = [
   {
@@ -121,6 +121,17 @@ const gameCatalog = [
     artwork: {
       className: "chess-art",
       symbols: ["⛀", "⛁", "⛂", "⛃"],
+    },
+  },
+  {
+    kind: "connect-four",
+    title: "Lig 4",
+    category: "ESTRATÉGIA",
+    description: "Solte as fichas, crie armadilhas e conecte quatro na horizontal, vertical ou diagonal.",
+    icon: { primary: "🔴", secondary: "🟡", className: "connect-four-icon" },
+    artwork: {
+      className: "connect-four-art",
+      symbols: ["🔴", "🟡", "🔴", "🟡"],
     },
   },
 ];
@@ -627,6 +638,99 @@ function getComputerChessMove(game) {
   return { from: chosen.from, to: chosen.to, promotion: "Q" };
 }
 
+function getComputerConnectFourMove(game) {
+  const { board, rows = 6, columns = 7 } = game;
+  const player = "O";
+  const opponent = "X";
+
+  function getLowestRow(b, col) {
+    for (let r = rows - 1; r >= 0; r--) {
+      if (b[r][col] === null) return r;
+    }
+    return -1;
+  }
+
+  function wouldWin(b, r, c, p) {
+    const directions = [
+      [0, 1],
+      [1, 0],
+      [1, 1],
+      [1, -1],
+    ];
+    for (const [dr, dc] of directions) {
+      let count = 1;
+      let step = 1;
+      while (true) {
+        const nr = r + dr * step;
+        const nc = c + dc * step;
+        if (nr >= 0 && nr < rows && nc >= 0 && nc < columns && b[nr][nc] === p) {
+          count++;
+          step++;
+        } else break;
+      }
+      step = 1;
+      while (true) {
+        const nr = r - dr * step;
+        const nc = c - dc * step;
+        if (nr >= 0 && nr < rows && nc >= 0 && nc < columns && b[nr][nc] === p) {
+          count++;
+          step++;
+        } else break;
+      }
+      if (count >= 4) return true;
+    }
+    return false;
+  }
+
+  const validColumns = [];
+  for (let c = 0; c < columns; c++) {
+    if (board[0][c] === null) validColumns.push(c);
+  }
+  if (!validColumns.length) return null;
+
+  // 1. Tentar vencer de imediato
+  for (const c of validColumns) {
+    const r = getLowestRow(board, c);
+    if (r !== -1 && wouldWin(board, r, c, player)) {
+      return { column: c };
+    }
+  }
+
+  // 2. Bloquear vitória imediata do oponente
+  for (const c of validColumns) {
+    const r = getLowestRow(board, c);
+    if (r !== -1 && wouldWin(board, r, c, opponent)) {
+      return { column: c };
+    }
+  }
+
+  // 3. Filtrar colunas que dariam a vitória para o oponente no lance seguinte
+  const safeColumns = [];
+  for (const c of validColumns) {
+    const r = getLowestRow(board, c);
+    if (r > 0) {
+      const tempBoard = board.map((row) => [...row]);
+      tempBoard[r][c] = player;
+      if (wouldWin(tempBoard, r - 1, c, opponent)) {
+        continue;
+      }
+    }
+    safeColumns.push(c);
+  }
+
+  const candidateColumns = safeColumns.length > 0 ? safeColumns : validColumns;
+
+  // 4. Heurística posicional: preferência pelo centro (colunas 3 > 2,4 > 1,5 > 0,6)
+  const columnWeights = { 3: 4, 2: 3, 4: 3, 1: 2, 5: 2, 0: 1, 6: 1 };
+  candidateColumns.sort((a, b) => (columnWeights[b] || 0) - (columnWeights[a] || 0));
+
+  const bestWeight = columnWeights[candidateColumns[0]];
+  const topCandidates = candidateColumns.filter((c) => columnWeights[c] === bestWeight);
+  const chosen = topCandidates[Math.floor(Math.random() * topCandidates.length)];
+
+  return { column: chosen };
+}
+
 function executeComputerMove() {
   if (!isComputerTurn() || raceAnimationActive) return;
   const kind = currentGame.kind;
@@ -647,6 +751,8 @@ function executeComputerMove() {
     move = getComputerChessMove(currentGame);
   } else if (kind === "checkers") {
     move = getComputerCheckersMove(currentGame);
+  } else if (kind === "connect-four") {
+    move = getComputerConnectFourMove(currentGame);
   }
 
   if (move) {
@@ -700,6 +806,8 @@ function loadScores() {
       hangman: stored.hangman || { X: 0, O: 0 },
       "board-race": stored["board-race"] || { X: 0, O: 0 },
       chess: stored.chess || { X: 0, O: 0 },
+      checkers: stored.checkers || { X: 0, O: 0 },
+      "connect-four": stored["connect-four"] || { X: 0, O: 0 },
     };
   } catch (error) {
     console.error("Não foi possível carregar o placar salvo:", error);
@@ -711,6 +819,7 @@ function loadScores() {
       "board-race": { X: 0, O: 0 },
       chess: { X: 0, O: 0 },
       checkers: { X: 0, O: 0 },
+      "connect-four": { X: 0, O: 0 },
     };
   }
 }
@@ -1234,6 +1343,9 @@ function gameHasMoves(game) {
   if (game.kind === "chess" || game.kind === "checkers") {
     return Boolean(game.last_move) || game.fullmove_number > 1 || Boolean(game.captured?.X?.length) || Boolean(game.captured?.O?.length);
   }
+  if (game.kind === "connect-four") {
+    return Boolean(game.last_move) || game.board.some((row) => row.some(Boolean));
+  }
   if (game.kind === "dots-and-boxes") {
     return game.horizontal.flat().some(Boolean) || game.vertical.flat().some(Boolean);
   }
@@ -1748,14 +1860,16 @@ function renderGame() {
   const isBoardRace = currentGame.kind === "board-race";
   const isChess = currentGame.kind === "chess";
   const isCheckers = currentGame.kind === "checkers";
+  const isConnectFour = currentGame.kind === "connect-four";
   const isBoard8x8 = isChess || isCheckers;
   renderGameOptions();
   elements.board.replaceChildren();
-  elements.board.className = `board ${isTicTacToe ? "board-tic" : isDotsAndBoxes ? "board-dots" : isHangman ? "board-hangman" : isBoard8x8 ? "board-chess" : "board-race"}`;
+  elements.board.className = `board ${isTicTacToe ? "board-tic" : isDotsAndBoxes ? "board-dots" : isHangman ? "board-hangman" : isBoard8x8 ? "board-chess" : isConnectFour ? "board-connect-four" : "board-race"}`;
   elements.board.setAttribute("aria-label", gameNames[currentGame.kind]);
   elements.boardScroll.classList.toggle("board-scroll-hangman", currentGame.kind === "hangman");
   elements.boardScroll.classList.toggle("board-scroll-race", isBoardRace);
   elements.boardScroll.classList.toggle("board-scroll-chess", isBoard8x8);
+  elements.boardScroll.classList.toggle("board-scroll-connect-four", isConnectFour);
   if (isBoardRace) {
     elements.boardScroll.setAttribute("role", "region");
     elements.boardScroll.setAttribute("aria-label", "Trilha arrastável; use as setas para navegar");
@@ -1775,6 +1889,7 @@ function renderGame() {
   else if (isHangman) renderHangman();
   else if (isChess) renderChess();
   else if (isCheckers) renderCheckersBoard();
+  else if (isConnectFour) renderConnectFour();
   else renderBoardRace();
 
   if (!scores[currentGame.kind]) {
@@ -1884,6 +1999,103 @@ function renderTicTacToe() {
     svg.append(line);
     elements.board.append(svg);
   }
+}
+
+function renderConnectFour() {
+  const isBlocked = isComputerTurn() || isP2PBlocked();
+  const winningSet = new Set(
+    (currentGame.winning_line || []).map(([r, c]) => `${r},${c}`),
+  );
+  const lastMove = currentGame.last_move;
+
+  const container = document.createElement("div");
+  container.className = "connect-four-container";
+
+  // Barra de botões de soltura superiores
+  const dropRow = document.createElement("div");
+  dropRow.className = "connect-four-drop-row";
+  dropRow.setAttribute("role", "toolbar");
+  dropRow.setAttribute("aria-label", "Soltar ficha nas colunas");
+
+  for (let c = 0; c < 7; c++) {
+    const isColFull = currentGame.board[0][c] !== null;
+    const dropBtn = document.createElement("button");
+    dropBtn.type = "button";
+    dropBtn.className = `connect-four-drop-btn${isColFull ? " is-col-full" : ""}`;
+    dropBtn.dataset.col = c;
+    dropBtn.disabled = Boolean(isColFull || currentGame.winner || currentGame.draw || isBlocked);
+    dropBtn.setAttribute("aria-label", isColFull ? `Coluna ${c + 1} cheia` : `Soltar ficha na coluna ${c + 1}`);
+    dropBtn.title = isColFull ? "Coluna cheia" : `Soltar na coluna ${c + 1}`;
+
+    const arrowIcon = document.createElement("span");
+    arrowIcon.className = "connect-four-drop-arrow";
+    arrowIcon.textContent = "↓";
+    dropBtn.append(arrowIcon);
+
+    dropBtn.addEventListener("click", () => {
+      playMove({ column: c });
+    });
+
+    dropRow.append(dropBtn);
+  }
+
+  // Grade de 6 linhas x 7 colunas
+  const grid = document.createElement("div");
+  grid.className = "connect-four-grid";
+  grid.setAttribute("role", "grid");
+  grid.setAttribute("aria-label", "Grade do Lig 4 (6 linhas por 7 colunas)");
+
+  for (let r = 0; r < 6; r++) {
+    for (let c = 0; c < 7; c++) {
+      const slot = document.createElement("button");
+      slot.type = "button";
+      slot.className = "connect-four-slot";
+      slot.dataset.row = r;
+      slot.dataset.col = c;
+
+      const cellVal = currentGame.board[r][c];
+      const isColFull = currentGame.board[0][c] !== null;
+      slot.disabled = Boolean(isColFull || currentGame.winner || currentGame.draw || isBlocked);
+
+      const isWinning = winningSet.has(`${r},${c}`);
+      const isLast = lastMove && lastMove.row === r && lastMove.column === c;
+
+      const hole = document.createElement("div");
+      hole.className = "connect-four-chip-hole";
+
+      if (cellVal) {
+        const piece = document.createElement("span");
+        piece.className = `connect-four-chip chip-${cellVal.toLowerCase()}${isWinning ? " is-winning-chip" : ""}${isLast ? " is-last-chip" : ""}`;
+        piece.textContent = cellVal;
+        hole.append(piece);
+        slot.setAttribute("aria-label", `Linha ${r + 1}, Coluna ${c + 1}: Ficha ${cellVal}`);
+      } else {
+        slot.setAttribute("aria-label", `Linha ${r + 1}, Coluna ${c + 1}: Vazia`);
+      }
+
+      slot.append(hole);
+
+      slot.addEventListener("click", () => {
+        if (!isColFull && !currentGame.winner && !currentGame.draw && !isBlocked) {
+          playMove({ column: c });
+        }
+      });
+
+      slot.addEventListener("mouseenter", () => {
+        const dropBtn = dropRow.children[c];
+        if (dropBtn && !dropBtn.disabled) dropBtn.classList.add("is-hovered");
+      });
+      slot.addEventListener("mouseleave", () => {
+        const dropBtn = dropRow.children[c];
+        if (dropBtn) dropBtn.classList.remove("is-hovered");
+      });
+
+      grid.append(slot);
+    }
+  }
+
+  container.append(dropRow, grid);
+  elements.board.append(container);
 }
 
 function renderDotsAndBoxes() {
@@ -3109,6 +3321,12 @@ function getGameMessage() {
     if (!window.P2PManager.isMyTurn()) {
       return `Aguardando a jogada de ${getPlayerName(player)}... 📡`;
     }
+  }
+  if (kind === "connect-four") {
+    if (winner) return `Vitória! ${getPlayerName(winner)} conectou 4! 🔴🟡`;
+    if (draw) return "Empate! O tabuleiro está cheio. Que tal uma revanche?";
+    if (isCpu && player === "O") return "Computador pensando na coluna...";
+    return `Vez de ${getPlayerName(player)} (${player === "X" ? "Vermelho 🔴" : "Amarelo 🟡"}) · Escolha uma coluna`;
   }
   if (kind === "checkers") {
     if (winner) return `Vitória! ${getPlayerName(winner)} venceu a partida! 👑`;

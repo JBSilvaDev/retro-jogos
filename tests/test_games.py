@@ -231,5 +231,49 @@ class ChessTests(unittest.TestCase):
         self.assertIsNone(state["board"][1][0])
 
 
+class ConnectFourTests(unittest.TestCase):
+    def test_chip_drops_to_bottom(self):
+        state = create_game("connect-four")
+        self.assertEqual(state["rows"], 6)
+        self.assertEqual(state["cols"], 7)
+        state = apply_move(state, {"column": 3})
+        # Lowest row is row 5
+        self.assertEqual(state["board"][5][3], "X")
+        self.assertEqual(state["current_player"], "O")
+        # Next move in same column lands on row 4
+        state = apply_move(state, {"column": 3})
+        self.assertEqual(state["board"][4][3], "O")
+        self.assertEqual(state["current_player"], "X")
+
+    def test_horizontal_win(self):
+        state = create_game("connect-four")
+        # X: 0, O: 0, X: 1, O: 1, X: 2, O: 2, X: 3 -> X wins horizontally at row 5
+        for col in (0, 0, 1, 1, 2, 2, 3):
+            state = apply_move(state, {"column": col})
+        self.assertEqual(state["winner"], "X")
+        self.assertEqual(len(state["winning_cells"]), 4)
+        self.assertIn([5, 0], state["winning_cells"])
+        self.assertIn([5, 3], state["winning_cells"])
+        with self.assertRaises(ValueError):
+            apply_move(state, {"column": 4})
+
+    def test_vertical_win(self):
+        state = create_game("connect-four")
+        # X: 2, O: 3, X: 2, O: 3, X: 2, O: 3, X: 2 -> X wins vertically at col 2
+        for col in (2, 3, 2, 3, 2, 3, 2):
+            state = apply_move(state, {"column": col})
+        self.assertEqual(state["winner"], "X")
+        self.assertEqual(len(state["winning_cells"]), 4)
+        self.assertIn([5, 2], state["winning_cells"])
+        self.assertIn([2, 2], state["winning_cells"])
+
+    def test_full_column_rejected(self):
+        state = create_game("connect-four")
+        for _ in range(6):
+            state = apply_move(state, {"column": 0})
+        with self.assertRaisesRegex(ValueError, "está cheia"):
+            apply_move(state, {"column": 0})
+
+
 if __name__ == "__main__":
     unittest.main()
