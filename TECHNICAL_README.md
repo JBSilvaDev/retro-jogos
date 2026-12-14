@@ -81,6 +81,20 @@ A conectividade multiplayer entre dois dispositivos na mesma rede Wi-Fi ou rede 
    - Proteção de segurança contra referências nulas (`!currentGame`) em conexões iniciadas fora da arena de jogo.
    - Controle rígido de turnos no cliente (`isP2PBlocked()`), garantindo que cada participante só consiga interagir no tabuleiro quando for a sua vez de jogar.
 
+### Overlays Comemorativos de Fim de Jogo (Game Over Overlays)
+
+A arena de jogos adota componentes visuais comemorativos de encerramento em padrão arcade moderno sobrepostos ao tabuleiro:
+
+1. **Damas (`createCheckersVictoryOverlay`):** Celebra a vitória e identifica o motivo da derrota (todas as peças capturadas ou bloqueio/encurralamento total sem lances legais possíveis).
+2. **Arcade (`createArcadeGameOverOverlay`):** Utilizado em Jogo da Velha, Complete os Quadrados e Lig 4, exibindo pódios com a peça ou ficha do vencedor (troféu 🏆) contra a marca do derrotado (selo dinâmico `.stamp-by-x` ou `.stamp-by-o` evitando duplicações conceituais de símbolos) ou estado comemorativo de empate (🤝 / "Deu Velha!").
+3. **Xadrez (`createChessGameOverOverlay` e `createChessReopenButton`):**
+   - **Duelo de Reis com Arte Vetorial SVG:** Renderiza dinamicamente os Reis Branco (`K`) e Preto (`k`) através de `createChessPieceSvg()`, adaptando-os com gradientes e sombras ao pódio temático.
+   - **Rei Triunfante:** Recebe anel de brilho pulsante (`.winner-glow-ring`), troféu dourado flutuante (`.winner-trophy-badge`) e elevação contínua (`chess-winner-king-float`).
+   - **Rei Derrotado:** Executa animação física limpa de tombo lateral a -90º (`chess-king-fall`), destacando a queda do monarca no tabuleiro sem sobreposição de marcas.
+   - **Tratamento de Empates:** Apresenta ambos os reis lado a lado em harmonia com badge de empate e subtextos detalhando a causa (afogamento/stalemate, regra dos 50 lances ou insuficiência de material).
+   - **Placar da Série:** Barra integrada (`.chess-score-bar` e `.chess-score-pill`) exibindo os nomes customizados dos jogadores, ícones dos lados (`⚪` e `⚫`) e placar acumulado em tempo real de `scores.chess`.
+   - **Ações e Reabertura:** Botões de **Revanche** (`startNewMatch()`) e **Ver Tabuleiro** (`chessOverlayDismissed = true`). Ao inspecionar o tabuleiro após o término da partida, um botão flutuante discreto (`createChessReopenButton()`) permite reabrir o resultado a qualquer momento.
+
 ## Dependências e recursos externos
 
 O motor Python é carregado no navegador pelo Pyodide 0.27.7, servido pelo CDN jsDelivr. A interface também carrega as fontes DM Sans e Space Grotesk do Google Fonts; se elas não estiverem disponíveis, o navegador usa fontes alternativas.
