@@ -3147,16 +3147,19 @@ function createArcadeGameOverOverlay(kind) {
     loserStage.className = "checkers-stage arcade-stage stage-loser";
 
     const loserPieceWrap = document.createElement("div");
-    loserPieceWrap.className = "checkers-piece-wrapper arcade-piece-wrapper loser-piece";
+    loserPieceWrap.className = `checkers-piece-wrapper arcade-piece-wrapper loser-piece ${kind === "connect-four" ? "c4-loser-piece" : ""}`;
     loserPieceWrap.append(createArcadePieceElement(kind, loser));
 
-    const loserFallenMark = document.createElement("span");
-    const stampClass = winner === "X" ? "stamp-by-x" : "stamp-by-o";
-    loserFallenMark.className = `loser-fallen-mark ${stampClass}`;
-    loserFallenMark.setAttribute("aria-hidden", "true");
-    loserFallenMark.textContent = winner === "X" ? "✕" : "◯";
-
-    loserStage.append(loserPieceWrap, loserFallenMark);
+    if (kind !== "connect-four") {
+      const loserFallenMark = document.createElement("span");
+      const stampClass = winner === "X" ? "stamp-by-x" : "stamp-by-o";
+      loserFallenMark.className = `loser-fallen-mark ${stampClass}`;
+      loserFallenMark.setAttribute("aria-hidden", "true");
+      loserFallenMark.textContent = winner === "X" ? "✕" : "◯";
+      loserStage.append(loserPieceWrap, loserFallenMark);
+    } else {
+      loserStage.append(loserPieceWrap);
+    }
 
     const loserTitle = document.createElement("strong");
     loserTitle.className = "checkers-player-title arcade-player-title";
