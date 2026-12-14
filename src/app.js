@@ -926,6 +926,8 @@ function newGame(kind, size = 3, startingPlayer = "X") {
   }
   chessSelectedSquare = null;
   chessPromotionMove = null;
+  checkersSelectedSquare = null;
+  checkersOverlayDismissed = false;
   currentGame = JSON.parse(pyodide.globals.get("create_game_json")(kind, size, startingPlayer));
   currentGame.player_names = { ...playerNames };
   window.currentGame = currentGame;
@@ -2657,6 +2659,7 @@ function showChessPromotionModal() {
 }
 
 let checkersSelectedSquare = null;
+let checkersOverlayDismissed = false;
 
 function getCheckersPieceOwner(piece) {
   if (!piece) return null;
@@ -2927,7 +2930,181 @@ function renderCheckersBoard() {
   }
 
   boardWrapper.append(grid);
+
+  if (currentGame.winner) {
+    const loser = currentGame.winner === "X" ? "O" : "X";
+    if (!checkersOverlayDismissed) {
+      const victoryOverlay = createCheckersVictoryOverlay(currentGame.winner, loser);
+      boardWrapper.append(victoryOverlay);
+    } else {
+      const reopenBtn = document.createElement("button");
+      reopenBtn.type = "button";
+      reopenBtn.className = "button checkers-reopen-overlay-btn";
+      reopenBtn.innerHTML = `<span aria-hidden="true">👑</span> Ver Resultado`;
+      reopenBtn.setAttribute("title", "Reabrir o resultado da partida");
+      reopenBtn.addEventListener("click", () => {
+        checkersOverlayDismissed = false;
+        renderGame();
+      });
+      boardWrapper.append(reopenBtn);
+    }
+  }
+
   elements.board.append(topBar, boardWrapper, bottomBar);
+}
+
+function createCheckersVictoryOverlay(winner, loser) {
+  const winnerName = getPlayerName(winner);
+  const loserName = getPlayerName(loser);
+  const winnerIsWhite = winner === "X";
+  const loserIsWhite = loser === "X";
+
+  const overlay = document.createElement("div");
+  overlay.className = "checkers-gameover-overlay";
+  overlay.setAttribute("role", "status");
+  overlay.setAttribute("aria-live", "polite");
+  overlay.setAttribute("aria-label", `Vitória de ${winnerName} e derrota de ${loserName}`);
+
+  // Partículas de celebração estilo arcade
+  const particles = document.createElement("div");
+  particles.className = "checkers-particles";
+  particles.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < 14; i++) {
+    const p = document.createElement("span");
+    p.className = `checkers-particle particle-${(i % 5) + 1}`;
+    particles.append(p);
+  }
+  overlay.append(particles);
+
+  const card = document.createElement("div");
+  card.className = "checkers-gameover-card";
+
+  const header = document.createElement("div");
+  header.className = "checkers-gameover-header";
+
+  const eyebrow = document.createElement("span");
+  eyebrow.className = "checkers-eyebrow";
+  eyebrow.textContent = "FIM DE PARTIDA · DAMAS";
+
+  const title = document.createElement("h2");
+  title.className = "checkers-gameover-title";
+  title.textContent = `Vitória de ${winnerName}! 👑`;
+
+  header.append(eyebrow, title);
+
+  const matchup = document.createElement("div");
+  matchup.className = "checkers-result-matchup";
+
+  // --- Lado do Vencedor ---
+  const winnerCard = document.createElement("div");
+  winnerCard.className = "checkers-podium is-winner";
+
+  const winBadge = document.createElement("span");
+  winBadge.className = "checkers-podium-badge win-badge";
+  winBadge.innerHTML = `<span class="badge-icon" aria-hidden="true">👑</span> VITÓRIA`;
+
+  const winnerStage = document.createElement("div");
+  winnerStage.className = "checkers-stage stage-winner";
+
+  const winnerGlow = document.createElement("div");
+  winnerGlow.className = "winner-glow-ring";
+  winnerGlow.setAttribute("aria-hidden", "true");
+
+  const winnerPieceWrap = document.createElement("div");
+  winnerPieceWrap.className = "checkers-piece-wrapper winner-piece";
+  winnerPieceWrap.append(createCheckersPieceSvg(winnerIsWhite ? "W" : "B", false));
+
+  const winnerTrophy = document.createElement("span");
+  winnerTrophy.className = "winner-trophy-badge";
+  winnerTrophy.setAttribute("aria-hidden", "true");
+  winnerTrophy.textContent = "🏆";
+
+  winnerStage.append(winnerGlow, winnerPieceWrap, winnerTrophy);
+
+  const winnerPlayerName = document.createElement("strong");
+  winnerPlayerName.className = "checkers-player-title";
+  winnerPlayerName.textContent = winnerName;
+
+  const winnerSideTag = document.createElement("span");
+  winnerSideTag.className = "checkers-side-tag";
+  winnerSideTag.textContent = winnerIsWhite ? "Peças Brancas ⚪" : "Peças Pretas ⚫";
+
+  const winnerSubtext = document.createElement("span");
+  winnerSubtext.className = "checkers-status-subtext win-text";
+  winnerSubtext.textContent = "Dominou o tabuleiro!";
+
+  winnerCard.append(winBadge, winnerStage, winnerPlayerName, winnerSideTag, winnerSubtext);
+
+  // --- Divisor VS ---
+  const divider = document.createElement("div");
+  divider.className = "checkers-vs-divider";
+  divider.setAttribute("aria-hidden", "true");
+  divider.innerHTML = `<span>VS</span>`;
+
+  // --- Lado do Derrotado ---
+  const loserCard = document.createElement("div");
+  loserCard.className = "checkers-podium is-loser";
+
+  const loseBadge = document.createElement("span");
+  loseBadge.className = "checkers-podium-badge lose-badge";
+  loseBadge.innerHTML = `<span class="badge-icon" aria-hidden="true">💀</span> DERROTA`;
+
+  const loserStage = document.createElement("div");
+  loserStage.className = "checkers-stage stage-loser";
+
+  const loserPieceWrap = document.createElement("div");
+  loserPieceWrap.className = "checkers-piece-wrapper loser-piece";
+  loserPieceWrap.append(createCheckersPieceSvg(loserIsWhite ? "w" : "b", false));
+
+  const loserFallenMark = document.createElement("span");
+  loserFallenMark.className = "loser-fallen-mark";
+  loserFallenMark.setAttribute("aria-hidden", "true");
+  loserFallenMark.textContent = "✕";
+
+  loserStage.append(loserPieceWrap, loserFallenMark);
+
+  const loserPlayerName = document.createElement("strong");
+  loserPlayerName.className = "checkers-player-title";
+  loserPlayerName.textContent = loserName;
+
+  const loserSideTag = document.createElement("span");
+  loserSideTag.className = "checkers-side-tag";
+  loserSideTag.textContent = loserIsWhite ? "Peças Brancas ⚪" : "Peças Pretas ⚫";
+
+  const loserSubtext = document.createElement("span");
+  loserSubtext.className = "checkers-status-subtext lose-text";
+  loserSubtext.textContent = "Sem lances legais";
+
+  loserCard.append(loseBadge, loserStage, loserPlayerName, loserSideTag, loserSubtext);
+
+  matchup.append(winnerCard, divider, loserCard);
+
+  // --- Ações ---
+  const actions = document.createElement("div");
+  actions.className = "checkers-gameover-actions";
+
+  const rematchBtn = document.createElement("button");
+  rematchBtn.type = "button";
+  rematchBtn.className = "button button-primary checkers-rematch-btn";
+  rematchBtn.innerHTML = `<span aria-hidden="true">⚔️</span> Revanche`;
+  rematchBtn.addEventListener("click", () => {
+    startNewMatch();
+  });
+
+  const inspectBtn = document.createElement("button");
+  inspectBtn.type = "button";
+  inspectBtn.className = "button button-quiet checkers-inspect-btn";
+  inspectBtn.innerHTML = `<span aria-hidden="true">👁️</span> Ver Tabuleiro`;
+  inspectBtn.addEventListener("click", () => {
+    checkersOverlayDismissed = true;
+    renderGame();
+  });
+
+  actions.append(rematchBtn, inspectBtn);
+  card.append(header, matchup, actions);
+  overlay.append(card);
+
+  return overlay;
 }
 
 function handleCheckersSquareClick(r, c) {

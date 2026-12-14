@@ -2872,6 +2872,432 @@ input[type="password"]::-webkit-credentials-auto-fill-button {
   height: 38px;
 }
 
+/* --- CHECKERS GAMEOVER VICTORY/DEFEAT OVERLAY --- */
+.checkers-gameover-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(8px, 3vw, 20px);
+  background: rgba(10, 15, 29, 0.84);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-radius: inherit;
+  animation: checkers-overlay-fade 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  overflow: hidden;
+}
+
+.checkers-particles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.checkers-particle {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.checkers-particle.particle-1 { top: 12%; left: 15%; background: #facc15; animation: checkers-sparkle 2.2s infinite ease-in-out; }
+.checkers-particle.particle-2 { top: 22%; right: 18%; background: #38bdf8; animation: checkers-sparkle 2.4s 0.3s infinite ease-in-out; }
+.checkers-particle.particle-3 { bottom: 18%; left: 20%; background: #4ade80; animation: checkers-sparkle 2s 0.6s infinite ease-in-out; }
+.checkers-particle.particle-4 { bottom: 25%; right: 14%; background: #f43f5e; animation: checkers-sparkle 2.5s 0.9s infinite ease-in-out; }
+.checkers-particle.particle-5 { top: 48%; left: 8%; background: #a855f7; animation: checkers-sparkle 2.1s 0.4s infinite ease-in-out; }
+
+@keyframes checkers-sparkle {
+  0%, 100% { transform: scale(0.4) translateY(0); opacity: 0; }
+  50% { transform: scale(1.3) translateY(-10px); opacity: 0.85; filter: drop-shadow(0 0 6px currentColor); }
+}
+
+.checkers-gameover-card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 440px;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.7), 0 0 32px rgba(250, 204, 21, 0.18);
+  border-radius: var(--radius-lg, 16px);
+  padding: clamp(12px, 3vw, 20px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 2vw, 14px);
+  animation: checkers-card-pop 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+  text-align: center;
+}
+
+[data-theme="light"] .checkers-gameover-card {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25), 0 0 28px rgba(234, 179, 8, 0.25);
+}
+
+.checkers-gameover-header {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: center;
+}
+
+.checkers-eyebrow {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: clamp(9px, 1.8vw, 11px);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--muted-light, #94a3b8);
+  text-transform: uppercase;
+}
+
+.checkers-gameover-title {
+  margin: 0;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: clamp(18px, 4vw, 23px);
+  font-weight: 800;
+  line-height: 1.2;
+  background: linear-gradient(135deg, #fef08a 0%, #facc15 50%, #f59e0b 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 8px rgba(245, 158, 11, 0.35));
+}
+
+[data-theme="light"] .checkers-gameover-title {
+  background: linear-gradient(135deg, #ca8a04 0%, #eab308 50%, #b45309 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.checkers-result-matchup {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: clamp(6px, 1.8vw, 12px);
+  align-items: center;
+  justify-items: center;
+  margin: 2px 0;
+}
+
+.checkers-podium {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: clamp(8px, 2vw, 12px) clamp(4px, 1.5vw, 8px);
+  border-radius: var(--radius-md, 12px);
+  background: rgba(30, 41, 59, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+[data-theme="light"] .checkers-podium {
+  background: rgba(241, 245, 249, 0.85);
+  border-color: rgba(15, 23, 42, 0.08);
+}
+
+.checkers-podium.is-winner {
+  background: linear-gradient(180deg, rgba(234, 179, 8, 0.18) 0%, rgba(16, 185, 129, 0.12) 100%);
+  border-color: rgba(250, 204, 21, 0.45);
+  box-shadow: 0 0 20px rgba(250, 204, 21, 0.25);
+}
+
+.checkers-podium.is-loser {
+  background: linear-gradient(180deg, rgba(239, 68, 68, 0.14) 0%, rgba(15, 23, 42, 0.55) 100%);
+  border-color: rgba(239, 68, 68, 0.4);
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.15);
+}
+
+[data-theme="light"] .checkers-podium.is-loser {
+  background: linear-gradient(180deg, rgba(239, 68, 68, 0.1) 0%, rgba(241, 245, 249, 0.9) 100%);
+}
+
+.checkers-podium-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: clamp(9px, 1.8vw, 11px);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  text-transform: uppercase;
+}
+
+.checkers-podium-badge.win-badge {
+  background: #facc15;
+  color: #713f12;
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.6);
+}
+
+.checkers-podium-badge.lose-badge {
+  background: rgba(239, 68, 68, 0.25);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.5);
+}
+
+[data-theme="light"] .checkers-podium-badge.lose-badge {
+  background: rgba(239, 68, 68, 0.15);
+  color: #dc2626;
+}
+
+.checkers-stage {
+  position: relative;
+  width: clamp(58px, 14vw, 76px);
+  height: clamp(58px, 14vw, 76px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 4px 0;
+}
+
+.winner-glow-ring {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(250, 204, 21, 0.45) 0%, rgba(250, 204, 21, 0) 72%);
+  animation: checkers-glow-pulse 2s infinite ease-in-out;
+  pointer-events: none;
+}
+
+.checkers-piece-wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.checkers-piece-wrapper .chess-piece-svg {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.winner-piece {
+  animation: checkers-winner-float 2.2s infinite ease-in-out;
+  filter: drop-shadow(0 6px 14px rgba(234, 179, 8, 0.65));
+}
+
+.winner-trophy-badge {
+  position: absolute;
+  bottom: -2px;
+  right: -4px;
+  font-size: clamp(16px, 3.8vw, 22px);
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6));
+  animation: checkers-trophy-bounce 1.6s infinite ease-in-out;
+}
+
+.loser-piece {
+  transform-origin: bottom right;
+  animation: checkers-loser-fall 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  filter: drop-shadow(0 2px 8px rgba(239, 68, 68, 0.6)) grayscale(0.55);
+}
+
+.loser-fallen-mark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-family: "Space Grotesk", sans-serif;
+  font-size: clamp(22px, 5vw, 32px);
+  font-weight: 900;
+  color: #ef4444;
+  text-shadow: 0 0 12px rgba(239, 68, 68, 0.9), 0 2px 4px rgba(0, 0, 0, 0.8);
+  opacity: 0;
+  animation: checkers-mark-stamp 0.45s 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+  pointer-events: none;
+}
+
+.checkers-vs-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--muted-light, #94a3b8);
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+[data-theme="light"] .checkers-vs-divider {
+  background: rgba(15, 23, 42, 0.08);
+  border-color: rgba(15, 23, 42, 0.14);
+  color: var(--muted-dark, #475569);
+}
+
+.checkers-player-title {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: clamp(11px, 2.4vw, 14px);
+  font-weight: 800;
+  color: var(--text-main, #f8fafc);
+  max-width: 110px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.checkers-side-tag {
+  font-size: clamp(9px, 1.8vw, 11px);
+  color: var(--muted-light, #94a3b8);
+}
+
+.checkers-status-subtext {
+  font-size: clamp(9px, 1.8vw, 11px);
+  font-weight: 700;
+}
+
+.checkers-status-subtext.win-text {
+  color: #34d399;
+}
+
+.checkers-status-subtext.lose-text {
+  color: #f87171;
+}
+
+.checkers-gameover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 4px;
+}
+
+.checkers-rematch-btn,
+.checkers-inspect-btn {
+  min-height: 38px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.checkers-reopen-overlay-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.92);
+  color: var(--lime, #d7f75b);
+  border: 1px solid var(--lime, #d7f75b);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  animation: checkers-overlay-fade 0.25s ease-out forwards;
+}
+
+.checkers-reopen-overlay-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(215, 247, 91, 0.35);
+}
+
+/* Animations */
+@keyframes checkers-overlay-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes checkers-card-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.84) translateY(18px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes checkers-winner-float {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+  50% {
+    transform: translateY(-8px) rotate(-2deg) scale(1.06);
+  }
+}
+
+@keyframes checkers-trophy-bounce {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.15) rotate(6deg);
+  }
+}
+
+@keyframes checkers-loser-fall {
+  0% {
+    transform: scale(1) rotate(0deg) translateY(0);
+    opacity: 1;
+  }
+  35% {
+    transform: scale(1.06) rotate(-14deg) translateY(-4px);
+  }
+  100% {
+    transform: scale(0.92) rotate(82deg) translateY(10px);
+    opacity: 0.68;
+    filter: grayscale(0.85) brightness(0.7) drop-shadow(0 2px 6px rgba(239, 68, 68, 0.5));
+  }
+}
+
+@keyframes checkers-mark-stamp {
+  0% {
+    transform: translate(-50%, -50%) scale(2.5);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes checkers-glow-pulse {
+  0%, 100% {
+    transform: scale(0.95);
+    opacity: 0.5;
+  }
+  50% {
+    transform: scale(1.2);
+    opacity: 0.95;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .checkers-gameover-overlay,
+  .checkers-gameover-card,
+  .winner-piece,
+  .winner-trophy-badge,
+  .winner-glow-ring,
+  .loser-piece,
+  .loser-fallen-mark,
+  .checkers-particle {
+    animation: none !important;
+  }
+  .loser-piece {
+    transform: rotate(82deg) translateY(8px);
+    opacity: 0.7;
+  }
+  .loser-fallen-mark {
+    opacity: 1;
+  }
+}
+
 /* --- FUNERAL OVERLAY --- */
 .funeral-overlay {
   position: fixed;
