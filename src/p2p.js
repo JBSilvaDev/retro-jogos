@@ -1011,7 +1011,7 @@ const P2PManager = (function () {
       badge.classList.remove("is-connected", "is-connecting", "is-disconnected");
       if (status === "connected") {
         badge.classList.add("is-connected");
-        badge.textContent = `📡 Wi-Fi P2P Conectado (${role === "host" ? "Jogador X" : "Jogador O"})`;
+        badge.textContent = `Wi-Fi P2P Conectado (${role === "host" ? "Jogador X" : "Jogador O"})`;
       } else if (status === "creating" || status === "joining") {
         badge.classList.add("is-connecting");
         badge.textContent = "📡 Conectando...";
