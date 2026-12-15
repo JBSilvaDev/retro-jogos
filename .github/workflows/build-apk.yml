@@ -48,11 +48,66 @@ jobs:
           npx @capacitor/assets generate --android --assetPath assets || true
           npx cap sync android
 
-      - name: 📷 Adicionar permissão de Câmera no AndroidManifest.xml
+      - name: 📷 Adicionar permissões no AndroidManifest.xml
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           if ! grep -q "android.permission.CAMERA" "$MANIFEST"; then
             sed -i 's|<application|<uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <application|' "$MANIFEST"
+          fi
+          if ! grep -q "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" "$MANIFEST"; then
+            sed -i 's|<application|<uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />\n    <application|' "$MANIFEST"
+          fi
+          if ! grep -q "android.permission.WAKE_LOCK" "$MANIFEST"; then
+            sed -i 's|<application|<uses-permission android:name="android.permission.WAKE_LOCK" />\n    <application|' "$MANIFEST"
+          fi
+
+      - name: 🔋 Configurar Bateria e Segundo Plano na MainActivity
+        run: |
+          MAIN_ACTIVITY=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
+          if [ -n "$MAIN_ACTIVITY" ]; then
+            PKG=$(grep '^package ' "$MAIN_ACTIVITY" | sed 's/package //;s/;//')
+            cat << EOF > "$MAIN_ACTIVITY"
+          package $PKG;
+
+          import android.content.Context;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.os.PowerManager;
+          import android.provider.Settings;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              private PowerManager.WakeLock wakeLock;
+
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+
+                  PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                  if (pm != null) {
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !pm.isIgnoringBatteryOptimizations(getPackageName())) {
+                          Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                          intent.setData(Uri.parse("package:" + getPackageName()));
+                          startActivity(intent);
+                      }
+                      wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, getPackageName() + ":KeepAliveLock");
+                      if (!wakeLock.isHeld()) {
+                          wakeLock.acquire();
+                      }
+                  }
+              }
+
+              @Override
+              public void onDestroy() {
+                  if (wakeLock != null && wakeLock.isHeld()) {
+                      wakeLock.release();
+                  }
+                  super.onDestroy();
+              }
+          }
+          EOF
           fi
 
       - name: 🐘 Configurar Gradle
