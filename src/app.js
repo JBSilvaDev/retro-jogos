@@ -2350,7 +2350,7 @@ function renderGame() {
   }
 
   if (elements.flipBoardButton) {
-    const canFlip = currentGame.kind === "chess" || currentGame.kind === "checkers";
+    const canFlip = isP2P && (currentGame.kind === "chess" || currentGame.kind === "checkers");
     elements.flipBoardButton.hidden = !canFlip;
     elements.flipBoardButton.setAttribute("aria-pressed", String(isBoardFlipped));
   }
