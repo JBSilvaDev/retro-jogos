@@ -125,7 +125,8 @@ Para manter a jogabilidade 100% offline, ágil e sem dependência de servidores,
    - **Prioridade da Coluna Central:** Ordenação estática de lances a partir da coluna 3 (centro do tabuleiro) em direção às bordas, maximizando as linhas geométricas de vitória.
 
 6. **Jogo da Forca (`getComputerHangmanMove`):**
-   - Dicionário offline filtrado para palavras ricas entre 6 e 12 letras.
+   - Dicionário offline (`src/hangman-words.json`) calibrado com dicas conceituais e temáticas amplas, eliminando termos anatômicos ou funcionais óbvios que entregavam a palavra de imediato.
+   - Filtragem de palavras ricas entre 6 e 12 letras para partidas contra o computador.
    - Seleção de palpites guiada pela contagem contextual de frequência de letras nas palavras candidatas não eliminadas.
 
 ## Dependências e recursos externos
