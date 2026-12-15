@@ -175,6 +175,7 @@ function refreshElements() {
   elements.modeP2P = document.querySelector("#mode-p2p");
   elements.modeCpu = document.querySelector("#mode-cpu");
   elements.modeToggle = document.querySelector("#mode-toggle-button");
+  elements.flipBoardButton = document.querySelector("#flip-board-button");
   elements.backButton = document.querySelector("#back-button");
   elements.p2pSessionBanner = document.querySelector("#p2p-session-banner");
   elements.p2pSessionTitle = document.querySelector("#p2p-session-title");
@@ -185,6 +186,13 @@ refreshElements();
 
 const PLAY_MODE_KEY = "joga-junto-play-mode";
 let playMode = loadPlayMode();
+let isBoardFlipped = false;
+if (elements.flipBoardButton) {
+  elements.flipBoardButton.addEventListener("click", () => {
+    isBoardFlipped = !isBoardFlipped;
+    renderGame();
+  });
+}
 let computerMoveTimer;
 let currentHangmanHint = "";
 
@@ -2341,6 +2349,12 @@ function renderGame() {
     }
   }
 
+  if (elements.flipBoardButton) {
+    const canFlip = currentGame.kind === "chess" || currentGame.kind === "checkers";
+    elements.flipBoardButton.hidden = !canFlip;
+    elements.flipBoardButton.setAttribute("aria-pressed", String(isBoardFlipped));
+  }
+
   checkTriggerComputerMove();
 }
 
@@ -2876,8 +2890,11 @@ function renderChess() {
   const lastMoveTo = currentGame.last_move?.to;
   const isBlocked = isComputerTurn() || isP2PBlocked();
 
-  for (let r = 0; r < 8; r++) {
-    for (let c = 0; c < 8; c++) {
+  const rowOrder = isBoardFlipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
+  const colOrder = isBoardFlipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
+
+  for (const r of rowOrder) {
+    for (const c of colOrder) {
       const square = document.createElement("button");
       square.type = "button";
       const isLight = (r + c) % 2 === 0;
@@ -2911,13 +2928,13 @@ function renderChess() {
       const pieceLabel = piece ? (getChessPieceOwner(piece) === "X" ? `Brancas ${piece}` : `Pretas ${piece}`) : "Vazia";
       square.setAttribute("aria-label", `Casa ${fileLetter}${rankNumber}, ${pieceLabel}`);
 
-      if (c === 0) {
+      if (c === (isBoardFlipped ? 7 : 0)) {
         const rankLabel = document.createElement("span");
         rankLabel.className = "chess-coord coord-rank";
         rankLabel.textContent = rankNumber;
         square.append(rankLabel);
       }
-      if (r === 7) {
+      if (r === (isBoardFlipped ? 0 : 7)) {
         const fileLabel = document.createElement("span");
         fileLabel.className = "chess-coord coord-file";
         fileLabel.textContent = fileLetter;
@@ -2956,7 +2973,11 @@ function renderChess() {
       boardWrapper.append(createChessReopenButton());
     }
   }
-  container.append(topBar, boardWrapper, bottomBar);
+  if (isBoardFlipped) {
+    container.append(bottomBar, boardWrapper, topBar);
+  } else {
+    container.append(topBar, boardWrapper, bottomBar);
+  }
   elements.board.append(container);
 }
 
@@ -3981,8 +4002,11 @@ function renderCheckersBoard() {
   const lastMoveFrom = currentGame.last_move?.from;
   const lastMoveTo = currentGame.last_move?.to;
 
-  for (let r = 0; r < 8; r++) {
-    for (let c = 0; c < 8; c++) {
+  const rowOrder = isBoardFlipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
+  const colOrder = isBoardFlipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
+
+  for (const r of rowOrder) {
+    for (const c of colOrder) {
       const square = document.createElement("button");
       square.type = "button";
       const isLight = (r + c) % 2 === 0;
@@ -4007,13 +4031,13 @@ function renderCheckersBoard() {
       const rankNumber = 8 - r;
       square.setAttribute("aria-label", `Casa ${fileLetter}${rankNumber}`);
 
-      if (c === 0) {
+      if (c === (isBoardFlipped ? 7 : 0)) {
         const rankLabel = document.createElement("span");
         rankLabel.className = "chess-coord coord-rank";
         rankLabel.textContent = rankNumber;
         square.append(rankLabel);
       }
-      if (r === 7) {
+      if (r === (isBoardFlipped ? 0 : 7)) {
         const fileLabel = document.createElement("span");
         fileLabel.className = "chess-coord coord-file";
         fileLabel.textContent = fileLetter;
@@ -4050,7 +4074,11 @@ function renderCheckersBoard() {
     }
   }
 
-  elements.board.append(topBar, boardWrapper, bottomBar);
+  if (isBoardFlipped) {
+    elements.board.append(bottomBar, boardWrapper, topBar);
+  } else {
+    elements.board.append(topBar, boardWrapper, bottomBar);
+  }
 }
 
 function createCheckersVictoryOverlay(winner, loser) {

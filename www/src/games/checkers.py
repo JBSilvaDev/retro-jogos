@@ -41,6 +41,7 @@ class Checkers:
             "last_move": None,
             "last_event": None,
             "captured": {"X": 0, "O": 0},
+            "loss_reason": None,
             "halfmove_clock": 0,
             "fullmove_number": 1,
         }
@@ -271,7 +272,19 @@ class Checkers:
         if not next_moves:
             self.state["winner"] = other
             self.state["draw"] = False
-            self.state["last_event"] = f"Vitória! Jogador {other} venceu a partida."
+            has_pieces = any(
+                p is not None and get_piece_owner(p) == player
+                for row in self.state["board"]
+                for p in row
+            )
+            if has_pieces:
+                self.state["loss_reason"] = "blocked"
+                self.state["last_event"] = (
+                    f"Bloqueio! Jogador {player} está encurralado sem lances legais. Vitória de {other}!"
+                )
+            else:
+                self.state["loss_reason"] = "eliminated"
+                self.state["last_event"] = f"Vitória! Jogador {other} venceu a partida."
             return
 
         if self.state["halfmove_clock"] >= 40:

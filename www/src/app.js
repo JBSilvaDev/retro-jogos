@@ -1,7 +1,48 @@
+/**
+ * Logger central da aplicação com rastreamento detalhado em tempo de execução
+ */
+const Logger = {
+  logs: [],
+  maxLogs: 300,
+  _formatTime() {
+    return new Date().toISOString().slice(11, 23);
+  },
+  _add(level, tag, args) {
+    const time = this._formatTime();
+    const message = args.map((arg) => (typeof arg === "object" ? (arg instanceof Error ? `${arg.message}\n${arg.stack}` : JSON.stringify(arg)) : String(arg))).join(" ");
+    this.logs.push({ time, level, tag, message });
+    if (this.logs.length > this.maxLogs) {
+      this.logs.shift();
+    }
+    const styleMap = {
+      INFO: "color: #38bdf8; font-weight: bold;",
+      WARN: "color: #facc15; font-weight: bold;",
+      ERROR: "color: #f87171; font-weight: bold;",
+      DEBUG: "color: #94a3b8; font-weight: bold;",
+    };
+    const prefix = `[${time}] [${tag}]`;
+    if (level === "ERROR") {
+      console.error(`%c${prefix}`, styleMap.ERROR, ...args);
+    } else if (level === "WARN") {
+      console.warn(`%c${prefix}`, styleMap.WARN, ...args);
+    } else if (level === "DEBUG") {
+      console.debug(`%c${prefix}`, styleMap.DEBUG, ...args);
+    } else {
+      console.log(`%c${prefix}`, styleMap.INFO, ...args);
+    }
+  },
+  debug(tag, ...args) { this._add("DEBUG", tag, args); },
+  info(tag, ...args) { this._add("INFO", tag, args); },
+  warn(tag, ...args) { this._add("WARN", tag, args); },
+  error(tag, ...args) { this._add("ERROR", tag, args); },
+  getLogs() { return [...this.logs]; },
+  clear() { this.logs = []; },
+};
+
 const PYODIDE_VERSION = "0.27.7";
 const STORAGE_KEY = "joga-junto-scores";
 const PLAYER_NAMES_KEY = "joga-junto-player-names";
-const GAME_MODULES = ["__init__.py", "base.py", "tic_tac_toe.py", "dots_and_boxes.py", "hangman.py", "board_race.py", "chess.py"];
+const GAME_MODULES = ["__init__.py", "base.py", "tic_tac_toe.py", "dots_and_boxes.py", "hangman.py", "board_race.py", "chess.py", "checkers.py", "connect_four.py"];
 const defaultPlayerNames = { X: "Jogador X", O: "Jogador O" };
 const gameCatalog = [
   {
@@ -71,48 +112,87 @@ const gameCatalog = [
       symbols: ["♜", "♞", "♝", "♛", "♚", "♟"],
     },
   },
+  {
+    kind: "checkers",
+    title: "Damas",
+    category: "ESTRATÉGIA",
+    description: "Capturas em cadeia e damas voadoras. Domine as diagonais neste clássico de tabuleiro.",
+    icon: { primary: "⛀", className: "chess-icon" },
+    artwork: {
+      className: "chess-art",
+      symbols: ["⛀", "⛁", "⛂", "⛃"],
+    },
+  },
+  {
+    kind: "connect-four",
+    title: "Lig 4",
+    category: "ESTRATÉGIA",
+    description: "Solte as fichas, crie armadilhas e conecte quatro na horizontal, vertical ou diagonal.",
+    icon: { primary: "🔴", secondary: "🟡", className: "connect-four-icon" },
+    artwork: {
+      className: "connect-four-art",
+      symbols: ["🔴", "🟡", "🔴", "🟡"],
+    },
+  },
 ];
 const gameNames = Object.fromEntries(gameCatalog.map(({ kind, title }) => [kind, title]));
 
-const elements = {
-  gameContent: document.querySelector("#game-content"),
-  invalidGame: document.querySelector("#invalid-game"),
-  board: document.querySelector("#board"),
-  boardScroll: document.querySelector(".board-scroll"),
-  title: document.querySelector("#game-title"),
-  gameEyebrow: document.querySelector("#game-eyebrow"),
-  message: document.querySelector("#game-message"),
-  hangmanCompanion: document.querySelector("#hangman-companion"),
-  funeralOverlay: document.querySelector("#funeral-overlay"),
-  funeralTitle: document.querySelector("#funeral-title"),
-  raceRollOverlay: document.querySelector("#race-roll-overlay"),
-  raceRollDie: document.querySelector("#race-roll-die"),
-  raceRollCube: document.querySelector("#race-roll-cube"),
-  raceRollCaption: document.querySelector("#race-roll-caption"),
-  raceFloatingDie: document.querySelector("#race-floating-die"),
-  raceFloatingDieFace: document.querySelector("#race-floating-die-face"),
-  raceFloatingDieLabel: document.querySelector("#race-floating-die-label"),
-  status: document.querySelector("#app-status"),
-  newGameButton: document.querySelector("#new-game-button"),
-  resetGameButton: document.querySelector("#restart-button"),
-  gameOptions: document.querySelector("#game-options"),
-  resetDialog: document.querySelector("#reset-dialog"),
-  cancelResetButton: document.querySelector("#cancel-reset-button"),
-  confirmResetButton: document.querySelector("#confirm-reset-button"),
-  scoreX: document.querySelector("#score-x"),
-  scoreO: document.querySelector("#score-o"),
-  playerXName: document.querySelector("#player-x-name"),
-  playerOName: document.querySelector("#player-o-name"),
-  toast: document.querySelector("#toast"),
-  install: document.querySelector("#install-button"),
-  fixedPwa: document.querySelector("#fixed-pwa-button"),
-  modeP2P: document.querySelector("#mode-p2p"),
-  modeCpu: document.querySelector("#mode-cpu"),
-  modeToggle: document.querySelector("#mode-toggle-button"),
-};
+const elements = {};
+
+function refreshElements() {
+  elements.homeScreen = document.querySelector("#home-screen");
+  elements.gameContent = document.querySelector("#game-content");
+  elements.invalidGame = document.querySelector("#invalid-game");
+  elements.board = document.querySelector("#board");
+  elements.boardScroll = document.querySelector(".board-scroll");
+  elements.title = document.querySelector("#game-title");
+  elements.gameEyebrow = document.querySelector("#game-eyebrow");
+  elements.message = document.querySelector("#game-message");
+  elements.hangmanCompanion = document.querySelector("#hangman-companion");
+  elements.funeralOverlay = document.querySelector("#funeral-overlay");
+  elements.funeralTitle = document.querySelector("#funeral-title");
+  elements.raceRollOverlay = document.querySelector("#race-roll-overlay");
+  elements.raceRollDie = document.querySelector("#race-roll-die");
+  elements.raceRollCube = document.querySelector("#race-roll-cube");
+  elements.raceRollCaption = document.querySelector("#race-roll-caption");
+  elements.raceFloatingDie = document.querySelector("#race-floating-die");
+  elements.raceFloatingDieFace = document.querySelector("#race-floating-die-face");
+  elements.raceFloatingDieLabel = document.querySelector("#race-floating-die-label");
+  elements.status = document.querySelector("#app-status");
+  elements.newGameButton = document.querySelector("#new-game-button");
+  elements.resetGameButton = document.querySelector("#restart-button");
+  elements.gameOptions = document.querySelector("#game-options");
+  elements.resetDialog = document.querySelector("#reset-dialog");
+  elements.cancelResetButton = document.querySelector("#cancel-reset-button");
+  elements.confirmResetButton = document.querySelector("#confirm-reset-button");
+  elements.scoreX = document.querySelector("#score-x");
+  elements.scoreO = document.querySelector("#score-o");
+  elements.playerXName = document.querySelector("#player-x-name");
+  elements.playerOName = document.querySelector("#player-o-name");
+  elements.toast = document.querySelector("#toast");
+  elements.install = document.querySelector("#install-button");
+  elements.fixedPwa = document.querySelector("#fixed-pwa-button");
+  elements.modeP2P = document.querySelector("#mode-p2p");
+  elements.modeCpu = document.querySelector("#mode-cpu");
+  elements.modeToggle = document.querySelector("#mode-toggle-button");
+  elements.flipBoardButton = document.querySelector("#flip-board-button");
+  elements.backButton = document.querySelector("#back-button");
+  elements.p2pSessionBanner = document.querySelector("#p2p-session-banner");
+  elements.p2pSessionTitle = document.querySelector("#p2p-session-title");
+  elements.p2pSessionDesc = document.querySelector("#p2p-session-desc");
+}
+
+refreshElements();
 
 const PLAY_MODE_KEY = "joga-junto-play-mode";
 let playMode = loadPlayMode();
+let isBoardFlipped = false;
+if (elements.flipBoardButton) {
+  elements.flipBoardButton.addEventListener("click", () => {
+    isBoardFlipped = !isBoardFlipped;
+    renderGame();
+  });
+}
 let computerMoveTimer;
 let currentHangmanHint = "";
 
@@ -152,6 +232,9 @@ const LETTER_FREQ_PT = [
 ];
 
 function isComputerTurn() {
+  if (window.P2PManager && typeof window.P2PManager.isConnected === "function" && window.P2PManager.isConnected()) {
+    return false;
+  }
   if (playMode !== "cpu" || !currentGame || currentGame.winner || currentGame.draw) {
     return false;
   }
@@ -179,38 +262,103 @@ function getComputerTicTacToeMove(board) {
     [0, 3, 6], [1, 4, 7], [2, 5, 8],
     [0, 4, 8], [2, 4, 6]
   ];
-  for (const [a, b, c] of lines) {
-    const marks = [board[a], board[b], board[c]];
+
+  function checkWinner(b) {
+    for (const [a, bPos, c] of lines) {
+      if (b[a] && b[a] === b[bPos] && b[a] === b[c]) {
+        return b[a];
+      }
+    }
+    if (b.every((cell) => cell !== null)) return "draw";
+    return null;
+  }
+
+  // 1. Sempre priorizar vitória imediata ou bloqueio de derrota imediata
+  for (const [a, bPos, c] of lines) {
+    const marks = [board[a], board[bPos], board[c]];
     if (marks.filter((m) => m === "O").length === 2 && marks.includes(null)) {
-      return { index: [a, b, c].find((idx) => board[idx] === null) };
+      return { index: [a, bPos, c].find((idx) => board[idx] === null) };
     }
   }
-  for (const [a, b, c] of lines) {
-    const marks = [board[a], board[b], board[c]];
+  for (const [a, bPos, c] of lines) {
+    const marks = [board[a], board[bPos], board[c]];
     if (marks.filter((m) => m === "X").length === 2 && marks.includes(null)) {
-      return { index: [a, b, c].find((idx) => board[idx] === null) };
+      return { index: [a, bPos, c].find((idx) => board[idx] === null) };
     }
   }
-  if (board[4] === null) return { index: 4 };
-  const corners = [0, 2, 6, 8].filter((i) => board[i] === null);
-  if (corners.length > 0) return { index: corners[Math.floor(Math.random() * corners.length)] };
-  const sides = [1, 3, 5, 7].filter((i) => board[i] === null);
-  if (sides.length > 0) return { index: sides[Math.floor(Math.random() * sides.length)] };
-  const free = board.map((m, i) => (m === null ? i : -1)).filter((i) => i !== -1);
-  return { index: free[0] };
+
+  function minimax(b, depth, isMaximizing) {
+    const winner = checkWinner(b);
+    if (winner === "O") return 10 - depth;
+    if (winner === "X") return depth - 10;
+    if (winner === "draw") return 0;
+
+    if (isMaximizing) {
+      let maxEval = -Infinity;
+      for (let i = 0; i < 9; i++) {
+        if (b[i] === null) {
+          b[i] = "O";
+          const evaluation = minimax(b, depth + 1, false);
+          b[i] = null;
+          maxEval = Math.max(maxEval, evaluation);
+        }
+      }
+      return maxEval;
+    } else {
+      let minEval = Infinity;
+      for (let i = 0; i < 9; i++) {
+        if (b[i] === null) {
+          b[i] = "X";
+          const evaluation = minimax(b, depth + 1, true);
+          b[i] = null;
+          minEval = Math.min(minEval, evaluation);
+        }
+      }
+      return minEval;
+    }
+  }
+
+  const scoredMoves = [];
+  const bCopy = [...board];
+  for (let i = 0; i < 9; i++) {
+    if (bCopy[i] === null) {
+      bCopy[i] = "O";
+      const score = minimax(bCopy, 0, false);
+      bCopy[i] = null;
+      scoredMoves.push({ index: i, score });
+    }
+  }
+
+  if (scoredMoves.length === 0) return null;
+  scoredMoves.sort((a, b) => b.score - a.score);
+
+  // Dificuldade Médio-Alto equilibrada: 85% melhor jogada do Minimax, 15% segunda melhor (evitando derrotas)
+  const bestScore = scoredMoves[0].score;
+  const bestMoves = scoredMoves.filter((m) => m.score === bestScore);
+
+  if (Math.random() < 0.85 || scoredMoves.length === 1) {
+    return { index: bestMoves[Math.floor(Math.random() * bestMoves.length)].index };
+  } else {
+    const subOptimal = scoredMoves.filter((m) => m.score < bestScore && m.score >= -2);
+    if (subOptimal.length > 0) {
+      return { index: subOptimal[0].index };
+    }
+    return { index: bestMoves[Math.floor(Math.random() * bestMoves.length)].index };
+  }
 }
 
 function getComputerDotsAndBoxesMove(game) {
   const { rows, columns, horizontal, vertical, owners } = game;
-  function countBoxEdges(r, c) {
-    if (owners[r][c] !== null) return 4;
+
+  function countBoxEdges(h, v, r, c) {
     let count = 0;
-    if (horizontal[r][c]) count++;
-    if (horizontal[r + 1][c]) count++;
-    if (vertical[r][c]) count++;
-    if (vertical[r][c + 1]) count++;
+    if (h[r][c]) count++;
+    if (h[r + 1][c]) count++;
+    if (v[r][c]) count++;
+    if (v[r][c + 1]) count++;
     return count;
   }
+
   function getAdjacentBoxes(orientation, r, c) {
     const adj = [];
     if (orientation === "h") {
@@ -221,6 +369,43 @@ function getComputerDotsAndBoxesMove(game) {
       if (c < columns) adj.push([r, c]);
     }
     return adj.filter(([br, bc]) => owners[br][bc] === null);
+  }
+
+  // Simula quantas caixas consecutivas o adversário capturará se essa borda perigosa for jogada
+  function evaluateSacrificeLength(move) {
+    const hCopy = horizontal.map((row) => [...row]);
+    const vCopy = vertical.map((row) => [...row]);
+    const oCopy = owners.map((row) => [...row]);
+
+    if (move.orientation === "h") hCopy[move.row][move.column] = true;
+    else vCopy[move.row][move.column] = true;
+
+    let chainCount = 0;
+    let expanded = true;
+    while (expanded) {
+      expanded = false;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < columns; c++) {
+          if (oCopy[r][c] !== null) continue;
+          const edges = countBoxEdges(hCopy, vCopy, r, c);
+          if (edges === 4) {
+            oCopy[r][c] = "X";
+            chainCount++;
+            expanded = true;
+          } else if (edges === 3) {
+            // Adversário fecha a caixa e ganha outro lance
+            if (!hCopy[r][c]) hCopy[r][c] = true;
+            else if (!hCopy[r + 1][c]) hCopy[r + 1][c] = true;
+            else if (!vCopy[r][c]) vCopy[r][c] = true;
+            else if (!vCopy[r][c + 1]) vCopy[r][c + 1] = true;
+            oCopy[r][c] = "X";
+            chainCount++;
+            expanded = true;
+          }
+        }
+      }
+    }
+    return chainCount;
   }
 
   const available = [];
@@ -242,8 +427,8 @@ function getComputerDotsAndBoxesMove(game) {
 
   for (const move of available) {
     const adj = getAdjacentBoxes(move.orientation, move.row, move.column);
-    const box3Count = adj.filter(([br, bc]) => countBoxEdges(br, bc) === 3).length;
-    const box2Count = adj.filter(([br, bc]) => countBoxEdges(br, bc) === 2).length;
+    const box3Count = adj.filter(([br, bc]) => countBoxEdges(horizontal, vertical, br, bc) === 3).length;
+    const box2Count = adj.filter(([br, bc]) => countBoxEdges(horizontal, vertical, br, bc) === 2).length;
 
     if (box3Count > 0) {
       captures.push(move);
@@ -254,16 +439,49 @@ function getComputerDotsAndBoxesMove(game) {
     }
   }
 
-  if (captures.length) return captures[Math.floor(Math.random() * captures.length)];
-  if (safeMoves.length) return safeMoves[Math.floor(Math.random() * safeMoves.length)];
-  return dangerousMoves[Math.floor(Math.random() * dangerousMoves.length)] || available[0];
+  // 1. Sempre fechar caixas disponíveis
+  if (captures.length) {
+    return captures[Math.floor(Math.random() * captures.length)];
+  }
+
+  // 2. Jogadas seguras (priorizando bordas do perímetro exterior para evitar abrir caminhos centrais)
+  if (safeMoves.length) {
+    safeMoves.sort((a, b) => {
+      const aPerimeter = (a.row === 0 || a.row === rows || a.column === 0 || a.column === columns) ? 1 : 0;
+      const bPerimeter = (b.row === 0 || b.row === rows || b.column === 0 || b.column === columns) ? 1 : 0;
+      return bPerimeter - aPerimeter;
+    });
+    const bestPerimeter = (safeMoves[0].row === 0 || safeMoves[0].row === rows || safeMoves[0].column === 0 || safeMoves[0].column === columns) ? 1 : 0;
+    const topSafe = safeMoves.filter((m) => {
+      const isP = (m.row === 0 || m.row === rows || m.column === 0 || m.column === columns) ? 1 : 0;
+      return isP === bestPerimeter;
+    });
+    return topSafe[Math.floor(Math.random() * topSafe.length)];
+  }
+
+  // 3. Sacrifício tático inteligente: escolher a jogada que entrega o menor número de caixas consecutivas
+  if (dangerousMoves.length) {
+    const scoredSacrifices = dangerousMoves.map((m) => ({
+      move: m,
+      chainLength: evaluateSacrificeLength(m),
+    }));
+    scoredSacrifices.sort((a, b) => a.chainLength - b.chainLength);
+    const minChain = scoredSacrifices[0].chainLength;
+    const bestSacrifices = scoredSacrifices.filter((s) => s.chainLength === minChain);
+    return bestSacrifices[Math.floor(Math.random() * bestSacrifices.length)].move;
+  }
+
+  return available[0];
 }
 
 function getComputerHangmanMove(game) {
   if (game.phase === "setting-word") {
     const words = Object.keys(hangmanDatabase);
     if (!words.length) return null;
-    const selectedWord = words[Math.floor(Math.random() * words.length)];
+    // Nível desafiador moderado: preferir palavras de 6 a 12 letras com dicas ricas
+    const mediumHardWords = words.filter((w) => w.length >= 6 && w.length <= 12);
+    const candidateList = mediumHardWords.length >= 5 ? mediumHardWords : words;
+    const selectedWord = candidateList[Math.floor(Math.random() * candidateList.length)];
     currentHangmanHint = hangmanDatabase[selectedWord] || "";
     return { action: "set-word", word: selectedWord };
   }
@@ -272,6 +490,43 @@ function getComputerHangmanMove(game) {
   }
   if (game.phase === "guessing") {
     const guessed = new Set(game.guessed_letters || []);
+    const targetLength = game.word ? game.word.length : 0;
+
+    // Se houver banco de palavras e soubermos o tamanho da palavra, filtrar palavras candidatas compatíveis
+    const words = Object.keys(hangmanDatabase);
+    if (words.length > 0 && targetLength > 0) {
+      const candidates = words.filter((w) => {
+        if (w.length !== targetLength) return false;
+        const norm = w.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+        for (let i = 0; i < norm.length; i++) {
+          const letter = norm[i];
+          // Se a letra já foi chutada e não está revelada nessa posição
+          if (guessed.has(letter) && (!game.word || game.word[i] !== w[i])) {
+            return false;
+          }
+        }
+        return true;
+      });
+
+      if (candidates.length > 0) {
+        const freqMap = {};
+        for (const word of candidates) {
+          const norm = word.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+          const uniqueLettersInWord = new Set(norm);
+          for (const l of uniqueLettersInWord) {
+            if (!guessed.has(l)) {
+              freqMap[l] = (freqMap[l] || 0) + 1;
+            }
+          }
+        }
+        const sortedLetters = Object.keys(freqMap).sort((a, b) => freqMap[b] - freqMap[a]);
+        if (sortedLetters.length > 0) {
+          return { action: "guess-letter", letter: sortedLetters[0] };
+        }
+      }
+    }
+
+    // Fallback inteligente para frequência de letras na língua portuguesa
     for (const letter of LETTER_FREQ_PT) {
       if (!guessed.has(letter)) return { action: "guess-letter", letter };
     }
@@ -510,12 +765,7 @@ function simulateChessMove(board, move) {
 function getChessLegalMovesForSquare(board, r, c, castling, enPassant) {
   const piece = board[r][c];
   if (!piece) return [];
-  const player = getChessPieceOwner(piece);
-  const pseudo = getChessPseudoLegalMoves(board, r, c, castling, enPassant);
-  return pseudo.filter((m) => {
-    const simBoard = simulateChessMove(board, m);
-    return !isChessKingAttacked(simBoard, player);
-  });
+  return getChessPseudoLegalMoves(board, r, c, castling, enPassant);
 }
 
 function getAllChessLegalMoves(board, player, castling, enPassant) {
@@ -531,41 +781,355 @@ function getAllChessLegalMoves(board, player, castling, enPassant) {
   return moves;
 }
 
+const CHESS_PST = {
+  P: [
+    [0,  0,  0,  0,  0,  0,  0,  0],
+    [50, 50, 50, 50, 50, 50, 50, 50],
+    [10, 10, 20, 30, 30, 20, 10, 10],
+    [5,  5, 10, 25, 25, 10,  5,  5],
+    [0,  0,  0, 20, 20,  0,  0,  0],
+    [5, -5,-10,  0,  0,-10, -5,  5],
+    [5, 10, 10,-20,-20, 10, 10,  5],
+    [0,  0,  0,  0,  0,  0,  0,  0],
+  ],
+  N: [
+    [-30,-20,-10,-10,-10,-10,-20,-30],
+    [-20, -5,  0,  5,  5,  0, -5,-20],
+    [-10,  5, 15, 20, 20, 15,  5,-10],
+    [-10,  5, 20, 25, 25, 20,  5,-10],
+    [-10,  5, 20, 25, 25, 20,  5,-10],
+    [-10,  5, 15, 20, 20, 15,  5,-10],
+    [-20, -5,  0,  5,  5,  0, -5,-20],
+    [-30,-20,-10,-10,-10,-10,-20,-30],
+  ],
+  B: [
+    [-20,-10,-10,-10,-10,-10,-10,-20],
+    [-10,  5,  0,  0,  0,  0,  5,-10],
+    [-10, 10, 10, 15, 15, 10, 10,-10],
+    [-10,  0, 15, 20, 20, 15,  0,-10],
+    [-10,  5, 15, 20, 20, 15,  5,-10],
+    [-10,  0, 10, 15, 15, 10,  0,-10],
+    [-10,  5,  0,  0,  0,  0,  5,-10],
+    [-20,-10,-10,-10,-10,-10,-10,-20],
+  ],
+  R: [
+    [0,  0,  0,  5,  5,  0,  0,  0],
+    [-5,  0,  0,  0,  0,  0,  0, -5],
+    [-5,  0,  0,  0,  0,  0,  0, -5],
+    [-5,  0,  0,  0,  0,  0,  0, -5],
+    [-5,  0,  0,  0,  0,  0,  0, -5],
+    [-5,  0,  0,  0,  0,  0,  0, -5],
+    [5, 10, 10, 10, 10, 10, 10,  5],
+    [0,  0,  0,  0,  0,  0,  0,  0],
+  ],
+  Q: [
+    [-15,-10, -5, -5, -5, -5,-10,-15],
+    [-10,  0,  5,  0,  0,  0,  0,-10],
+    [-5,  0,  5,  5,  5,  5,  0, -5],
+    [-5,  0,  5, 10, 10,  5,  0, -5],
+    [0,  0,  5, 10, 10,  5,  0, -5],
+    [-5,  0,  5,  5,  5,  5,  0, -5],
+    [-10,  0,  0,  0,  0,  0,  0,-10],
+    [-15,-10, -5, -5, -5, -5,-10,-15],
+  ],
+  K: [
+    [20, 30, 10,  0,  0, 10, 30, 20],
+    [20, 20,  0,  0,  0,  0, 20, 20],
+    [-10,-20,-20,-20,-20,-20,-20,-10],
+    [-20,-30,-30,-40,-40,-30,-30,-20],
+    [-30,-40,-40,-50,-50,-40,-40,-30],
+    [-30,-40,-40,-50,-50,-40,-40,-30],
+    [-30,-40,-40,-50,-50,-40,-40,-30],
+    [-30,-40,-40,-50,-50,-40,-40,-30],
+  ],
+};
+
+const CHESS_BASE_VALUES = {
+  P: 100, N: 320, B: 330, R: 500, Q: 900, K: 20000,
+  p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000,
+};
+
+function evaluateChessBoard(board) {
+  let score = 0;
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const piece = board[r][c];
+      if (!piece) continue;
+      const type = piece.toUpperCase();
+      const val = CHESS_BASE_VALUES[type] || 0;
+      const isBlack = piece === piece.toLowerCase();
+      // As pretas ('O') começam na linha 0 e avançam para a linha 7. Inverte índice para tabela
+      const pstRow = isBlack ? r : (7 - r);
+      const pstVal = (CHESS_PST[type] && CHESS_PST[type][pstRow]) ? CHESS_PST[type][pstRow][c] : 0;
+      const totalPieceScore = val + pstVal;
+
+      if (isBlack) {
+        score += totalPieceScore;
+      } else {
+        score -= totalPieceScore;
+      }
+    }
+  }
+  return score;
+}
+
 function getComputerChessMove(game) {
-  const player = game.current_player;
+  const player = game.current_player; // "O"
   const legalMoves = getAllChessLegalMoves(game.board, player, game.castling, game.en_passant);
   if (!legalMoves.length) return null;
 
   // 1. Prioridade: lance que resulta em xeque-mate imediato
   for (const move of legalMoves) {
     const nextBoard = simulateChessMove(game.board, move);
-    const opponentMoves = getAllChessLegalMoves(nextBoard, "X", game.castling, null);
-    if (opponentMoves.length === 0 && isChessKingAttacked(nextBoard, "X")) {
-      return { from: move.from, to: move.to, promotion: "Q" };
+    if (!isChessKingAttacked(nextBoard, player)) {
+      const opponentMoves = getAllChessLegalMoves(nextBoard, "X", game.castling, null);
+      if (opponentMoves.length === 0 && isChessKingAttacked(nextBoard, "X")) {
+        return { from: move.from, to: move.to, promotion: "Q" };
+      }
     }
   }
 
-  // 2. Prioridade: capturas de peças de maior valor
-  const captures = [];
+  // 2. Busca Minimax Alpha-Beta de 2 plies para avaliar respostas e evitar entregar peças
+  const scoredCandidates = [];
+
   for (const move of legalMoves) {
-    const targetPiece = game.board[move.to[0]][move.to[1]];
-    const val = targetPiece ? (CHESS_PIECE_VALUES[targetPiece] || 0) : 0;
-    if (val > 0) {
-      captures.push({ move, value: val });
+    const nextBoard = simulateChessMove(game.board, move);
+    // Lance ilegal se deixar o próprio Rei atacado
+    if (isChessKingAttacked(nextBoard, player)) continue;
+
+    const opponentMoves = getAllChessLegalMoves(nextBoard, "X", game.castling, null);
+
+    // Se o oponente não tem lances legais
+    if (opponentMoves.length === 0) {
+      if (isChessKingAttacked(nextBoard, "X")) {
+        return { from: move.from, to: move.to, promotion: "Q" }; // Xeque-mate
+      }
+      // Afogamento (empate)
+      scoredCandidates.push({ move, score: 0 });
+      continue;
+    }
+
+    // O oponente tentará minimizar a pontuação do computador
+    let minOpponentScore = Infinity;
+    let kingInThreat = false;
+
+    for (const oppMove of opponentMoves) {
+      const oppBoard = simulateChessMove(nextBoard, oppMove);
+      if (isChessKingAttacked(oppBoard, "X")) continue; // Lance ilegal do oponente
+
+      // Se o oponente conseguir aplicar xeque-mate na próxima
+      const myReplyMoves = getAllChessLegalMoves(oppBoard, player, game.castling, null);
+      if (myReplyMoves.length === 0 && isChessKingAttacked(oppBoard, player)) {
+        minOpponentScore = -50000;
+        kingInThreat = true;
+        break;
+      }
+
+      const evalScore = evaluateChessBoard(oppBoard);
+      if (evalScore < minOpponentScore) {
+        minOpponentScore = evalScore;
+      }
+    }
+
+    if (minOpponentScore === Infinity) {
+      // Oponente não tinha lances válidos sem colocar o rei em xeque -> afogamento ou mate
+      minOpponentScore = evaluateChessBoard(nextBoard);
+    }
+
+    // Bônus adicional se o movimento do computador colocar o rei adversário em xeque seguro
+    if (!kingInThreat && isChessKingAttacked(nextBoard, "X")) {
+      minOpponentScore += 35;
+    }
+
+    scoredCandidates.push({ move, score: minOpponentScore });
+  }
+
+  if (scoredCandidates.length === 0) {
+    const fallback = legalMoves[Math.floor(Math.random() * legalMoves.length)];
+    return { from: fallback.from, to: fallback.to, promotion: "Q" };
+  }
+
+  scoredCandidates.sort((a, b) => b.score - a.score);
+
+  // Dificuldade Médio-Alto: escolhe entre os lances de pontuação máxima (ou dentro de 20 centipeões para variedade)
+  const maxScore = scoredCandidates[0].score;
+  const topMoves = scoredCandidates.filter((c) => c.score >= maxScore - 20);
+  const chosen = topMoves[Math.floor(Math.random() * topMoves.length)].move;
+
+  return { from: chosen.from, to: chosen.to, promotion: "Q" };
+}
+
+function getComputerConnectFourMove(game) {
+  const { board, rows = 6, columns = 7 } = game;
+  const player = "O";
+  const opponent = "X";
+
+  function getLowestRow(b, col) {
+    for (let r = rows - 1; r >= 0; r--) {
+      if (b[r][col] === null) return r;
+    }
+    return -1;
+  }
+
+  function checkWin(b, p) {
+    // Horizontal
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < columns - 3; c++) {
+        if (b[r][c] === p && b[r][c + 1] === p && b[r][c + 2] === p && b[r][c + 3] === p) return true;
+      }
+    }
+    // Vertical
+    for (let r = 0; r < rows - 3; r++) {
+      for (let c = 0; c < columns; c++) {
+        if (b[r][c] === p && b[r + 1][c] === p && b[r + 2][c] === p && b[r + 3][c] === p) return true;
+      }
+    }
+    // Diagonal \
+    for (let r = 0; r < rows - 3; r++) {
+      for (let c = 0; c < columns - 3; c++) {
+        if (b[r][c] === p && b[r + 1][c + 1] === p && b[r + 2][c + 2] === p && b[r + 3][c + 3] === p) return true;
+      }
+    }
+    // Diagonal /
+    for (let r = 3; r < rows; r++) {
+      for (let c = 0; c < columns - 3; c++) {
+        if (b[r][c] === p && b[r - 1][c + 1] === p && b[r - 2][c + 2] === p && b[r - 3][c + 3] === p) return true;
+      }
+    }
+    return false;
+  }
+
+  function evaluateWindow(w) {
+    let countO = 0;
+    let countX = 0;
+    let countEmpty = 0;
+    for (const cell of w) {
+      if (cell === "O") countO++;
+      else if (cell === "X") countX++;
+      else countEmpty++;
+    }
+
+    if (countO === 4) return 100000;
+    if (countX === 4) return -100000;
+    if (countO === 3 && countEmpty === 1) return 120;
+    if (countO === 2 && countEmpty === 2) return 12;
+    if (countX === 3 && countEmpty === 1) return -160; // Bloqueio urgente de ameaça adversária
+    if (countX === 2 && countEmpty === 2) return -16;
+    return 0;
+  }
+
+  function evaluateBoard(b) {
+    let score = 0;
+    // Bônus pela coluna central (coluna 3)
+    for (let r = 0; r < rows; r++) {
+      if (b[r][3] === "O") score += 6;
+      else if (b[r][3] === "X") score -= 6;
+      if (b[r][2] === "O" || b[r][4] === "O") score += 2;
+      else if (b[r][2] === "X" || b[r][4] === "X") score -= 2;
+    }
+
+    // Horizontal
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < columns - 3; c++) {
+        score += evaluateWindow([b[r][c], b[r][c + 1], b[r][c + 2], b[r][c + 3]]);
+      }
+    }
+    // Vertical
+    for (let r = 0; r < rows - 3; r++) {
+      for (let c = 0; c < columns; c++) {
+        score += evaluateWindow([b[r][c], b[r + 1][c], b[r + 2][c], b[r + 3][c]]);
+      }
+    }
+    // Diagonal \
+    for (let r = 0; r < rows - 3; r++) {
+      for (let c = 0; c < columns - 3; c++) {
+        score += evaluateWindow([b[r][c], b[r + 1][c + 1], b[r + 2][c + 2], b[r + 3][c + 3]]);
+      }
+    }
+    // Diagonal /
+    for (let r = 3; r < rows; r++) {
+      for (let c = 0; c < columns - 3; c++) {
+        score += evaluateWindow([b[r][c], b[r - 1][c + 1], b[r - 2][c + 2], b[r - 3][c + 3]]);
+      }
+    }
+    return score;
+  }
+
+  const columnOrder = [3, 2, 4, 1, 5, 0, 6];
+
+  function minimax(b, depth, alpha, beta, isMaximizing) {
+    if (checkWin(b, player)) return 100000 + depth;
+    if (checkWin(b, opponent)) return -100000 - depth;
+
+    const validCols = columnOrder.filter((c) => b[0][c] === null);
+    if (depth === 0 || validCols.length === 0) {
+      return evaluateBoard(b);
+    }
+
+    if (isMaximizing) {
+      let maxScore = -Infinity;
+      for (const c of validCols) {
+        const r = getLowestRow(b, c);
+        b[r][c] = player;
+        const evaluation = minimax(b, depth - 1, alpha, beta, false);
+        b[r][c] = null;
+        maxScore = Math.max(maxScore, evaluation);
+        alpha = Math.max(alpha, evaluation);
+        if (beta <= alpha) break;
+      }
+      return maxScore;
+    } else {
+      let minScore = Infinity;
+      for (const c of validCols) {
+        const r = getLowestRow(b, c);
+        b[r][c] = opponent;
+        const evaluation = minimax(b, depth - 1, alpha, beta, true);
+        b[r][c] = null;
+        minScore = Math.min(minScore, evaluation);
+        beta = Math.min(beta, evaluation);
+        if (beta <= alpha) break;
+      }
+      return minScore;
     }
   }
 
-  if (captures.length > 0) {
-    captures.sort((a, b) => b.value - a.value);
-    const maxVal = captures[0].value;
-    const bestCaptures = captures.filter((c) => c.value === maxVal);
-    const chosen = bestCaptures[Math.floor(Math.random() * bestCaptures.length)].move;
-    return { from: chosen.from, to: chosen.to, promotion: "Q" };
+  const validColumns = columnOrder.filter((c) => board[0][c] === null);
+  if (!validColumns.length) return null;
+
+  // 1. Tentar vencer de imediato
+  for (const c of validColumns) {
+    const r = getLowestRow(board, c);
+    board[r][c] = player;
+    const wins = checkWin(board, player);
+    board[r][c] = null;
+    if (wins) return { column: c };
   }
 
-  // 3. Lance legal aleatório
-  const chosen = legalMoves[Math.floor(Math.random() * legalMoves.length)];
-  return { from: chosen.from, to: chosen.to, promotion: "Q" };
+  // 2. Bloquear vitória imediata do oponente
+  for (const c of validColumns) {
+    const r = getLowestRow(board, c);
+    board[r][c] = opponent;
+    const oppWins = checkWin(board, opponent);
+    board[r][c] = null;
+    if (oppWins) return { column: c };
+  }
+
+  // 3. Minimax com poda Alfa-Beta (profundidade 4 para visão tática antecipada de trincas)
+  const scoredMoves = [];
+  for (const c of validColumns) {
+    const r = getLowestRow(board, c);
+    board[r][c] = player;
+    const score = minimax(board, 4, -Infinity, Infinity, false);
+    board[r][c] = null;
+    scoredMoves.push({ column: c, score });
+  }
+
+  scoredMoves.sort((a, b) => b.score - a.score);
+  const maxScore = scoredMoves[0].score;
+  const bestColumns = scoredMoves.filter((m) => m.score === maxScore);
+  const chosen = bestColumns[Math.floor(Math.random() * bestColumns.length)].column;
+
+  return { column: chosen };
 }
 
 function executeComputerMove() {
@@ -586,6 +1150,10 @@ function executeComputerMove() {
     move = getComputerHangmanMove(currentGame);
   } else if (kind === "chess") {
     move = getComputerChessMove(currentGame);
+  } else if (kind === "checkers") {
+    move = getComputerCheckersMove(currentGame);
+  } else if (kind === "connect-four") {
+    move = getComputerConnectFourMove(currentGame);
   }
 
   if (move) {
@@ -639,6 +1207,8 @@ function loadScores() {
       hangman: stored.hangman || { X: 0, O: 0 },
       "board-race": stored["board-race"] || { X: 0, O: 0 },
       chess: stored.chess || { X: 0, O: 0 },
+      checkers: stored.checkers || { X: 0, O: 0 },
+      "connect-four": stored["connect-four"] || { X: 0, O: 0 },
     };
   } catch (error) {
     console.error("Não foi possível carregar o placar salvo:", error);
@@ -649,6 +1219,8 @@ function loadScores() {
       hangman: { X: 0, O: 0 },
       "board-race": { X: 0, O: 0 },
       chess: { X: 0, O: 0 },
+      checkers: { X: 0, O: 0 },
+      "connect-four": { X: 0, O: 0 },
     };
   }
 }
@@ -755,13 +1327,19 @@ function newGame(kind, size = 3, startingPlayer = "X") {
   }
   chessSelectedSquare = null;
   chessPromotionMove = null;
+  chessOverlayDismissed = false;
+  checkersSelectedSquare = null;
+  checkersOverlayDismissed = false;
+  arcadeOverlayDismissed = false;
   currentGame = JSON.parse(pyodide.globals.get("create_game_json")(kind, size, startingPlayer));
   currentGame.player_names = { ...playerNames };
+  window.currentGame = currentGame;
   elements.newGameButton.disabled = false;
   elements.resetGameButton.disabled = false;
   elements.title.textContent = gameNames[kind];
   document.title = `${gameNames[kind]} | Jogos de Papel`;
-  elements.gameEyebrow.textContent = playMode === "cpu" ? "1 JOGADOR · VS COMPUTADOR" : "DUELO LOCAL";
+  const isP2P = window.P2PManager && typeof window.P2PManager.isConnected === "function" && window.P2PManager.isConnected();
+  elements.gameEyebrow.textContent = isP2P ? "DUELO WI-FI · P2P" : playMode === "cpu" ? "1 JOGADOR · VS COMPUTADOR" : "DUELO LOCAL";
   elements.gameContent.hidden = false;
   window.scrollTo({ top: 0, behavior: "smooth" });
   renderGame();
@@ -940,6 +1518,80 @@ function renderRaceCubeFaces() {
   });
 }
 
+const OFFLINE_CACHED_KEY = "joga-junto-pyodide-cached";
+
+/**
+ * Salva explicitamente os recursos do motor Pyodide no Cache Storage e marca a persistência local
+ */
+async function markPyodideAsCached() {
+  localStorage.setItem(OFFLINE_CACHED_KEY, "true");
+  try {
+    if ("caches" in window) {
+      const cache = await caches.open("joga-junto-runtime-v1");
+      const urlsToCache = [
+        `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/pyodide.js`,
+        `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/pyodide.asm.wasm`,
+        `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/pyodide.asm.js`,
+        `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/python_stdlib.zip`,
+      ];
+      for (const url of urlsToCache) {
+        const match = await cache.match(url);
+        if (!match) {
+          try {
+            const resp = await fetch(url, { mode: "cors" });
+            if (resp.ok) await cache.put(url, resp);
+          } catch (e) {
+            Logger.debug("CachePut", `Aviso ao persistir ${url}:`, e);
+          }
+        }
+      }
+    }
+  } catch (err) {
+    Logger.warn("CacheMark", "Erro ao gravar no Cache Storage:", err);
+  }
+}
+
+/**
+ * Verifica se os arquivos do Pyodide e módulos já estão salvos e disponíveis offline
+ */
+async function isPyodideCached() {
+  if (localStorage.getItem(OFFLINE_CACHED_KEY) === "true") {
+    return true;
+  }
+  if ("caches" in window) {
+    try {
+      const runtimeCache = await caches.open("joga-junto-runtime-v1");
+      const keys = await runtimeCache.keys();
+      if (keys.length > 0) {
+        localStorage.setItem(OFFLINE_CACHED_KEY, "true");
+        return true;
+      }
+    } catch (err) {
+      Logger.debug("CacheCheck", "Erro ao verificar runtime cache:", err);
+    }
+  }
+  return false;
+}
+
+/**
+ * Atualiza os badges de status de cada card na tela inicial
+ */
+async function updateAllOfflineBadges() {
+  const isCached = await isPyodideCached();
+  const badges = document.querySelectorAll(".card-offline-badge");
+  badges.forEach((badge) => {
+    if (isCached) {
+      badge.className = "card-offline-badge is-offline-ready";
+      badge.innerHTML = `<span class="badge-icon">✔️</span> <span class="badge-text">Offline</span>`;
+      badge.title = "Pronto para jogar offline (dados salvos no dispositivo)";
+    } else {
+      badge.className = "card-offline-badge is-online-only";
+      badge.innerHTML = `<span class="badge-icon">🌐</span> <span class="badge-text">Online</span>`;
+      badge.title = "Requer download inicial ao abrir o jogo";
+    }
+  });
+}
+
 function createGameCard(game) {
   const card = document.createElement("article");
   card.className = "game-card";
@@ -955,10 +1607,22 @@ function createGameCard(game) {
     secondaryIcon.textContent = game.icon.secondary;
     icon.append(secondaryIcon);
   }
+
+  const tagsGroup = document.createElement("div");
+  tagsGroup.className = "card-tags-group";
+
   const category = document.createElement("span");
   category.className = "card-tag";
   category.textContent = game.category;
-  topLine.append(icon, category);
+
+  const offlineBadge = document.createElement("span");
+  offlineBadge.className = "card-offline-badge is-checking";
+  offlineBadge.dataset.offlineBadge = game.kind;
+  offlineBadge.innerHTML = `<span class="badge-icon">🌐</span> <span class="badge-text">Online</span>`;
+  offlineBadge.title = "Verificando disponibilidade offline...";
+
+  tagsGroup.append(category, offlineBadge);
+  topLine.append(icon, tagsGroup);
 
   const artwork = document.createElement("div");
   artwork.className = `card-art ${game.artwork?.className || "generic-art"}`;
@@ -990,6 +1654,30 @@ function createGameCard(game) {
   arrow.setAttribute("aria-hidden", "true");
   arrow.textContent = "→";
   playButton.append(arrow);
+
+  playButton.addEventListener("click", (e) => {
+    if (window.P2PManager && window.P2PManager.isConnected()) {
+      e.preventDefault();
+      if (window.P2PManager.getRole() === "guest") {
+        showToast("Aguarde o Criador da Sala escolher o jogo no catálogo 📡");
+        return;
+      }
+      const size = selectedGameSize(game);
+      window.P2PManager.sendMessage({
+        type: "SELECT_GAME",
+        gameKind: game.kind,
+        size: size,
+      });
+      launchGameInApp(game.kind, size);
+      return;
+    }
+
+    if (elements.homeScreen && elements.gameContent) {
+      e.preventDefault();
+      launchGameInApp(game.kind, selectedGameSize(game));
+    }
+  });
+
   actions.append(playButton);
   cardContent.push(actions);
   card.append(...cardContent);
@@ -1026,10 +1714,26 @@ function createSizeControl(control) {
   return label;
 }
 
-function renderGameCards() {
+function renderGameCards(filter = "all") {
   const grid = document.querySelector(".game-grid");
-  grid.replaceChildren(...gameCatalog.map(createGameCard));
-  document.querySelector(".game-count").textContent = `${String(gameCatalog.length).padStart(2, "0")} JOGOS`;
+  const games = filter === "all" ? gameCatalog : gameCatalog.filter((game) => game.category === filter);
+  grid.replaceChildren(...games.map(createGameCard));
+  document.querySelector(".game-count").textContent = `${String(games.length).padStart(2, "0")} ${games.length === 1 ? "JOGO" : "JOGOS"}`;
+  updateAllOfflineBadges();
+}
+
+function setupGameFilters() {
+  document.querySelectorAll(".game-filter").forEach((button) => {
+    button.addEventListener("click", () => {
+      const filter = button.dataset.filter || "all";
+      document.querySelectorAll(".game-filter").forEach((item) => {
+        const isActive = item === button;
+        item.classList.toggle("is-active", isActive);
+        item.setAttribute("aria-pressed", String(isActive));
+      });
+      renderGameCards(filter);
+    });
+  });
 }
 
 function selectedGameSize(game) {
@@ -1041,8 +1745,11 @@ function gameHasMoves(game) {
   if (game.kind === "board-race") {
     return Boolean(game.last_event) || Object.values(game.positions).some((position) => position > 1);
   }
-  if (game.kind === "chess") {
+  if (game.kind === "chess" || game.kind === "checkers") {
     return Boolean(game.last_move) || game.fullmove_number > 1 || Boolean(game.captured?.X?.length) || Boolean(game.captured?.O?.length);
+  }
+  if (game.kind === "connect-four") {
+    return Boolean(game.last_move) || game.board.some((row) => row.some(Boolean));
   }
   if (game.kind === "dots-and-boxes") {
     return game.horizontal.flat().some(Boolean) || game.vertical.flat().some(Boolean);
@@ -1060,9 +1767,9 @@ function resetGame() {
   }
 }
 
-function confirmGameReset() {
+function confirmGameReset({ fromRemoteP2P = false } = {}) {
   if (!currentGame) return;
-  if (elements.resetDialog.open) elements.resetDialog.close();
+  if (elements.resetDialog && elements.resetDialog.open) elements.resetDialog.close();
   const kind = currentGame.kind;
   const size = currentGame.columns || 3;
   scores[kind] = { X: 0, O: 0 };
@@ -1070,10 +1777,13 @@ function confirmGameReset() {
   sizeSelectionLocked.delete(kind);
   const startingPlayer = (kind === "hangman" && playMode === "cpu") ? "O" : "X";
   newGame(kind, size, startingPlayer);
+  if (!fromRemoteP2P && window.P2PManager && window.P2PManager.isConnected()) {
+    window.P2PManager.sendMessage({ type: "RESET_GAME" });
+  }
   if (scoresSaved) showToast("Jogo e placar zerados.");
 }
 
-function startNewMatch() {
+function startNewMatch({ fromRemoteP2P = false } = {}) {
   if (!currentGame) return;
   let startingPlayer = currentGame.starting_player === "X" ? "O" : "X";
   if (currentGame.kind === "hangman" && playMode === "cpu") {
@@ -1081,14 +1791,28 @@ function startNewMatch() {
   }
   sizeSelectionLocked.add(currentGame.kind);
   newGame(currentGame.kind, currentGame.columns || 3, startingPlayer);
+  if (!fromRemoteP2P && window.P2PManager && window.P2PManager.isConnected()) {
+    window.P2PManager.sendMessage({ type: "NEW_MATCH" });
+  }
   const message = currentGame.kind === "hangman"
     ? (playMode === "cpu" ? "Nova palavra sorteada pelo computador! Placar mantido." : `${getPlayerName(startingPlayer)} escolhe a palavra na nova partida. Placar mantido.`)
     : `${getPlayerName(startingPlayer)} começa a nova partida. Placar mantido.`;
   showToast(message);
 }
 
-function playMove(move, { deferRaceAnimation = false } = {}) {
+function isP2PBlocked() {
+  if (window.P2PManager && window.P2PManager.isConnected()) {
+    return !window.P2PManager.isMyTurn();
+  }
+  return false;
+}
+
+function playMove(move, { deferRaceAnimation = false, fromRemoteP2P = false } = {}) {
   try {
+    if (!fromRemoteP2P && isP2PBlocked()) {
+      showToast(`Aguarde a jogada de ${getPlayerName(currentGame.current_player)}...`);
+      return;
+    }
     const previousGame = currentGame;
     const previousWinner = currentGame.winner;
     currentGame = JSON.parse(
@@ -1097,8 +1821,14 @@ function playMove(move, { deferRaceAnimation = false } = {}) {
         JSON.stringify(move),
       ),
     );
+    window.currentGame = currentGame;
     if (gameHasMoves(currentGame)) sizeSelectionLocked.add(currentGame.kind);
     recordWinner(previousWinner, currentGame.winner);
+
+    if (!fromRemoteP2P && window.P2PManager && window.P2PManager.isConnected()) {
+      window.P2PManager.sendMessage({ type: "MOVE", move });
+    }
+
     if (previousGame.kind === "board-race" && move.action === "roll" && currentGame.last_roll) {
       if (deferRaceAnimation) {
         raceVisualPositions = { ...previousGame.positions };
@@ -1528,18 +2258,23 @@ function recordWinner(previousWinner, winner) {
 }
 
 function renderGame() {
+  if (!currentGame) return;
   const isTicTacToe = currentGame.kind === "tic-tac-toe";
   const isDotsAndBoxes = currentGame.kind === "dots-and-boxes";
   const isHangman = currentGame.kind === "hangman";
   const isBoardRace = currentGame.kind === "board-race";
   const isChess = currentGame.kind === "chess";
+  const isCheckers = currentGame.kind === "checkers";
+  const isConnectFour = currentGame.kind === "connect-four";
+  const isBoard8x8 = isChess || isCheckers;
   renderGameOptions();
   elements.board.replaceChildren();
-  elements.board.className = `board ${isTicTacToe ? "board-tic" : isDotsAndBoxes ? "board-dots" : isHangman ? "board-hangman" : isChess ? "board-chess" : "board-race"}`;
+  elements.board.className = `board ${isTicTacToe ? "board-tic" : isDotsAndBoxes ? "board-dots" : isHangman ? "board-hangman" : isBoard8x8 ? "board-chess" : isConnectFour ? "board-connect-four" : "board-race"}`;
   elements.board.setAttribute("aria-label", gameNames[currentGame.kind]);
   elements.boardScroll.classList.toggle("board-scroll-hangman", currentGame.kind === "hangman");
   elements.boardScroll.classList.toggle("board-scroll-race", isBoardRace);
-  elements.boardScroll.classList.toggle("board-scroll-chess", isChess);
+  elements.boardScroll.classList.toggle("board-scroll-chess", isBoard8x8);
+  elements.boardScroll.classList.toggle("board-scroll-connect-four", isConnectFour);
   if (isBoardRace) {
     elements.boardScroll.setAttribute("role", "region");
     elements.boardScroll.setAttribute("aria-label", "Trilha arrastável; use as setas para navegar");
@@ -1558,8 +2293,13 @@ function renderGame() {
   else if (isDotsAndBoxes) renderDotsAndBoxes();
   else if (isHangman) renderHangman();
   else if (isChess) renderChess();
+  else if (isCheckers) renderCheckersBoard();
+  else if (isConnectFour) renderConnectFour();
   else renderBoardRace();
 
+  if (!scores[currentGame.kind]) {
+    scores[currentGame.kind] = { X: 0, O: 0 };
+  }
   elements.scoreX.textContent = scores[currentGame.kind].X;
   elements.scoreO.textContent = scores[currentGame.kind].O;
   document.querySelector(".player-x .player-label").textContent = getPlayerName("X");
@@ -1578,8 +2318,13 @@ function renderGame() {
     playerRow.setAttribute("aria-label", `${getPlayerName(mark)}${isTurn ? ", jogada pendente" : ""}`);
   }
   elements.message.textContent = getGameMessage();
-  const isCpu = playMode === "cpu";
-  const defaultTurnHint = isCpu ? "Você está jogando contra o computador." : "Passe o dispositivo para o próximo jogador.";
+  const isP2P = window.P2PManager && typeof window.P2PManager.isConnected === "function" && window.P2PManager.isConnected();
+  const isCpu = !isP2P && playMode === "cpu";
+  const defaultTurnHint = isP2P
+    ? (window.P2PManager.isMyTurn() ? "É a sua vez de jogar! 📡" : "Aguardando a jogada do oponente via Wi-Fi... 📡")
+    : isCpu
+      ? "Você está jogando contra o computador."
+      : "Passe o dispositivo para o próximo jogador.";
   document.querySelector(".turn-hint").textContent = currentGame.kind === "hangman"
     ? isCpu ? "Adivinhe a palavra secreta sorteada pelo computador." : "Passe o dispositivo na troca de papéis; a palavra fica escondida durante os palpites."
     : isBoardRace
@@ -1589,9 +2334,25 @@ function renderGame() {
       : defaultTurnHint;
 
   if (elements.modeToggle) {
-    elements.modeToggle.textContent = isCpu ? "🤖 vs Computador" : "👥 2 Jogadores";
-    elements.modeToggle.classList.toggle("is-cpu-active", isCpu);
-    elements.modeToggle.setAttribute("title", `Alternar modo (atual: ${isCpu ? "Computador" : "2 Jogadores"})`);
+    if (isP2P) {
+      elements.modeToggle.textContent = "📡 Wi-Fi (P2P)";
+      elements.modeToggle.classList.remove("is-cpu-active");
+      elements.modeToggle.classList.add("is-p2p-active");
+      elements.modeToggle.disabled = true;
+      elements.modeToggle.setAttribute("title", "Duelo Wi-Fi (P2P) Ativo");
+    } else {
+      elements.modeToggle.disabled = false;
+      elements.modeToggle.textContent = isCpu ? "🤖 vs Computador" : "👥 2 Jogadores";
+      elements.modeToggle.classList.toggle("is-cpu-active", isCpu);
+      elements.modeToggle.classList.remove("is-p2p-active");
+      elements.modeToggle.setAttribute("title", `Alternar modo (atual: ${isCpu ? "Computador" : "2 Jogadores"})`);
+    }
+  }
+
+  if (elements.flipBoardButton) {
+    const canFlip = currentGame.kind === "chess" || currentGame.kind === "checkers";
+    elements.flipBoardButton.hidden = !canFlip;
+    elements.flipBoardButton.setAttribute("aria-pressed", String(isBoardFlipped));
   }
 
   checkTriggerComputerMove();
@@ -1615,13 +2376,13 @@ function renderGameOptions() {
 
 function renderTicTacToe() {
   const winningCells = new Set(currentGame.winning_line || []);
-  const isCpuBlocked = isComputerTurn();
+  const isBlocked = isComputerTurn() || isP2PBlocked();
   currentGame.board.forEach((mark, index) => {
     const cell = document.createElement("button");
     cell.type = "button";
     cell.className = `tic-cell${mark ? ` mark-${mark.toLowerCase()}` : ""}${winningCells.has(index) ? " winning-cell" : ""}`;
     cell.textContent = mark || "";
-    cell.disabled = Boolean(mark || currentGame.winner || currentGame.draw || isCpuBlocked);
+    cell.disabled = Boolean(mark || currentGame.winner || currentGame.draw || isBlocked);
     cell.setAttribute("aria-label", `Casa ${index + 1}${mark ? `, ${mark}` : ", vazia"}`);
     cell.addEventListener("click", () => playMove({ index }));
     elements.board.append(cell);
@@ -1649,6 +2410,118 @@ function renderTicTacToe() {
     svg.append(line);
     elements.board.append(svg);
   }
+
+  if (currentGame.winner || currentGame.draw) {
+    if (!arcadeOverlayDismissed) {
+      elements.board.append(createArcadeGameOverOverlay("tic-tac-toe"));
+    } else {
+      elements.board.append(createArcadeReopenButton());
+    }
+  }
+}
+
+function renderConnectFour() {
+  const isBlocked = isComputerTurn() || isP2PBlocked();
+  const winningSet = new Set(
+    (currentGame.winning_line || []).map(([r, c]) => `${r},${c}`),
+  );
+  const lastMove = currentGame.last_move;
+
+  const container = document.createElement("div");
+  container.className = "connect-four-container";
+
+  // Barra de botões de soltura superiores
+  const dropRow = document.createElement("div");
+  dropRow.className = "connect-four-drop-row";
+  dropRow.setAttribute("role", "toolbar");
+  dropRow.setAttribute("aria-label", "Soltar ficha nas colunas");
+
+  for (let c = 0; c < 7; c++) {
+    const isColFull = currentGame.board[0][c] !== null;
+    const dropBtn = document.createElement("button");
+    dropBtn.type = "button";
+    dropBtn.className = `connect-four-drop-btn${isColFull ? " is-col-full" : ""}`;
+    dropBtn.dataset.col = c;
+    dropBtn.disabled = Boolean(isColFull || currentGame.winner || currentGame.draw || isBlocked);
+    dropBtn.setAttribute("aria-label", isColFull ? `Coluna ${c + 1} cheia` : `Soltar ficha na coluna ${c + 1}`);
+    dropBtn.title = isColFull ? "Coluna cheia" : `Soltar na coluna ${c + 1}`;
+
+    const arrowIcon = document.createElement("span");
+    arrowIcon.className = "connect-four-drop-arrow";
+    arrowIcon.textContent = "↓";
+    dropBtn.append(arrowIcon);
+
+    dropBtn.addEventListener("click", () => {
+      playMove({ column: c });
+    });
+
+    dropRow.append(dropBtn);
+  }
+
+  // Grade de 6 linhas x 7 colunas
+  const grid = document.createElement("div");
+  grid.className = "connect-four-grid";
+  grid.setAttribute("role", "grid");
+  grid.setAttribute("aria-label", "Grade do Lig 4 (6 linhas por 7 colunas)");
+
+  for (let r = 0; r < 6; r++) {
+    for (let c = 0; c < 7; c++) {
+      const slot = document.createElement("button");
+      slot.type = "button";
+      slot.className = "connect-four-slot";
+      slot.dataset.row = r;
+      slot.dataset.col = c;
+
+      const cellVal = currentGame.board[r][c];
+      const isColFull = currentGame.board[0][c] !== null;
+      slot.disabled = Boolean(isColFull || currentGame.winner || currentGame.draw || isBlocked);
+
+      const isWinning = winningSet.has(`${r},${c}`);
+      const isLast = lastMove && lastMove.row === r && lastMove.column === c;
+
+      const hole = document.createElement("div");
+      hole.className = "connect-four-chip-hole";
+
+      if (cellVal) {
+        const piece = document.createElement("span");
+        piece.className = `connect-four-chip chip-${cellVal.toLowerCase()}${isWinning ? " is-winning-chip" : ""}${isLast ? " is-last-chip" : ""}`;
+        piece.textContent = cellVal;
+        hole.append(piece);
+        slot.setAttribute("aria-label", `Linha ${r + 1}, Coluna ${c + 1}: Ficha ${cellVal}`);
+      } else {
+        slot.setAttribute("aria-label", `Linha ${r + 1}, Coluna ${c + 1}: Vazia`);
+      }
+
+      slot.append(hole);
+
+      slot.addEventListener("click", () => {
+        if (!isColFull && !currentGame.winner && !currentGame.draw && !isBlocked) {
+          playMove({ column: c });
+        }
+      });
+
+      slot.addEventListener("mouseenter", () => {
+        const dropBtn = dropRow.children[c];
+        if (dropBtn && !dropBtn.disabled) dropBtn.classList.add("is-hovered");
+      });
+      slot.addEventListener("mouseleave", () => {
+        const dropBtn = dropRow.children[c];
+        if (dropBtn) dropBtn.classList.remove("is-hovered");
+      });
+
+      grid.append(slot);
+    }
+  }
+
+  container.append(dropRow, grid);
+  if (currentGame.winner || currentGame.draw) {
+    if (!arcadeOverlayDismissed) {
+      container.append(createArcadeGameOverOverlay("connect-four"));
+    } else {
+      container.append(createArcadeReopenButton());
+    }
+  }
+  elements.board.append(container);
 }
 
 function renderDotsAndBoxes() {
@@ -1696,6 +2569,14 @@ function renderDotsAndBoxes() {
         box.setAttribute("aria-label", owner ? `Quadrado do jogador ${owner}` : "Quadrado vazio");
         elements.board.append(box);
       }
+    }
+  }
+
+  if (currentGame.winner || currentGame.draw) {
+    if (!arcadeOverlayDismissed) {
+      elements.board.append(createArcadeGameOverOverlay("dots-and-boxes"));
+    } else {
+      elements.board.append(createArcadeReopenButton());
     }
   }
 }
@@ -1967,12 +2848,6 @@ function renderChess() {
   const blackCapturedList = document.createElement("div");
   blackCapturedList.className = "chess-captured-pieces";
   capturedByBlack.forEach((p) => blackCapturedList.append(createChessPieceSvg(p, true)));
-  if (diff < 0) {
-    const adv = document.createElement("span");
-    adv.className = "chess-advantage-pill";
-    adv.textContent = `+${Math.abs(diff)}`;
-    blackCapturedList.append(adv);
-  }
   topBar.append(blackName, blackCapturedList);
 
   const bottomBar = document.createElement("div");
@@ -1983,12 +2858,6 @@ function renderChess() {
   const whiteCapturedList = document.createElement("div");
   whiteCapturedList.className = "chess-captured-pieces";
   capturedByWhite.forEach((p) => whiteCapturedList.append(createChessPieceSvg(p, true)));
-  if (diff > 0) {
-    const adv = document.createElement("span");
-    adv.className = "chess-advantage-pill";
-    adv.textContent = `+${diff}`;
-    whiteCapturedList.append(adv);
-  }
   bottomBar.append(whiteName, whiteCapturedList);
 
   const boardWrapper = document.createElement("div");
@@ -1998,6 +2867,9 @@ function renderChess() {
   grid.className = "chess-grid";
   grid.setAttribute("role", "grid");
   grid.setAttribute("aria-label", "Tabuleiro de Xadrez 8 por 8");
+
+  const whiteKingInCheck = !currentGame.winner && isChessKingAttacked(currentGame.board, "X");
+  const blackKingInCheck = !currentGame.winner && isChessKingAttacked(currentGame.board, "O");
 
   const validTargets = new Map();
   if (chessSelectedSquare) {
@@ -2016,10 +2888,13 @@ function renderChess() {
 
   const lastMoveFrom = currentGame.last_move?.from;
   const lastMoveTo = currentGame.last_move?.to;
-  const isCpuBlocked = isComputerTurn();
+  const isBlocked = isComputerTurn() || isP2PBlocked();
 
-  for (let r = 0; r < 8; r++) {
-    for (let c = 0; c < 8; c++) {
+  const rowOrder = isBoardFlipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
+  const colOrder = isBoardFlipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
+
+  for (const r of rowOrder) {
+    for (const c of colOrder) {
       const square = document.createElement("button");
       square.type = "button";
       const isLight = (r + c) % 2 === 0;
@@ -2028,8 +2903,8 @@ function renderChess() {
       const isValidTarget = validTargets.has(`${r},${c}`);
       const isLastMove = (lastMoveFrom && lastMoveFrom[0] === r && lastMoveFrom[1] === c) ||
                          (lastMoveTo && lastMoveTo[0] === r && lastMoveTo[1] === c);
-      const isKingInCheck = currentGame.is_check &&
-        ((currentGame.current_player === "X" && piece === "K") || (currentGame.current_player === "O" && piece === "k"));
+      const isKingInCheck =
+        (piece === "K" && whiteKingInCheck) || (piece === "k" && blackKingInCheck);
 
       const isCapture = isValidTarget && (piece !== null || (
         currentGame.en_passant &&
@@ -2053,13 +2928,13 @@ function renderChess() {
       const pieceLabel = piece ? (getChessPieceOwner(piece) === "X" ? `Brancas ${piece}` : `Pretas ${piece}`) : "Vazia";
       square.setAttribute("aria-label", `Casa ${fileLetter}${rankNumber}, ${pieceLabel}`);
 
-      if (c === 0) {
+      if (c === (isBoardFlipped ? 7 : 0)) {
         const rankLabel = document.createElement("span");
         rankLabel.className = "chess-coord coord-rank";
         rankLabel.textContent = rankNumber;
         square.append(rankLabel);
       }
-      if (r === 7) {
+      if (r === (isBoardFlipped ? 0 : 7)) {
         const fileLabel = document.createElement("span");
         fileLabel.className = "chess-coord coord-file";
         fileLabel.textContent = fileLetter;
@@ -2082,7 +2957,7 @@ function renderChess() {
         }
       }
 
-      square.disabled = Boolean(currentGame.winner || currentGame.draw || isCpuBlocked);
+      square.disabled = Boolean(currentGame.winner || currentGame.draw || isBlocked);
       square.addEventListener("click", () => handleChessSquareClick(r, c));
 
       grid.append(square);
@@ -2090,12 +2965,24 @@ function renderChess() {
   }
 
   boardWrapper.append(grid);
-  container.append(topBar, boardWrapper, bottomBar);
+
+  if (currentGame.winner || currentGame.draw) {
+    if (!chessOverlayDismissed) {
+      boardWrapper.append(createChessGameOverOverlay());
+    } else {
+      boardWrapper.append(createChessReopenButton());
+    }
+  }
+  if (isBoardFlipped) {
+    container.append(bottomBar, boardWrapper, topBar);
+  } else {
+    container.append(topBar, boardWrapper, bottomBar);
+  }
   elements.board.append(container);
 }
 
 function handleChessSquareClick(r, c) {
-  if (currentGame.winner || currentGame.draw || isComputerTurn()) return;
+  if (currentGame.winner || currentGame.draw || isComputerTurn() || isP2PBlocked()) return;
 
   if (chessSelectedSquare) {
     const [fromR, fromC] = chessSelectedSquare;
@@ -2110,7 +2997,9 @@ function handleChessSquareClick(r, c) {
 
     if (chosenMove) {
       const piece = currentGame.board[fromR][fromC];
-      const isPromotion = (piece === "P" && r === 0) || (piece === "p" && r === 7);
+      const targetPiece = currentGame.board[r][c];
+      const isCapturingKing = targetPiece === "K" || targetPiece === "k";
+      const isPromotion = !isCapturingKing && ((piece === "P" && r === 0) || (piece === "p" && r === 7));
       if (isPromotion) {
         chessPromotionMove = chosenMove;
         showChessPromotionModal();
@@ -2195,7 +3084,1202 @@ function showChessPromotionModal() {
 
   dialog.append(title, desc, choicesContainer);
   overlay.append(dialog);
-  document.body.append(overlay);
+  const modalHost = document.fullscreenElement || document.body;
+  modalHost.append(overlay);
+}
+
+let checkersSelectedSquare = null;
+let checkersOverlayDismissed = false;
+let arcadeOverlayDismissed = false;
+let chessOverlayDismissed = false;
+
+function createChessReopenButton() {
+  const reopenBtn = document.createElement("button");
+  reopenBtn.type = "button";
+  reopenBtn.className = "button checkers-reopen-overlay-btn arcade-reopen-overlay-btn chess-reopen-overlay-btn";
+  reopenBtn.innerHTML = `<span aria-hidden="true">👑</span> Ver Resultado`;
+  reopenBtn.setAttribute("title", "Reabrir o resultado da partida de xadrez");
+  reopenBtn.addEventListener("click", () => {
+    chessOverlayDismissed = false;
+    renderGame();
+  });
+  return reopenBtn;
+}
+
+function createChessGameOverOverlay() {
+  const isDraw = Boolean(currentGame.draw || currentGame.winner === "draw");
+  const winner = isDraw ? null : currentGame.winner;
+  const loser = winner ? (winner === "X" ? "O" : "X") : null;
+  const winnerName = winner ? getPlayerName(winner) : null;
+  const loserName = loser ? getPlayerName(loser) : null;
+  const nameX = getPlayerName("X");
+  const nameO = getPlayerName("O");
+  const scoreX = (scores.chess && scores.chess.X) || 0;
+  const scoreO = (scores.chess && scores.chess.O) || 0;
+
+  const overlay = document.createElement("div");
+  overlay.className = "checkers-gameover-overlay chess-gameover-overlay";
+  overlay.setAttribute("role", "status");
+  overlay.setAttribute("aria-live", "polite");
+  overlay.setAttribute(
+    "aria-label",
+    isDraw
+      ? `Partida de xadrez empatada entre ${nameX} e ${nameO}`
+      : `Vitória de ${winnerName} por xeque-mate e derrota de ${loserName}`
+  );
+
+  // Partículas de celebração arcade
+  const particles = document.createElement("div");
+  particles.className = "checkers-particles chess-particles";
+  particles.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < 14; i++) {
+    const p = document.createElement("span");
+    p.className = `checkers-particle particle-${(i % 5) + 1}`;
+    particles.append(p);
+  }
+  overlay.append(particles);
+
+  const card = document.createElement("div");
+  card.className = "checkers-gameover-card chess-gameover-card";
+
+  // Header
+  const header = document.createElement("div");
+  header.className = "checkers-gameover-header chess-gameover-header";
+
+  const eyebrow = document.createElement("span");
+  eyebrow.className = "checkers-eyebrow chess-eyebrow";
+  eyebrow.textContent = "FIM DE PARTIDA · XADREZ";
+
+  const title = document.createElement("h2");
+  title.className = "checkers-gameover-title chess-gameover-title";
+  title.textContent = isDraw ? "Empate no Tabuleiro! 🤝" : "Xeque-mate! 👑";
+
+  const subtitle = document.createElement("span");
+  subtitle.className = "chess-gameover-subheadline";
+  if (isDraw) {
+    subtitle.textContent = currentGame.draw_reason || "Partida terminada em igualdade de forças.";
+  } else {
+    const loserKingChar = loser === "X" ? "K" : "k";
+    const loserKingCaptured = !currentGame.board.some((row) => row.includes(loserKingChar));
+    subtitle.textContent = loserKingCaptured
+      ? `${winnerName} capturou o rei adversário!`
+      : `${winnerName} venceu com um xeque-mate decisivo!`;
+  }
+
+  header.append(eyebrow, title, subtitle);
+
+  // Duelo de Reis
+  const matchup = document.createElement("div");
+  matchup.className = "checkers-result-matchup chess-result-matchup";
+
+  if (!isDraw) {
+    // --- Lado Vencedor ---
+    const winnerCard = document.createElement("div");
+    winnerCard.className = "checkers-podium chess-podium is-winner";
+
+    const winBadge = document.createElement("span");
+    winBadge.className = "checkers-podium-badge win-badge";
+    winBadge.innerHTML = `<span class="badge-icon" aria-hidden="true">👑</span> VITÓRIA`;
+
+    const winnerStage = document.createElement("div");
+    winnerStage.className = "checkers-stage chess-stage stage-winner";
+
+    const winnerGlow = document.createElement("div");
+    winnerGlow.className = "winner-glow-ring";
+    winnerGlow.setAttribute("aria-hidden", "true");
+
+    const winnerPieceWrap = document.createElement("div");
+    winnerPieceWrap.className = "checkers-piece-wrapper chess-piece-wrapper winner-piece chess-winner-king";
+    const winnerKingChar = winner === "X" ? "K" : "k";
+    winnerPieceWrap.append(createChessPieceSvg(winnerKingChar, false));
+
+    const winnerTrophy = document.createElement("span");
+    winnerTrophy.className = "winner-trophy-badge";
+    winnerTrophy.setAttribute("aria-hidden", "true");
+    winnerTrophy.textContent = "🏆";
+
+    winnerStage.append(winnerGlow, winnerPieceWrap, winnerTrophy);
+
+    const winnerTitle = document.createElement("strong");
+    winnerTitle.className = "checkers-player-title chess-player-title";
+    winnerTitle.textContent = winnerName;
+
+    const winnerSideTag = document.createElement("span");
+    winnerSideTag.className = "checkers-side-tag chess-side-tag";
+    winnerSideTag.textContent = winner === "X" ? "Rei Branco ⚪" : "Rei Preto ⚫";
+
+    const winnerSubtext = document.createElement("span");
+    winnerSubtext.className = "checkers-status-subtext win-text";
+    winnerSubtext.textContent = "Rei soberano no trono!";
+
+    winnerCard.append(winBadge, winnerStage, winnerTitle, winnerSideTag, winnerSubtext);
+
+    // Divisor VS
+    const divider = document.createElement("div");
+    divider.className = "checkers-vs-divider chess-vs-divider";
+    divider.setAttribute("aria-hidden", "true");
+    divider.innerHTML = `<span>VS</span>`;
+
+    // --- Lado Derrotado ---
+    const loserCard = document.createElement("div");
+    loserCard.className = "checkers-podium chess-podium is-loser";
+
+    const loseBadge = document.createElement("span");
+    loseBadge.className = "checkers-podium-badge lose-badge";
+    loseBadge.innerHTML = `<span class="badge-icon" aria-hidden="true">💀</span> DERROTA`;
+
+    const loserStage = document.createElement("div");
+    loserStage.className = "checkers-stage chess-stage stage-loser";
+
+    const loserPieceWrap = document.createElement("div");
+    loserPieceWrap.className = "checkers-piece-wrapper chess-piece-wrapper loser-piece chess-loser-king";
+    const loserKingChar = loser === "X" ? "K" : "k";
+    loserPieceWrap.append(createChessPieceSvg(loserKingChar, false));
+
+    loserStage.append(loserPieceWrap);
+
+    const loserTitle = document.createElement("strong");
+    loserTitle.className = "checkers-player-title chess-player-title";
+    loserTitle.textContent = loserName;
+
+    const loserSideTag = document.createElement("span");
+    loserSideTag.className = "checkers-side-tag chess-side-tag";
+    loserSideTag.textContent = loser === "X" ? "Rei Branco ⚪" : "Rei Preto ⚫";
+
+    const loserSubtext = document.createElement("span");
+    loserSubtext.className = "checkers-status-subtext lose-text";
+    loserSubtext.textContent = "Rei derrotado em combate";
+
+    loserCard.append(loseBadge, loserStage, loserTitle, loserSideTag, loserSubtext);
+
+    matchup.append(winnerCard, divider, loserCard);
+  } else {
+    // --- Caso de Empate: Ambos os Reis lado a lado ---
+    const drawWhiteCard = document.createElement("div");
+    drawWhiteCard.className = "checkers-podium chess-podium is-draw";
+
+    const drawWhiteBadge = document.createElement("span");
+    drawWhiteBadge.className = "arcade-podium-badge draw-badge";
+    drawWhiteBadge.innerHTML = `<span class="badge-icon" aria-hidden="true">⚖️</span> EMPATE`;
+
+    const whiteStage = document.createElement("div");
+    whiteStage.className = "checkers-stage chess-stage stage-draw";
+    const whitePieceWrap = document.createElement("div");
+    whitePieceWrap.className = "checkers-piece-wrapper chess-piece-wrapper";
+    whitePieceWrap.append(createChessPieceSvg("K", false));
+    whiteStage.append(whitePieceWrap);
+
+    const whiteTitle = document.createElement("strong");
+    whiteTitle.className = "checkers-player-title chess-player-title";
+    whiteTitle.textContent = nameX;
+
+    const whiteSideTag = document.createElement("span");
+    whiteSideTag.className = "checkers-side-tag chess-side-tag";
+    whiteSideTag.textContent = "Rei Branco ⚪";
+
+    const whiteSubtext = document.createElement("span");
+    whiteSubtext.className = "checkers-status-subtext";
+    whiteSubtext.textContent = "Forças em equilíbrio";
+
+    drawWhiteCard.append(drawWhiteBadge, whiteStage, whiteTitle, whiteSideTag, whiteSubtext);
+
+    const drawDivider = document.createElement("div");
+    drawDivider.className = "checkers-vs-divider chess-vs-divider";
+    drawDivider.setAttribute("aria-hidden", "true");
+    drawDivider.innerHTML = `<span>🤝</span>`;
+
+    const drawBlackCard = document.createElement("div");
+    drawBlackCard.className = "checkers-podium chess-podium is-draw";
+
+    const drawBlackBadge = document.createElement("span");
+    drawBlackBadge.className = "arcade-podium-badge draw-badge";
+    drawBlackBadge.innerHTML = `<span class="badge-icon" aria-hidden="true">⚖️</span> EMPATE`;
+
+    const blackStage = document.createElement("div");
+    blackStage.className = "checkers-stage chess-stage stage-draw";
+    const blackPieceWrap = document.createElement("div");
+    blackPieceWrap.className = "checkers-piece-wrapper chess-piece-wrapper";
+    blackPieceWrap.append(createChessPieceSvg("k", false));
+    blackStage.append(blackPieceWrap);
+
+    const blackTitle = document.createElement("strong");
+    blackTitle.className = "checkers-player-title chess-player-title";
+    blackTitle.textContent = nameO;
+
+    const blackSideTag = document.createElement("span");
+    blackSideTag.className = "checkers-side-tag chess-side-tag";
+    blackSideTag.textContent = "Rei Preto ⚫";
+
+    const blackSubtext = document.createElement("span");
+    blackSubtext.className = "checkers-status-subtext";
+    blackSubtext.textContent = "Trégua no tabuleiro";
+
+    drawBlackCard.append(drawBlackBadge, blackStage, blackTitle, blackSideTag, blackSubtext);
+
+    matchup.append(drawWhiteCard, drawDivider, drawBlackCard);
+  }
+
+  // --- Barra do Placar ---
+  const scoreBar = document.createElement("div");
+  scoreBar.className = "chess-score-bar";
+
+  const scoreLabel = document.createElement("span");
+  scoreLabel.className = "chess-score-label";
+  scoreLabel.textContent = "PLACAR DO CONFRONTO";
+
+  const scorePill = document.createElement("div");
+  scorePill.className = "chess-score-pill";
+
+  const whiteScoreItem = document.createElement("span");
+  whiteScoreItem.className = "chess-score-side is-white";
+  whiteScoreItem.innerHTML = `
+    <span class="chess-score-icon" aria-hidden="true">⚪</span>
+    <span class="chess-score-player">${nameX}</span>
+    <strong class="chess-score-val">${scoreX}</strong>
+  `;
+
+  const sep = document.createElement("span");
+  sep.className = "chess-score-sep";
+  sep.setAttribute("aria-hidden", "true");
+  sep.textContent = "×";
+
+  const blackScoreItem = document.createElement("span");
+  blackScoreItem.className = "chess-score-side is-black";
+  blackScoreItem.innerHTML = `
+    <strong class="chess-score-val">${scoreO}</strong>
+    <span class="chess-score-player">${nameO}</span>
+    <span class="chess-score-icon" aria-hidden="true">⚫</span>
+  `;
+
+  scorePill.append(whiteScoreItem, sep, blackScoreItem);
+  scoreBar.append(scoreLabel, scorePill);
+
+  // --- Ações ---
+  const actions = document.createElement("div");
+  actions.className = "checkers-gameover-actions chess-gameover-actions";
+
+  const rematchBtn = document.createElement("button");
+  rematchBtn.type = "button";
+  rematchBtn.className = "button button-primary checkers-rematch-btn chess-rematch-btn";
+  rematchBtn.innerHTML = `<span aria-hidden="true">⚔️</span> Revanche`;
+  rematchBtn.addEventListener("click", () => {
+    startNewMatch();
+  });
+
+  const inspectBtn = document.createElement("button");
+  inspectBtn.type = "button";
+  inspectBtn.className = "button button-quiet checkers-inspect-btn chess-inspect-btn";
+  inspectBtn.innerHTML = `<span aria-hidden="true">👁️</span> Ver Tabuleiro`;
+  inspectBtn.addEventListener("click", () => {
+    chessOverlayDismissed = true;
+    renderGame();
+  });
+
+  actions.append(rematchBtn, inspectBtn);
+
+  card.append(header, matchup, scoreBar, actions);
+  overlay.append(card);
+
+  return overlay;
+}
+
+
+
+function createArcadePieceElement(kind, player) {
+  if (kind === "connect-four") {
+    const chip = document.createElement("div");
+    chip.className = `arcade-c4-piece ${player === "X" ? "chip-x" : "chip-o"}`;
+    return chip;
+  }
+  if (kind === "tic-tac-toe") {
+    const mark = document.createElement("div");
+    mark.className = `arcade-tic-piece ${player === "X" ? "mark-x" : "mark-o"}`;
+    mark.textContent = player;
+    return mark;
+  }
+  if (kind === "dots-and-boxes") {
+    const box = document.createElement("div");
+    box.className = `arcade-dots-box ${player === "X" ? "owner-x" : "owner-o"}`;
+    box.textContent = player;
+    return box;
+  }
+  const fallback = document.createElement("span");
+  fallback.textContent = player;
+  return fallback;
+}
+
+function createArcadeReopenButton() {
+  const reopenBtn = document.createElement("button");
+  reopenBtn.type = "button";
+  reopenBtn.className = "button checkers-reopen-overlay-btn arcade-reopen-overlay-btn";
+  reopenBtn.innerHTML = `<span aria-hidden="true">👑</span> Ver Resultado`;
+  reopenBtn.setAttribute("title", "Reabrir o resultado da partida");
+  reopenBtn.addEventListener("click", () => {
+    arcadeOverlayDismissed = false;
+    renderGame();
+  });
+  return reopenBtn;
+}
+
+function createArcadeGameOverOverlay(kind) {
+  const isDraw = Boolean(currentGame.draw || currentGame.winner === "draw");
+  const winner = isDraw ? null : currentGame.winner;
+  const loser = winner ? (winner === "X" ? "O" : "X") : null;
+  const winnerName = winner ? getPlayerName(winner) : null;
+  const loserName = loser ? getPlayerName(loser) : null;
+  const nameX = getPlayerName("X");
+  const nameO = getPlayerName("O");
+
+  const overlay = document.createElement("div");
+  overlay.className = `checkers-gameover-overlay arcade-gameover-overlay kind-${kind}`;
+  overlay.setAttribute("role", "status");
+  overlay.setAttribute("aria-live", "polite");
+  overlay.setAttribute(
+    "aria-label",
+    isDraw
+      ? `Partida empatada entre ${nameX} e ${nameO}`
+      : `Vitória de ${winnerName} e derrota de ${loserName}`
+  );
+
+  const particles = document.createElement("div");
+  particles.className = "checkers-particles arcade-particles";
+  particles.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < 14; i++) {
+    const p = document.createElement("span");
+    p.className = `checkers-particle arcade-particle particle-${(i % 5) + 1}`;
+    particles.append(p);
+  }
+  overlay.append(particles);
+
+  const card = document.createElement("div");
+  card.className = "checkers-gameover-card arcade-gameover-card";
+
+  const header = document.createElement("div");
+  header.className = "checkers-gameover-header arcade-gameover-header";
+
+  const eyebrow = document.createElement("span");
+  eyebrow.className = "checkers-eyebrow arcade-eyebrow";
+  const kindLabel = kind === "connect-four" ? "LIG 4" : kind === "tic-tac-toe" ? "JOGO DA VELHA" : "PONTINHOS";
+  eyebrow.textContent = `FIM DE PARTIDA · ${kindLabel}`;
+
+  const title = document.createElement("h2");
+  title.className = "checkers-gameover-title arcade-gameover-title";
+  if (isDraw) {
+    title.textContent = kind === "tic-tac-toe" ? "Deu Velha! 👵" : "Fim de Jogo! Empate! 🤝";
+  } else {
+    title.textContent = `Vitória de ${winnerName}! 👑`;
+  }
+
+  header.append(eyebrow, title);
+
+  const matchup = document.createElement("div");
+  matchup.className = "checkers-result-matchup arcade-result-matchup";
+
+  let countX = 0;
+  let countO = 0;
+  if (kind === "dots-and-boxes" && currentGame.owners) {
+    for (const row of currentGame.owners) {
+      for (const owner of row) {
+        if (owner === "X") countX++;
+        else if (owner === "O") countO++;
+      }
+    }
+  }
+
+  const getPlayerTag = (player) => {
+    if (kind === "connect-four") {
+      return player === "X" ? "Fichas Vermelhas 🔴" : "Fichas Amarelas 🟡";
+    }
+    if (kind === "tic-tac-toe") {
+      return player === "X" ? "Símbolo ✕" : "Símbolo ◯";
+    }
+    if (kind === "dots-and-boxes") {
+      const count = player === "X" ? countX : countO;
+      return `${count} ${count === 1 ? "quadrado" : "quadrados"}`;
+    }
+    return `Símbolo ${player}`;
+  };
+
+  if (!isDraw) {
+    const winnerCard = document.createElement("div");
+    winnerCard.className = "checkers-podium arcade-podium is-winner";
+
+    const winBadge = document.createElement("span");
+    winBadge.className = "checkers-podium-badge arcade-podium-badge win-badge";
+    winBadge.innerHTML = `<span class="badge-icon" aria-hidden="true">👑</span> VITÓRIA`;
+
+    const winnerStage = document.createElement("div");
+    winnerStage.className = "checkers-stage arcade-stage stage-winner";
+
+    const winnerGlow = document.createElement("div");
+    winnerGlow.className = "winner-glow-ring";
+    winnerGlow.setAttribute("aria-hidden", "true");
+
+    const winnerPieceWrap = document.createElement("div");
+    winnerPieceWrap.className = "checkers-piece-wrapper arcade-piece-wrapper winner-piece";
+    winnerPieceWrap.append(createArcadePieceElement(kind, winner));
+
+    const winnerTrophy = document.createElement("span");
+    winnerTrophy.className = "winner-trophy-badge";
+    winnerTrophy.setAttribute("aria-hidden", "true");
+    winnerTrophy.textContent = "🏆";
+
+    winnerStage.append(winnerGlow, winnerPieceWrap, winnerTrophy);
+
+    const winnerTitle = document.createElement("strong");
+    winnerTitle.className = "checkers-player-title arcade-player-title";
+    winnerTitle.textContent = winnerName;
+
+    const winnerSideTag = document.createElement("span");
+    winnerSideTag.className = "checkers-side-tag arcade-side-tag";
+    winnerSideTag.textContent = getPlayerTag(winner);
+
+    const winnerSubtext = document.createElement("span");
+    winnerSubtext.className = "checkers-status-subtext arcade-status-subtext win-text";
+    winnerSubtext.textContent =
+      kind === "connect-four"
+        ? "Conectou 4 fichas!"
+        : kind === "tic-tac-toe"
+          ? "Completou a trinca!"
+          : "Maior território fechado!";
+
+    winnerCard.append(winBadge, winnerStage, winnerTitle, winnerSideTag, winnerSubtext);
+
+    const divider = document.createElement("div");
+    divider.className = "checkers-vs-divider arcade-vs-divider";
+    divider.setAttribute("aria-hidden", "true");
+    divider.innerHTML = `<span>VS</span>`;
+
+    const loserCard = document.createElement("div");
+    loserCard.className = "checkers-podium arcade-podium is-loser";
+
+    const loseBadge = document.createElement("span");
+    loseBadge.className = "checkers-podium-badge arcade-podium-badge lose-badge";
+    loseBadge.innerHTML = `<span class="badge-icon" aria-hidden="true">💀</span> DERROTA`;
+
+    const loserStage = document.createElement("div");
+    loserStage.className = "checkers-stage arcade-stage stage-loser";
+
+    const loserPieceWrap = document.createElement("div");
+    loserPieceWrap.className = `checkers-piece-wrapper arcade-piece-wrapper loser-piece ${kind === "connect-four" ? "c4-loser-piece" : ""}`;
+    loserPieceWrap.append(createArcadePieceElement(kind, loser));
+
+    if (kind !== "connect-four") {
+      const loserFallenMark = document.createElement("span");
+      const stampClass = winner === "X" ? "stamp-by-x" : "stamp-by-o";
+      loserFallenMark.className = `loser-fallen-mark ${stampClass}`;
+      loserFallenMark.setAttribute("aria-hidden", "true");
+      loserFallenMark.textContent = winner === "X" ? "✕" : "◯";
+      loserStage.append(loserPieceWrap, loserFallenMark);
+    } else {
+      loserStage.append(loserPieceWrap);
+    }
+
+    const loserTitle = document.createElement("strong");
+    loserTitle.className = "checkers-player-title arcade-player-title";
+    loserTitle.textContent = loserName;
+
+    const loserSideTag = document.createElement("span");
+    loserSideTag.className = "checkers-side-tag arcade-side-tag";
+    loserSideTag.textContent = getPlayerTag(loser);
+
+    const loserSubtext = document.createElement("span");
+    loserSubtext.className = "checkers-status-subtext arcade-status-subtext lose-text";
+    loserSubtext.textContent =
+      kind === "connect-four"
+        ? "Não bloqueou a linha"
+        : kind === "tic-tac-toe"
+          ? "Sem linha vencedora"
+          : "Menos quadrados conquistados";
+
+    loserCard.append(loseBadge, loserStage, loserTitle, loserSideTag, loserSubtext);
+
+    matchup.append(winnerCard, divider, loserCard);
+  } else {
+    for (const mark of ["X", "O"]) {
+      const drawCard = document.createElement("div");
+      drawCard.className = "checkers-podium arcade-podium is-draw";
+
+      const badge = document.createElement("span");
+      badge.className = "checkers-podium-badge arcade-podium-badge draw-badge";
+      badge.innerHTML = `<span class="badge-icon" aria-hidden="true">⚖️</span> EMPATE`;
+
+      const stage = document.createElement("div");
+      stage.className = "checkers-stage arcade-stage stage-draw";
+
+      const glow = document.createElement("div");
+      glow.className = "winner-glow-ring";
+      glow.setAttribute("aria-hidden", "true");
+
+      const pieceWrap = document.createElement("div");
+      pieceWrap.className = "checkers-piece-wrapper arcade-piece-wrapper winner-piece";
+      pieceWrap.append(createArcadePieceElement(kind, mark));
+
+      const handBadge = document.createElement("span");
+      handBadge.className = "winner-trophy-badge";
+      handBadge.setAttribute("aria-hidden", "true");
+      handBadge.textContent = "🤝";
+
+      stage.append(glow, pieceWrap, handBadge);
+
+      const titleEl = document.createElement("strong");
+      titleEl.className = "checkers-player-title arcade-player-title";
+      titleEl.textContent = getPlayerName(mark);
+
+      const sideTag = document.createElement("span");
+      sideTag.className = "checkers-side-tag arcade-side-tag";
+      sideTag.textContent = getPlayerTag(mark);
+
+      const subtext = document.createElement("span");
+      subtext.className = "checkers-status-subtext arcade-status-subtext";
+      subtext.style.color = "var(--blue, #38bdf8)";
+      subtext.textContent =
+        kind === "tic-tac-toe"
+          ? "Deu velha clássica!"
+          : kind === "connect-four"
+            ? "Grade cheia!"
+            : "Placar equilibrado!";
+
+      drawCard.append(badge, stage, titleEl, sideTag, subtext);
+
+      if (mark === "X") {
+        matchup.append(drawCard);
+        const divider = document.createElement("div");
+        divider.className = "checkers-vs-divider arcade-vs-divider";
+        divider.setAttribute("aria-hidden", "true");
+        divider.innerHTML = `<span>=</span>`;
+        matchup.append(divider);
+      } else {
+        matchup.append(drawCard);
+      }
+    }
+  }
+
+  const actions = document.createElement("div");
+  actions.className = "checkers-gameover-actions arcade-gameover-actions";
+
+  const rematchBtn = document.createElement("button");
+  rematchBtn.type = "button";
+  rematchBtn.className = "button button-primary checkers-rematch-btn arcade-rematch-btn";
+  rematchBtn.innerHTML = `<span aria-hidden="true">⚔️</span> Revanche`;
+  rematchBtn.addEventListener("click", () => {
+    startNewMatch();
+  });
+
+  const inspectBtn = document.createElement("button");
+  inspectBtn.type = "button";
+  inspectBtn.className = "button button-quiet checkers-inspect-btn arcade-inspect-btn";
+  inspectBtn.innerHTML = `<span aria-hidden="true">👁️</span> Ver Tabuleiro`;
+  inspectBtn.addEventListener("click", () => {
+    arcadeOverlayDismissed = true;
+    renderGame();
+  });
+
+  actions.append(rematchBtn, inspectBtn);
+  card.append(header, matchup, actions);
+  overlay.append(card);
+
+  return overlay;
+}
+
+function getCheckersPieceOwner(piece) {
+  if (!piece) return null;
+  return piece.toLowerCase() === "w" ? "X" : "O";
+}
+
+function getCheckersCapturesForSquare(board, r, c) {
+  const piece = board[r][c];
+  if (!piece) return [];
+  const player = getCheckersPieceOwner(piece);
+  const isKing = piece === "W" || piece === "B";
+  const captures = [];
+  const dirs = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+
+  for (const [dr, dc] of dirs) {
+    if (!isKing) {
+      const mr = r + dr;
+      const mc = c + dc;
+      const jr = r + 2 * dr;
+      const jc = c + 2 * dc;
+      if (
+        jr >= 0 && jr < 8 && jc >= 0 && jc < 8 &&
+        board[mr][mc] !== null &&
+        getCheckersPieceOwner(board[mr][mc]) !== player &&
+        board[jr][jc] === null
+      ) {
+        captures.push({ from: [r, c], to: [jr, jc], captured: [mr, mc] });
+      }
+    } else {
+      let nr = r + dr;
+      let nc = c + dc;
+      let enemyPos = null;
+      while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+        const cell = board[nr][nc];
+        if (cell === null) {
+          if (enemyPos !== null) {
+            captures.push({ from: [r, c], to: [nr, nc], captured: enemyPos });
+          }
+        } else {
+          if (getCheckersPieceOwner(cell) === player || enemyPos !== null) break;
+          enemyPos = [nr, nc];
+        }
+        nr += dr;
+        nc += dc;
+      }
+    }
+  }
+  return captures;
+}
+
+function getCheckersSimpleMovesForSquare(board, r, c) {
+  const piece = board[r][c];
+  if (!piece) return [];
+  const player = getCheckersPieceOwner(piece);
+  const isKing = piece === "W" || piece === "B";
+  const moves = [];
+
+  if (!isKing) {
+    const dr = player === "X" ? -1 : 1;
+    for (const dc of [-1, 1]) {
+      const nr = r + dr;
+      const nc = c + dc;
+      if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && board[nr][nc] === null) {
+        moves.push({ from: [r, c], to: [nr, nc] });
+      }
+    }
+  } else {
+    for (const [dr, dc] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
+      let nr = r + dr;
+      let nc = c + dc;
+      while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && board[nr][nc] === null) {
+        moves.push({ from: [r, c], to: [nr, nc] });
+        nr += dr;
+        nc += dc;
+      }
+    }
+  }
+  return moves;
+}
+
+function getCheckersAllCaptures(board, player) {
+  const captures = [];
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const p = board[r][c];
+      if (p && getCheckersPieceOwner(p) === player) {
+        captures.push(...getCheckersCapturesForSquare(board, r, c));
+      }
+    }
+  }
+  return captures;
+}
+
+function getCheckersLegalMovesForSquare(game, r, c) {
+  const piece = game.board[r][c];
+  if (!piece || getCheckersPieceOwner(piece) !== game.current_player) return [];
+  if (game.must_continue_from) {
+    if (game.must_continue_from[0] !== r || game.must_continue_from[1] !== c) return [];
+    return getCheckersCapturesForSquare(game.board, r, c);
+  }
+  return [
+    ...getCheckersCapturesForSquare(game.board, r, c),
+    ...getCheckersSimpleMovesForSquare(game.board, r, c),
+  ];
+}
+
+function simulateCheckersMove(board, move) {
+  const nextBoard = board.map((row) => [...row]);
+  const [fr, fc] = move.from;
+  const [tr, tc] = move.to;
+  const piece = nextBoard[fr][fc];
+  nextBoard[fr][fc] = null;
+  if (move.captured) {
+    const [cr, cc] = move.captured;
+    nextBoard[cr][cc] = null;
+  }
+  let finalPiece = piece;
+  if (piece === "b" && tr === 7) {
+    finalPiece = "B";
+  }
+  nextBoard[tr][tc] = finalPiece;
+  return nextBoard;
+}
+
+function evaluateCheckersBoard(board) {
+  let score = 0;
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const p = board[r][c];
+      if (!p) continue;
+      if (p === "b") {
+        score += 100 + (r * 8); // Valor material + incentivo a avançar rumo à linha 7
+        if (r === 0) score += 25; // Proteção da linha de fundo para barrar coroação adversária
+        if (c === 0 || c === 7) score += 15; // Borda segura contra flanqueamento
+        if (r >= 3 && r <= 4 && c >= 2 && c <= 5) score += 12; // Controle de centro
+      } else if (p === "B") {
+        score += 320; // Dama voadora é altamente valiosa e móvel
+        if (r >= 2 && r <= 5 && c >= 2 && c <= 5) score += 15;
+      } else if (p === "w") {
+        score -= (100 + ((7 - r) * 8));
+        if (r === 7) score -= 25;
+        if (c === 0 || c === 7) score -= 15;
+        if (r >= 3 && r <= 4 && c >= 2 && c <= 5) score -= 12;
+      } else if (p === "W") {
+        score -= 320;
+        if (r >= 2 && r <= 5 && c >= 2 && c <= 5) score -= 15;
+      }
+    }
+  }
+  return score;
+}
+
+function getComputerCheckersMove(game) {
+  const player = game.current_player; // "O"
+  let candidateMoves = [];
+
+  if (game.must_continue_from) {
+    const [r, c] = game.must_continue_from;
+    candidateMoves = getCheckersCapturesForSquare(game.board, r, c);
+  } else {
+    const captures = getCheckersAllCaptures(game.board, player);
+    if (captures.length > 0) {
+      candidateMoves = captures;
+    } else {
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = game.board[r][c];
+          if (p && getCheckersPieceOwner(p) === player) {
+            candidateMoves.push(...getCheckersSimpleMovesForSquare(game.board, r, c));
+          }
+        }
+      }
+    }
+  }
+
+  if (candidateMoves.length === 0) return null;
+
+  const isCapturing = Boolean(candidateMoves[0].captured);
+  const scoredMoves = [];
+
+  for (const move of candidateMoves) {
+    const nextBoard = simulateCheckersMove(game.board, move);
+    let moveScore = evaluateCheckersBoard(nextBoard);
+
+    if (isCapturing) {
+      // 1. Bônus por capturas em cadeia subsequentes da mesma peça
+      const nextCaptures = getCheckersCapturesForSquare(nextBoard, move.to[0], move.to[1]);
+      if (nextCaptures.length > 0) {
+        moveScore += 120 * nextCaptures.length;
+      }
+      // 2. Bônus por coroação na captura
+      if (game.board[move.from[0]][move.from[1]] === "b" && move.to[0] === 7) {
+        moveScore += 200;
+      }
+      // 3. Avaliar se o adversário pode contra-capturar de graça
+      const oppCaptures = getCheckersAllCaptures(nextBoard, "X");
+      if (oppCaptures.length > 0) {
+        moveScore -= 40;
+      }
+    } else {
+      // Movimento simples:
+      // A. Severa penalidade se mover para uma casa onde o adversário tem captura imediata garantida
+      const oppCaptures = getCheckersAllCaptures(nextBoard, "X");
+      if (oppCaptures.length > 0) {
+        const isTargetCaptured = oppCaptures.some(
+          (oc) => oc.captured[0] === move.to[0] && oc.captured[1] === move.to[1]
+        );
+        if (isTargetCaptured) {
+          moveScore -= 260; // Não entregar a peça de graça!
+        } else {
+          moveScore -= 80;
+        }
+      }
+      // B. Bônus por coroação
+      if (game.board[move.from[0]][move.from[1]] === "b" && move.to[0] === 7) {
+        moveScore += 220;
+      }
+    }
+
+    scoredMoves.push({ move, score: moveScore });
+  }
+
+  scoredMoves.sort((a, b) => b.score - a.score);
+
+  // Dificuldade Médio-Alto: escolhe entre os melhores lances (margem de 15 pontos)
+  const maxScore = scoredMoves[0].score;
+  const topTier = scoredMoves.filter((sm) => sm.score >= maxScore - 15);
+  const chosen = topTier[Math.floor(Math.random() * topTier.length)].move;
+
+  return { from: chosen.from, to: chosen.to };
+}
+
+function createCheckersPieceSvg(piece, isMini = false) {
+  const isWhite = piece.toLowerCase() === "w";
+  const isKing = piece === "W" || piece === "B";
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 64 64");
+  svg.setAttribute("aria-hidden", "true");
+  svg.classList.add("chess-piece-svg", isWhite ? "piece-white" : "piece-black");
+  if (isMini) svg.classList.add("is-mini");
+
+  const outer = document.createElementNS(ns, "circle");
+  outer.setAttribute("cx", "32");
+  outer.setAttribute("cy", "32");
+  outer.setAttribute("r", "24");
+  outer.setAttribute("fill", isWhite ? "#f8fafc" : "#1e293b");
+  outer.setAttribute("stroke", isWhite ? "#cbd5e1" : "#38bdf8");
+  outer.setAttribute("stroke-width", "3.5");
+  svg.append(outer);
+
+  const inner = document.createElementNS(ns, "circle");
+  inner.setAttribute("cx", "32");
+  inner.setAttribute("cy", "32");
+  inner.setAttribute("r", "16");
+  inner.setAttribute("fill", "none");
+  inner.setAttribute("stroke", isWhite ? "#94a3b8" : "#0ea5e9");
+  inner.setAttribute("stroke-width", "2");
+  inner.setAttribute("stroke-dasharray", isKing ? "none" : "4 2");
+  svg.append(inner);
+
+  if (isKing) {
+    const crown = document.createElementNS(ns, "path");
+    crown.setAttribute("d", "M21 38 L23 25 L29 31 L32 22 L35 31 L41 25 L43 38 Z");
+    crown.setAttribute("fill", isWhite ? "#eab308" : "#fbbf24");
+    crown.setAttribute("stroke", isWhite ? "#b45309" : "#f59e0b");
+    crown.setAttribute("stroke-width", "1.5");
+    crown.setAttribute("stroke-linejoin", "round");
+    svg.append(crown);
+  }
+
+  return svg;
+}
+
+function renderCheckersBoard() {
+  if (currentGame.must_continue_from) {
+    checkersSelectedSquare = currentGame.must_continue_from;
+  }
+
+  const topBar = document.createElement("div");
+  topBar.className = "chess-captured-bar bar-black";
+  const blackName = document.createElement("span");
+  blackName.className = "chess-player-badge badge-black";
+  blackName.textContent = `⚫ ${getPlayerName("O")}`;
+  const blackCapturedList = document.createElement("div");
+  blackCapturedList.className = "chess-captured-pieces";
+  for (let i = 0; i < (currentGame.captured?.O || 0); i++) {
+    blackCapturedList.append(createCheckersPieceSvg("w", true));
+  }
+  topBar.append(blackName, blackCapturedList);
+
+  const bottomBar = document.createElement("div");
+  bottomBar.className = "chess-captured-bar bar-white";
+  const whiteName = document.createElement("span");
+  whiteName.className = "chess-player-badge badge-white";
+  whiteName.textContent = `⚪ ${getPlayerName("X")}`;
+  const whiteCapturedList = document.createElement("div");
+  whiteCapturedList.className = "chess-captured-pieces";
+  for (let i = 0; i < (currentGame.captured?.X || 0); i++) {
+    whiteCapturedList.append(createCheckersPieceSvg("b", true));
+  }
+  bottomBar.append(whiteName, whiteCapturedList);
+
+  const boardWrapper = document.createElement("div");
+  boardWrapper.className = "chess-board-wrapper";
+
+  const grid = document.createElement("div");
+  grid.className = "chess-grid";
+  grid.setAttribute("role", "grid");
+  grid.setAttribute("aria-label", "Tabuleiro de Damas 8 por 8");
+
+  const validTargets = new Map();
+  if (checkersSelectedSquare) {
+    const [selR, selC] = checkersSelectedSquare;
+    const moves = getCheckersLegalMovesForSquare(currentGame, selR, selC);
+    moves.forEach((m) => validTargets.set(`${m.to[0]},${m.to[1]}`, m));
+  }
+
+  const lastMoveFrom = currentGame.last_move?.from;
+  const lastMoveTo = currentGame.last_move?.to;
+
+  const rowOrder = isBoardFlipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
+  const colOrder = isBoardFlipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
+
+  for (const r of rowOrder) {
+    for (const c of colOrder) {
+      const square = document.createElement("button");
+      square.type = "button";
+      const isLight = (r + c) % 2 === 0;
+      const piece = currentGame.board[r][c];
+      const isSelected = checkersSelectedSquare && checkersSelectedSquare[0] === r && checkersSelectedSquare[1] === c;
+      const isValidTarget = validTargets.has(`${r},${c}`);
+      const isCapture = isValidTarget && validTargets.get(`${r},${c}`).captured !== undefined;
+      const isLastMove =
+        (lastMoveFrom && lastMoveFrom[0] === r && lastMoveFrom[1] === c) ||
+        (lastMoveTo && lastMoveTo[0] === r && lastMoveTo[1] === c);
+
+      let squareClasses = `chess-square ${isLight ? "square-light" : "square-dark"}`;
+      if (isSelected) squareClasses += " is-selected";
+      if (isValidTarget) squareClasses += isCapture ? " is-valid-capture" : " is-valid-target";
+      if (isLastMove) squareClasses += " is-last-move";
+
+      square.className = squareClasses;
+      square.dataset.row = r;
+      square.dataset.col = c;
+
+      const fileLetter = String.fromCharCode(97 + c);
+      const rankNumber = 8 - r;
+      square.setAttribute("aria-label", `Casa ${fileLetter}${rankNumber}`);
+
+      if (c === (isBoardFlipped ? 7 : 0)) {
+        const rankLabel = document.createElement("span");
+        rankLabel.className = "chess-coord coord-rank";
+        rankLabel.textContent = rankNumber;
+        square.append(rankLabel);
+      }
+      if (r === (isBoardFlipped ? 0 : 7)) {
+        const fileLabel = document.createElement("span");
+        fileLabel.className = "chess-coord coord-file";
+        fileLabel.textContent = fileLetter;
+        square.append(fileLabel);
+      }
+
+      if (piece) {
+        square.append(createCheckersPieceSvg(piece, false));
+      }
+
+      square.addEventListener("click", () => handleCheckersSquareClick(r, c));
+      grid.append(square);
+    }
+  }
+
+  boardWrapper.append(grid);
+
+  if (currentGame.winner) {
+    const loser = currentGame.winner === "X" ? "O" : "X";
+    if (!checkersOverlayDismissed) {
+      const victoryOverlay = createCheckersVictoryOverlay(currentGame.winner, loser);
+      boardWrapper.append(victoryOverlay);
+    } else {
+      const reopenBtn = document.createElement("button");
+      reopenBtn.type = "button";
+      reopenBtn.className = "button checkers-reopen-overlay-btn";
+      reopenBtn.innerHTML = `<span aria-hidden="true">👑</span> Ver Resultado`;
+      reopenBtn.setAttribute("title", "Reabrir o resultado da partida");
+      reopenBtn.addEventListener("click", () => {
+        checkersOverlayDismissed = false;
+        renderGame();
+      });
+      boardWrapper.append(reopenBtn);
+    }
+  }
+
+  if (isBoardFlipped) {
+    elements.board.append(bottomBar, boardWrapper, topBar);
+  } else {
+    elements.board.append(topBar, boardWrapper, bottomBar);
+  }
+}
+
+function createCheckersVictoryOverlay(winner, loser) {
+  const winnerName = getPlayerName(winner);
+  const loserName = getPlayerName(loser);
+  const winnerIsWhite = winner === "X";
+  const loserIsWhite = loser === "X";
+
+  const overlay = document.createElement("div");
+  overlay.className = "checkers-gameover-overlay";
+  overlay.setAttribute("role", "status");
+  overlay.setAttribute("aria-live", "polite");
+  overlay.setAttribute("aria-label", `Vitória de ${winnerName} e derrota de ${loserName}`);
+
+  // Partículas de celebração estilo arcade
+  const particles = document.createElement("div");
+  particles.className = "checkers-particles";
+  particles.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < 14; i++) {
+    const p = document.createElement("span");
+    p.className = `checkers-particle particle-${(i % 5) + 1}`;
+    particles.append(p);
+  }
+  overlay.append(particles);
+
+  const card = document.createElement("div");
+  card.className = "checkers-gameover-card";
+
+  const header = document.createElement("div");
+  header.className = "checkers-gameover-header";
+
+  const eyebrow = document.createElement("span");
+  eyebrow.className = "checkers-eyebrow";
+  eyebrow.textContent = "FIM DE PARTIDA · DAMAS";
+
+  const title = document.createElement("h2");
+  title.className = "checkers-gameover-title";
+  title.textContent = `Vitória de ${winnerName}! 👑`;
+
+  header.append(eyebrow, title);
+
+  const matchup = document.createElement("div");
+  matchup.className = "checkers-result-matchup";
+
+  const loserHasPieces = currentGame.board.some((row) =>
+    row.some((p) => p && getCheckersPieceOwner(p) === loser)
+  );
+  const isBlocked = currentGame.loss_reason === "blocked" || loserHasPieces;
+
+  // --- Lado do Vencedor ---
+  const winnerCard = document.createElement("div");
+  winnerCard.className = "checkers-podium is-winner";
+
+  const winBadge = document.createElement("span");
+  winBadge.className = "checkers-podium-badge win-badge";
+  winBadge.innerHTML = `<span class="badge-icon" aria-hidden="true">👑</span> VITÓRIA`;
+
+  const winnerStage = document.createElement("div");
+  winnerStage.className = "checkers-stage stage-winner";
+
+  const winnerGlow = document.createElement("div");
+  winnerGlow.className = "winner-glow-ring";
+  winnerGlow.setAttribute("aria-hidden", "true");
+
+  const winnerPieceWrap = document.createElement("div");
+  winnerPieceWrap.className = "checkers-piece-wrapper winner-piece";
+  winnerPieceWrap.append(createCheckersPieceSvg(winnerIsWhite ? "W" : "B", false));
+
+  const winnerTrophy = document.createElement("span");
+  winnerTrophy.className = "winner-trophy-badge";
+  winnerTrophy.setAttribute("aria-hidden", "true");
+  winnerTrophy.textContent = "🏆";
+
+  winnerStage.append(winnerGlow, winnerPieceWrap, winnerTrophy);
+
+  const winnerPlayerName = document.createElement("strong");
+  winnerPlayerName.className = "checkers-player-title";
+  winnerPlayerName.textContent = winnerName;
+
+  const winnerSideTag = document.createElement("span");
+  winnerSideTag.className = "checkers-side-tag";
+  winnerSideTag.textContent = winnerIsWhite ? "Peças Brancas ⚪" : "Peças Pretas ⚫";
+
+  const winnerSubtext = document.createElement("span");
+  winnerSubtext.className = "checkers-status-subtext win-text";
+  winnerSubtext.textContent = isBlocked ? "Encurralou o adversário!" : "Dominou o tabuleiro!";
+
+  winnerCard.append(winBadge, winnerStage, winnerPlayerName, winnerSideTag, winnerSubtext);
+
+  // --- Divisor VS ---
+  const divider = document.createElement("div");
+  divider.className = "checkers-vs-divider";
+  divider.setAttribute("aria-hidden", "true");
+  divider.innerHTML = `<span>VS</span>`;
+
+  // --- Lado do Derrotado ---
+  const loserCard = document.createElement("div");
+  loserCard.className = "checkers-podium is-loser";
+
+  const loseBadge = document.createElement("span");
+  loseBadge.className = `checkers-podium-badge lose-badge ${isBlocked ? "badge-blocked" : ""}`;
+  loseBadge.innerHTML = isBlocked
+    ? `<span class="badge-icon" aria-hidden="true">🚫</span> ENCURRALADO`
+    : `<span class="badge-icon" aria-hidden="true">💀</span> DERROTA`;
+
+  const loserStage = document.createElement("div");
+  loserStage.className = "checkers-stage stage-loser";
+
+  const loserPieceWrap = document.createElement("div");
+  loserPieceWrap.className = "checkers-piece-wrapper loser-piece checkers-loser-piece";
+  loserPieceWrap.append(createCheckersPieceSvg(loserIsWhite ? "w" : "b", false));
+
+  loserStage.append(loserPieceWrap);
+
+  const loserPlayerName = document.createElement("strong");
+  loserPlayerName.className = "checkers-player-title";
+  loserPlayerName.textContent = loserName;
+
+  const loserSideTag = document.createElement("span");
+  loserSideTag.className = "checkers-side-tag";
+  loserSideTag.textContent = loserIsWhite ? "Peças Brancas ⚪" : "Peças Pretas ⚫";
+
+  const loserSubtext = document.createElement("span");
+  loserSubtext.className = "checkers-status-subtext lose-text";
+  loserSubtext.textContent = isBlocked ? "Sem saída! Bloqueio total" : "Todas as peças capturadas";
+
+  loserCard.append(loseBadge, loserStage, loserPlayerName, loserSideTag, loserSubtext);
+
+  matchup.append(winnerCard, divider, loserCard);
+
+  // --- Ações ---
+  const actions = document.createElement("div");
+  actions.className = "checkers-gameover-actions";
+
+  const rematchBtn = document.createElement("button");
+  rematchBtn.type = "button";
+  rematchBtn.className = "button button-primary checkers-rematch-btn";
+  rematchBtn.innerHTML = `<span aria-hidden="true">⚔️</span> Revanche`;
+  rematchBtn.addEventListener("click", () => {
+    startNewMatch();
+  });
+
+  const inspectBtn = document.createElement("button");
+  inspectBtn.type = "button";
+  inspectBtn.className = "button button-quiet checkers-inspect-btn";
+  inspectBtn.innerHTML = `<span aria-hidden="true">👁️</span> Ver Tabuleiro`;
+  inspectBtn.addEventListener("click", () => {
+    checkersOverlayDismissed = true;
+    renderGame();
+  });
+
+  actions.append(rematchBtn, inspectBtn);
+  card.append(header, matchup, actions);
+  overlay.append(card);
+
+  return overlay;
+}
+
+function handleCheckersSquareClick(r, c) {
+  if (currentGame.winner || currentGame.draw) return;
+  if (playMode === "cpu" && currentGame.current_player === "O") return;
+  if (playMode === "online" && !isMyOnlineTurn()) return;
+
+  if (checkersSelectedSquare) {
+    const [fromR, fromC] = checkersSelectedSquare;
+    if (fromR === r && fromC === c) {
+      if (currentGame.must_continue_from) {
+        checkersSelectedSquare = null;
+        playMove({ action: "end-turn" });
+        return;
+      }
+      checkersSelectedSquare = null;
+      renderGame();
+      return;
+    }
+
+    const moves = getCheckersLegalMovesForSquare(currentGame, fromR, fromC);
+    const chosenMove = moves.find((m) => m.to[0] === r && m.to[1] === c);
+    if (chosenMove) {
+      checkersSelectedSquare = null;
+      playMove({ from: [fromR, fromC], to: [r, c] });
+      return;
+    }
+
+    if (!currentGame.must_continue_from) {
+      const clickedPiece = currentGame.board[r][c];
+      if (clickedPiece && getCheckersPieceOwner(clickedPiece) === currentGame.current_player) {
+        checkersSelectedSquare = [r, c];
+      } else {
+        checkersSelectedSquare = null;
+      }
+      renderGame();
+    }
+    return;
+  }
+
+  const clickedPiece = currentGame.board[r][c];
+  if (clickedPiece && getCheckersPieceOwner(clickedPiece) === currentGame.current_player) {
+    checkersSelectedSquare = [r, c];
+    renderGame();
+  }
 }
 
 function renderBoardRace() {
@@ -2529,7 +4613,7 @@ function createEdgeButton(className, used, label, move) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = `${className}${used ? " edge-used" : ""}`;
-  button.disabled = Boolean(used || currentGame.winner || isComputerTurn());
+  button.disabled = Boolean(used || currentGame.winner || isComputerTurn() || isP2PBlocked());
   button.setAttribute("aria-label", label);
   button.addEventListener("click", () => playMove(move));
   return button;
@@ -2538,6 +4622,26 @@ function createEdgeButton(className, used, label, move) {
 function getGameMessage() {
   const { current_player: player, winner, draw, kind, owners } = currentGame;
   const isCpu = playMode === "cpu";
+  const isP2P = window.P2PManager && window.P2PManager.isConnected();
+
+  if (isP2P && !winner && !draw) {
+    if (!window.P2PManager.isMyTurn()) {
+      return `Aguardando a jogada de ${getPlayerName(player)}... 📡`;
+    }
+  }
+  if (kind === "connect-four") {
+    if (winner) return `Vitória! ${getPlayerName(winner)} conectou 4! 🔴🟡`;
+    if (draw) return "Empate! O tabuleiro está cheio. Que tal uma revanche?";
+    if (isCpu && player === "O") return "Computador pensando na coluna...";
+    return `Vez de ${getPlayerName(player)} (${player === "X" ? "Vermelho 🔴" : "Amarelo 🟡"}) · Escolha uma coluna`;
+  }
+  if (kind === "checkers") {
+    if (winner) return `Vitória! ${getPlayerName(winner)} venceu a partida! 👑`;
+    if (draw) return currentGame.draw_reason || "Empate!";
+    if (currentGame.must_continue_from) return `Captura em cadeia! Continue ou clique na peça para encerrar a vez.`;
+    return `Vez de ${getPlayerName(player)} mover.`;
+  }
+
   if (kind === "chess") {
     if (winner === "draw" || draw) {
       if (currentGame.draw_reason === "stalemate") return "Empate por Afogamento (Rei afogado)!";
@@ -2616,11 +4720,166 @@ function updateHomeModeUI() {
   }
 }
 
+function updateHomeP2PState() {
+  refreshElements();
+  const banner = elements.p2pSessionBanner;
+  if (!banner) return;
+
+  const isConnected = window.P2PManager && window.P2PManager.isConnected();
+  if (!isConnected) {
+    banner.hidden = true;
+    banner.classList.remove("is-host", "is-guest");
+    return;
+  }
+
+  const role = window.P2PManager.getRole();
+  banner.hidden = false;
+  banner.classList.remove("is-host", "is-guest");
+
+  if (role === "host") {
+    banner.classList.add("is-host");
+    if (elements.p2pSessionTitle) elements.p2pSessionTitle.textContent = "Multiplayer Wi-Fi Ativo · Jogador X (Criador)";
+    if (elements.p2pSessionDesc) elements.p2pSessionDesc.textContent = "Você é o Criador da Sala. Escolha qualquer jogo no catálogo abaixo para iniciar a partida!";
+  } else {
+    banner.classList.add("is-guest");
+    if (elements.p2pSessionTitle) elements.p2pSessionTitle.textContent = "Multiplayer Wi-Fi Ativo · Jogador O (Convidado)";
+    if (elements.p2pSessionDesc) elements.p2pSessionDesc.textContent = "Conectado com o Criador da Sala (Jogador X)! Aguarde o anfitrião escolher o jogo no catálogo... ⏳";
+  }
+}
+
+let gameListenersInitialized = false;
+function initializeGameListeners() {
+  if (gameListenersInitialized) return;
+  refreshElements();
+  if (elements.resetGameButton) elements.resetGameButton.addEventListener("click", resetGame);
+  if (elements.newGameButton) elements.newGameButton.addEventListener("click", startNewMatch);
+  if (elements.cancelResetButton && elements.resetDialog) {
+    elements.cancelResetButton.addEventListener("click", () => elements.resetDialog.close());
+  }
+  if (elements.confirmResetButton) elements.confirmResetButton.addEventListener("click", confirmGameReset);
+
+  if (elements.modeToggle) {
+    elements.modeToggle.addEventListener("click", () => {
+      if (window.P2PManager && window.P2PManager.isConnected()) {
+        showToast("No modo Wi-Fi/P2P, a partida é entre 2 jogadores reais.");
+        return;
+      }
+      const nextMode = playMode === "cpu" ? "pvp" : "cpu";
+      savePlayMode(nextMode);
+      window.clearTimeout(computerMoveTimer);
+      showToast(nextMode === "cpu" ? "Modo: Contra o Computador 🤖" : "Modo: 2 Jogadores 👥");
+      const startingPlayer = (currentGame && currentGame.kind === "hangman" && nextMode === "cpu") ? "O" : "X";
+      if (currentGame) {
+        newGame(currentGame.kind, currentGame.columns || 3, startingPlayer);
+      }
+    });
+  }
+
+  if (elements.backButton) {
+    elements.backButton.addEventListener("click", (e) => {
+      if (elements.homeScreen) {
+        e.preventDefault();
+        if (window.P2PManager && window.P2PManager.isConnected()) {
+          if (window.P2PManager.getRole() === "host") {
+            window.P2PManager.sendMessage({ type: "RETURN_TO_CATALOG" });
+          }
+        }
+        returnToCatalogInApp();
+      }
+    });
+  }
+
+  const invalidBackBtn = document.querySelector("#invalid-back-button");
+  if (invalidBackBtn && elements.homeScreen) {
+    invalidBackBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      returnToCatalogInApp();
+    });
+  }
+
+  gameListenersInitialized = true;
+}
+
+async function launchGameInApp(kind, size = 3, startingPlayer = "X") {
+  refreshElements();
+  const game = gameCatalog.find((entry) => entry.kind === kind);
+  if (!game) {
+    if (elements.homeScreen) elements.homeScreen.hidden = true;
+    if (elements.gameContent) elements.gameContent.hidden = true;
+    if (elements.invalidGame) elements.invalidGame.hidden = false;
+    document.title = "Jogo não encontrado | Jogos de Papel";
+    setStatus("Jogo não encontrado", "error");
+    return;
+  }
+
+  if (elements.homeScreen) elements.homeScreen.hidden = true;
+  if (elements.invalidGame) elements.invalidGame.hidden = true;
+  if (elements.gameContent) elements.gameContent.hidden = false;
+
+  if (elements.title) elements.title.textContent = game.title;
+  document.title = `${game.title} | Jogos de Papel`;
+
+  initializeGameListeners();
+
+  if (game.kind === "board-race") {
+    if (elements.raceFloatingDie) elements.raceFloatingDie.addEventListener("click", startRaceRoll);
+    initializeRaceBoardNavigation();
+  }
+
+  try {
+    setStatus("Carregando o jogo...");
+    if (!pyodide) {
+      await loadPyodideEngine();
+    }
+    if (game.kind === "hangman") {
+      await loadHangmanDatabase();
+    }
+
+    if (window.P2PManager && window.P2PManager.isConnected()) {
+      savePlayMode("pvp");
+    }
+
+    let actualStartingPlayer = startingPlayer;
+    if (game.kind === "hangman" && playMode === "cpu") {
+      actualStartingPlayer = "O";
+    }
+
+    newGame(game.kind, size || selectedGameSize(game), actualStartingPlayer);
+    setStatus("Pronto");
+    Logger.info("App", `Partida de [${game.kind}] carregada dinamicamente.`);
+  } catch (error) {
+    Logger.error("App", "Erro ao carregar motor Python para o jogo:", error);
+    setGameLoadingError("Falha ao inicializar partida", "Conecte-se à internet uma vez para carregar o motor Python.");
+    showToast("Conecte-se à internet uma vez para carregar o motor Python.");
+  }
+}
+
+function returnToCatalogInApp() {
+  refreshElements();
+  window.clearTimeout(computerMoveTimer);
+  currentGame = null;
+  window.currentGame = null;
+
+  if (elements.gameContent) elements.gameContent.hidden = true;
+  if (elements.invalidGame) elements.invalidGame.hidden = true;
+  if (elements.homeScreen) elements.homeScreen.hidden = false;
+
+  document.title = "Jogos de Papel";
+  setStatus("Pronto");
+
+  updateHomeP2PState();
+}
+
 function initializeHomePage() {
   elements.playerXName.value = playerNames.X;
   elements.playerOName.value = playerNames.O;
   updateHomeModeUI();
   renderGameCards();
+  setupGameFilters();
+  updateHomeP2PState();
+  if (window.P2PManager && typeof window.P2PManager.initUI === "function") {
+    window.P2PManager.initUI();
+  }
 
   if (elements.modeP2P) {
     elements.modeP2P.addEventListener("click", () => {
@@ -2665,25 +4924,14 @@ function initializeGamePage() {
   elements.gameContent.hidden = false;
   elements.title.textContent = game.title;
   document.title = `${game.title} | Jogos de Papel`;
-  elements.resetGameButton.addEventListener("click", resetGame);
-  elements.newGameButton.addEventListener("click", startNewMatch);
-  elements.cancelResetButton.addEventListener("click", () => elements.resetDialog.close());
-  elements.confirmResetButton.addEventListener("click", confirmGameReset);
-
-  if (elements.modeToggle) {
-    elements.modeToggle.addEventListener("click", () => {
-      const nextMode = playMode === "cpu" ? "pvp" : "cpu";
-      savePlayMode(nextMode);
-      window.clearTimeout(computerMoveTimer);
-      showToast(nextMode === "cpu" ? "Modo: Contra o Computador 🤖" : "Modo: 2 Jogadores 👥");
-      const startingPlayer = (currentGame.kind === "hangman" && nextMode === "cpu") ? "O" : "X";
-      newGame(currentGame.kind, currentGame.columns || 3, startingPlayer);
-    });
-  }
+  initializeGameListeners();
 
   if (game.kind === "board-race") {
     elements.raceFloatingDie.addEventListener("click", startRaceRoll);
     initializeRaceBoardNavigation();
+  }
+  if (window.P2PManager && typeof window.P2PManager.initUI === "function") {
+    window.P2PManager.initUI();
   }
   return game;
 }
@@ -2976,74 +5224,412 @@ function setupOnlineReloadButton() {
   }
 }
 
+/**
+ * Registra o Service Worker de forma não-bloqueante com rastreamento completo em log
+ */
+async function registerServiceWorker() {
+  if (!("serviceWorker" in navigator) || location.protocol === "file:") {
+    Logger.info("SW", "Service Worker desabilitado (não suportado ou protocolo file://).");
+    return;
+  }
+  try {
+    Logger.info("SW", "Iniciando registro do Service Worker (./service-worker.js)...");
+    const reg = await navigator.serviceWorker.register("./service-worker.js");
+    Logger.info("SW", `Service Worker registrado com sucesso. Escopo: ${reg.scope}`);
+
+    reg.addEventListener("updatefound", () => {
+      const installingWorker = reg.installing;
+      if (installingWorker) {
+        Logger.info("SW", "Novo Service Worker encontrado em instalação...");
+        installingWorker.addEventListener("statechange", () => {
+          Logger.info("SW", `Estado da atualização do Service Worker: ${installingWorker.state}`);
+        });
+      }
+    });
+
+    if (navigator.serviceWorker.controller) {
+      Logger.info("SW", "Página controlada ativamente pelo Service Worker.");
+    } else {
+      Logger.info("SW", "Service Worker instalado; aguardando primeiro controle.");
+    }
+  } catch (error) {
+    Logger.warn("SW", "Falha não-bloqueante ao registrar o Service Worker:", error);
+  }
+}
+
+/**
+ * Atualiza ou cria a barra de progresso visual de 0 a 100% durante o carregamento dos jogos
+ */
+function setGameLoadingProgress(percent, statusText, hintText = "") {
+  let loader = document.querySelector("#game-loader");
+  if (!loader && (elements.gameContent || document.querySelector(".game-panel"))) {
+    loader = document.createElement("div");
+    loader.id = "game-loader";
+    loader.className = "game-loader";
+    loader.innerHTML = `
+      <div class="game-loader-header">
+        <span class="game-loader-status-text">Iniciando motor dos jogos...</span>
+        <span class="game-loader-percentage">0%</span>
+      </div>
+      <div class="game-loader-track" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+        <div class="game-loader-fill" style="width: 0%"></div>
+      </div>
+      <p class="game-loader-hint">Baixando arquivos necessários para jogar offline.</p>
+    `;
+    const messageEl = document.querySelector("#game-message");
+    if (messageEl && messageEl.parentNode) {
+      messageEl.parentNode.insertBefore(loader, messageEl.nextSibling);
+    } else {
+      const panel = document.querySelector("#game-panel") || elements.gameContent;
+      if (panel) panel.prepend(loader);
+    }
+  }
+
+  if (loader) {
+    loader.hidden = false;
+    loader.classList.remove("is-hidden", "is-error");
+    const statusEl = loader.querySelector(".game-loader-status-text");
+    const percentEl = loader.querySelector(".game-loader-percentage");
+    const fillEl = loader.querySelector(".game-loader-fill");
+    const trackEl = loader.querySelector(".game-loader-track");
+    const hintEl = loader.querySelector(".game-loader-hint");
+
+    const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+    if (statusEl && statusText) statusEl.textContent = statusText;
+    if (percentEl) percentEl.textContent = `${clamped}%`;
+    if (fillEl) fillEl.style.width = `${clamped}%`;
+    if (trackEl) trackEl.setAttribute("aria-valuenow", String(clamped));
+    if (hintEl && hintText) hintEl.textContent = hintText;
+
+    if (clamped >= 100) {
+      loader.classList.add("is-complete");
+    }
+  }
+
+  if (statusText) {
+    setStatus(statusText);
+  }
+}
+
+/**
+ * Marca erro visual no componente de carregamento
+ */
+function setGameLoadingError(errorMessage, hintMessage = "Verifique sua conexão com a internet.") {
+  const loader = document.querySelector("#game-loader");
+  if (loader) {
+    loader.classList.add("is-error");
+    const statusEl = loader.querySelector(".game-loader-status-text");
+    const hintEl = loader.querySelector(".game-loader-hint");
+    if (statusEl) statusEl.textContent = errorMessage;
+    if (hintEl) hintEl.textContent = hintMessage;
+  }
+  setStatus(errorMessage, "error");
+}
+
+/**
+ * Esconde suavemente a barra de progresso após a conclusão
+ */
+function hideGameLoadingProgress() {
+  const loader = document.querySelector("#game-loader");
+  if (loader) {
+    loader.classList.add("is-hidden");
+    window.setTimeout(() => {
+      loader.hidden = true;
+    }, 400);
+  }
+}
+
+/**
+ * Carrega a CDN do Pyodide, inicializa o runtime WASM e injeta os módulos Python dos jogos
+ */
+async function loadPyodideEngine() {
+  Logger.info("Pyodide", `Iniciando carregamento do motor Python (Pyodide v${PYODIDE_VERSION})...`);
+  setGameLoadingProgress(10, "Iniciando motor dos jogos...", "Verificando arquivos em cache local...");
+
+  // 1. Injeta e aguarda o script pyodide.js da CDN
+  if (typeof loadPyodide !== "function") {
+    setGameLoadingProgress(25, "Baixando script Pyodide...", "Baixando pyodide.js da CDN via WebAssembly...");
+    let script = document.querySelector(`script[src*="pyodide"]`);
+    if (!script) {
+      script = document.createElement("script");
+      script.src = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/pyodide.js`;
+      document.head.append(script);
+      Logger.info("Pyodide", `Tag de script pyodide.js inserida no cabeçalho: ${script.src}`);
+    }
+    await new Promise((resolve, reject) => {
+      if (typeof loadPyodide === "function") {
+        resolve();
+        return;
+      }
+      script.addEventListener("load", () => {
+        Logger.info("Pyodide", "Script pyodide.js baixado e executado com sucesso.");
+        resolve();
+      }, { once: true });
+      script.addEventListener("error", (err) => {
+        const errorMsg = `Falha ao baixar pyodide.js da CDN (${script.src}). Verifique sua conexão.`;
+        Logger.error("Pyodide", errorMsg, err);
+        setGameLoadingError("Falha ao baixar motor dos jogos", "Conecte-se à internet para o download inicial.");
+        reject(new Error(errorMsg));
+      }, { once: true });
+    });
+  }
+
+  // 2. Inicializa o ambiente WebAssembly do Pyodide
+  setGameLoadingProgress(50, "Carregando...", "Inicializando ambiente de execução Pyodide...");
+  Logger.info("Pyodide", "Chamando loadPyodide() para compilar e iniciar o runtime WASM...");
+  pyodide = await loadPyodide({
+    indexURL: `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`,
+  });
+  Logger.info("Pyodide", "Runtime WebAssembly do Pyodide inicializado com sucesso.");
+
+  // 3. Baixa o código-fonte dos módulos Python locais
+  setGameLoadingProgress(70, "Carregando módulos dos jogos...", `Baixando ${GAME_MODULES.length} arquivos Python de regras...`);
+  Logger.info("Games", `Buscando ${GAME_MODULES.length} módulos Python dos jogos no servidor...`);
+  const gameSources = await Promise.all(GAME_MODULES.map(async (moduleName) => {
+    const url = `./src/games/${moduleName}`;
+    Logger.debug("Games", `Requisitando módulo: ${url}`);
+    const response = await fetch(url);
+    if (!response.ok) {
+      const errorMsg = `Não foi possível carregar o módulo ${moduleName} (Status: ${response.status} ${response.statusText}).`;
+      Logger.error("Games", errorMsg);
+      throw new Error(errorMsg);
+    }
+    const source = await response.text();
+    Logger.debug("Games", `Módulo ${moduleName} recebido com sucesso (${source.length} caracteres).`);
+    return [moduleName, source];
+  }));
+
+  // 4. Cria a pasta virtual e grava os arquivos Python no FS do Pyodide
+  setGameLoadingProgress(88, "Instalando regras no motor...", "Criando sistema de arquivos virtual (/games)...");
+  Logger.info("Pyodide", "Gravando módulos Python no sistema de arquivos virtual (/games)...");
+  pyodide.FS.mkdirTree("/games");
+  for (const [moduleName, source] of gameSources) {
+    pyodide.FS.writeFile(`/games/${moduleName}`, source, { encoding: "utf8" });
+  }
+
+  // 5. Configura o sys.path e importa as funções da fábrica de jogos
+  setGameLoadingProgress(95, "Conectando ponte Python e JS...", "Importando biblioteca de lógica de jogos...");
+  Logger.info("Pyodide", "Importando create_game_json e apply_move_json em Python...");
+  await pyodide.runPythonAsync(
+    "import sys\nsys.path.insert(0, '/')\nfrom games import apply_move_json, create_game_json",
+  );
+  Logger.info("Pyodide", "Ponte Python/JS pronta para execução de partidas.");
+
+  // 6. Concluído com 100%
+  setGameLoadingProgress(100, "Motor pronto!", "Partida pronta para jogar.");
+  await markPyodideAsCached();
+  setTimeout(hideGameLoadingProgress, 350);
+}
+
+/**
+ * Configura o menu flutuante expansível de instalação (PWA e APK)
+ */
+function setupInstallFabMenu() {
+  const container = document.querySelector("#install-fab-container");
+  const trigger = document.querySelector("#install-fab-trigger");
+  const menu = document.querySelector("#install-fab-menu");
+  if (!container || !trigger || !menu) return;
+
+  function setExpanded(expand) {
+    container.classList.toggle("is-expanded", expand);
+    trigger.setAttribute("aria-expanded", String(expand));
+    menu.hidden = !expand;
+  }
+
+  trigger.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const isExpanded = container.classList.contains("is-expanded");
+    setExpanded(!isExpanded);
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!container.contains(e.target) && container.classList.contains("is-expanded")) {
+      setExpanded(false);
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && container.classList.contains("is-expanded")) {
+      setExpanded(false);
+      trigger.focus();
+    }
+  });
+
+  menu.querySelectorAll("button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setExpanded(false);
+    });
+  });
+}
+
 async function start() {
+  Logger.info("App", `Iniciando aplicação Jogos de Papel na página [${pageType}]...`);
   setupOnlineReloadButton();
   setupFullscreen();
   setupNativeBackButton();
+  setupInstallFabMenu();
+
+  // Registra Service Worker de forma não-bloqueante
+  registerServiceWorker();
+
+  // Inicializa o módulo P2P / Wi-Fi
+  if (window.P2PManager && typeof window.P2PManager.initUI === "function") {
+    window.P2PManager.initUI();
+  }
+
+  // Listener para atualizar badges offline caso a conexão caia ou volte
+  window.addEventListener("online", () => {
+    updateAllOfflineBadges();
+  });
+  window.addEventListener("offline", () => {
+    updateAllOfflineBadges();
+  });
+
   try {
-    if ("serviceWorker" in navigator && location.protocol !== "file:") {
-      try {
-        await navigator.serviceWorker.register("./service-worker.js");
-        await navigator.serviceWorker.ready;
-        if (!navigator.serviceWorker.controller) {
-          await new Promise((resolve) => {
-            const timer = window.setTimeout(() => {
-              navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
-              resolve();
-            }, 2500);
-            function onControllerChange() {
-              window.clearTimeout(timer);
-              resolve();
-            }
-            navigator.serviceWorker.addEventListener("controllerchange", onControllerChange, { once: true });
-          });
-        }
-      } catch (error) {
-        console.error("Falha ao registrar o modo offline:", error);
-      }
-    }
     if (pageType === "home") {
-      setStatus("Pronto para jogar");
+      Logger.info("App", "Catálogo inicial pronto para interação.");
+      setStatus("Pronto");
+      updateAllOfflineBadges();
       return;
     }
     if (pageType !== "game") {
+      Logger.warn("App", `Tipo de página não reconhecido: ${pageType}`);
       setStatus("Tipo de página inválido", "error");
       return;
     }
-    if (!selectedGame) return;
-
-    const script = document.createElement("script");
-    script.src = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/pyodide.js`;
-    document.head.append(script);
-    await new Promise((resolve, reject) => {
-      script.addEventListener("load", resolve, { once: true });
-      script.addEventListener("error", reject, { once: true });
-    });
-    pyodide = await loadPyodide({
-      indexURL: `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`,
-    });
-    const gameSources = await Promise.all(GAME_MODULES.map(async (moduleName) => {
-      const response = await fetch(`./src/games/${moduleName}`);
-      if (!response.ok) throw new Error(`Não foi possível carregar ${moduleName} (${response.status}).`);
-      return [moduleName, await response.text()];
-    }));
-    pyodide.FS.mkdirTree("/games");
-    for (const [moduleName, source] of gameSources) {
-      pyodide.FS.writeFile(`/games/${moduleName}`, source, { encoding: "utf8" });
+    if (!selectedGame) {
+      Logger.warn("App", "Nenhum jogo válido informado na URL.");
+      return;
     }
-    await pyodide.runPythonAsync(
-      "import sys\nsys.path.insert(0, '/')\nfrom games import apply_move_json, create_game_json",
-    );
+
+    Logger.info("App", `Preparando arena para o jogo: ${selectedGame.kind}`);
+    await loadPyodideEngine();
+
     if (selectedGame.kind === "hangman") {
+      Logger.info("App", "Carregando dicionário de palavras para o Jogo da Forca...");
       await loadHangmanDatabase();
     }
+
     newGame(selectedGame.kind, selectedGameSize(selectedGame));
-    setStatus("Pronto para jogar");
+    setStatus("Pronto");
+    Logger.info("App", `Partida de [${selectedGame.kind}] iniciada com sucesso.`);
   } catch (error) {
-    console.error(error);
-    setStatus("Não foi possível carregar os jogos", "error");
+    Logger.error("App", "Erro crítico durante a inicialização dos jogos:", error);
+    setGameLoadingError("Falha ao inicializar partida", "Conecte-se à internet uma vez para carregar o motor Python.");
     showToast("Conecte-se à internet uma vez para carregar o motor Python.");
   }
 }
+
+// Exposição global para interoperabilidade de módulos (ex: P2PManager)
+try {
+  Object.defineProperty(window, "playerNames", {
+    get: () => playerNames,
+    set: (val) => { playerNames = val; },
+    configurable: true,
+  });
+  Object.defineProperty(window, "currentGame", {
+    get: () => currentGame,
+    set: (val) => { currentGame = val; },
+    configurable: true,
+  });
+  window.playMove = playMove;
+  window.newGame = newGame;
+  window.startNewMatch = startNewMatch;
+  window.confirmGameReset = confirmGameReset;
+  window.renderGame = renderGame;
+  window.savePlayerNames = savePlayerNames;
+  window.normalizePlayerName = normalizePlayerName;
+  window.savePlayMode = savePlayMode;
+  window.launchGameInApp = launchGameInApp;
+  window.returnToCatalogInApp = returnToCatalogInApp;
+  window.updateHomeP2PState = updateHomeP2PState;
+  window.getGameName = (k) => gameNames[k] || k;
+  window.setPlayMode = function (mode) {
+    savePlayMode(mode);
+    if (pageType === "home") {
+      updateHomeModeUI();
+    }
+    if (currentGame) {
+      renderGame();
+    }
+  };
+  window.showToast = showToast;
+} catch (e) {
+  Logger.warn("App", "Aviso ao registrar propriedades em window:", e);
+}
+
+const mobileMediaQuery = window.matchMedia("(max-width: 768px)");
+
+function syncResponsiveLayout() {
+  const isMobile = mobileMediaQuery.matches;
+  const modeContainer = document.querySelector(".mode-selector-container");
+  const fabMenu = document.querySelector("#install-fab-menu");
+  const p2pSessionBanner = document.querySelector("#p2p-session-banner");
+  const p2pBtn = modeContainer?.querySelector("#mode-p2p");
+  const wifiBtn = modeContainer?.querySelector("#mode-wifi-btn");
+  const cpuBtn = modeContainer?.querySelector("#mode-cpu");
+
+  document.querySelectorAll(".game-actions-drawer").forEach((el) => {
+    if (isMobile) {
+      el.removeAttribute("open");
+    } else {
+      el.setAttribute("open", "");
+    }
+  });
+
+  if (isMobile) {
+    if (modeContainer && fabMenu && modeContainer.parentElement !== fabMenu) {
+      fabMenu.prepend(modeContainer);
+    }
+    if (p2pBtn) p2pBtn.textContent = "👥 VS 1 tela";
+    if (wifiBtn) wifiBtn.textContent = "📡 VS 2 telas (wi-fi)";
+    if (cpuBtn) cpuBtn.textContent = "🤖 VS Computador";
+  } else {
+    if (modeContainer && p2pSessionBanner && modeContainer.parentElement === fabMenu) {
+      p2pSessionBanner.before(modeContainer);
+    }
+    if (p2pBtn) p2pBtn.textContent = "👥 2 Jogadores (Local)";
+    if (wifiBtn) wifiBtn.textContent = "📡 2 Jogadores (Wi-Fi / P2P)";
+    if (cpuBtn) cpuBtn.textContent = "🤖 1 Jogador (vs Computador)";
+  }
+}
+
+mobileMediaQuery.addEventListener("change", syncResponsiveLayout);
+syncResponsiveLayout();
+
+document.querySelectorAll(".game-actions-drawer .game-actions .button").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    if (mobileMediaQuery.matches) {
+      btn.closest(".game-actions-drawer")?.removeAttribute("open");
+    }
+  });
+});
+
+const THEME_STORAGE_KEY = "retro-jogos-theme";
+
+function applyTheme(theme) {
+  const isLight = theme === "light";
+  if (isLight) {
+    document.documentElement.dataset.theme = "light";
+  } else {
+    delete document.documentElement.dataset.theme;
+  }
+  const themeBtn = document.querySelector("#theme-toggle-btn");
+  if (themeBtn) {
+    const icon = themeBtn.querySelector(".install-fab-option-icon");
+    const label = themeBtn.querySelector("span:last-child");
+    if (icon) icon.textContent = isLight ? "🌙" : "☀️";
+    if (label) label.textContent = isLight ? "Escuro" : "Claro";
+  }
+}
+
+const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || "dark";
+applyTheme(savedTheme);
+
+document.querySelector("#theme-toggle-btn")?.addEventListener("click", () => {
+  const nextTheme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+  localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+  applyTheme(nextTheme);
+});
 
 start();

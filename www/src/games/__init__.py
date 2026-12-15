@@ -6,6 +6,7 @@ from .dots_and_boxes import DotsAndBoxes
 from .board_race import BoardRace
 from .chess import Chess
 from .checkers import Checkers
+from .connect_four import ConnectFour
 from .hangman import Hangman
 from .tic_tac_toe import TicTacToe
 
@@ -25,6 +26,8 @@ def create_game(kind, size=3, starting_player="X"):
         return Chess(starting_player=starting_player).state
     if kind == "checkers":
         return Checkers(starting_player=starting_player).state
+    if kind == "connect-four":
+        return ConnectFour(starting_player=starting_player).state
     raise ValueError("Jogo desconhecido.")
 
 
@@ -41,6 +44,8 @@ def apply_move(state, move):
         game = Chess(state)
     elif state["kind"] == "checkers":
         game = Checkers(state)
+    elif state["kind"] == "connect-four":
+        game = ConnectFour(state)
     else:
         raise ValueError("Jogo desconhecido.")
     return game.apply_move(move)
