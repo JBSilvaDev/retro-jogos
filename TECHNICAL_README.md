@@ -95,6 +95,39 @@ A arena de jogos adota componentes visuais comemorativos de encerramento em padr
    - **Placar da Série:** Barra integrada (`.chess-score-bar` e `.chess-score-pill`) exibindo os nomes customizados dos jogadores, ícones dos lados (`⚪` e `⚫`) e placar acumulado em tempo real de `scores.chess`.
    - **Ações e Reabertura:** Botões de **Revanche** (`startNewMatch()`) e **Ver Tabuleiro** (`chessOverlayDismissed = true`). Ao inspecionar o tabuleiro após o término da partida, um botão flutuante discreto (`createChessReopenButton()`) permite reabrir o resultado a qualquer momento.
 
+### Modo 1 Jogador (Inteligência Artificial Offline no Cliente)
+
+Para manter a jogabilidade 100% offline, ágil e sem dependência de servidores, APIs externas ou modelos em nuvem, a inteligência do computador roda integralmente no cliente em JavaScript puro (`src/app.js`). A dificuldade foi calibrada para um nível competitivo entre médio e alto, com tempo de processamento por turno inferior a 25ms:
+
+1. **Jogo da Velha (`getComputerTicTacToeMove`):**
+   - Implementação de **Minimax** clássico para avaliar os nós terminais da árvore de possibilidades.
+   - Balanço de dificuldade 85/15: executa o lance estritamente ótimo em 85% dos turnos e, nos 15% restantes, opta por jogadas subótimas seguras (evitando derrotas imediatas em 1 lance).
+   - Reconhece e previne ativamente a formação de "garfos" (duplas ameaças de vitória simultânea), exigindo atenção estratégica do jogador humano.
+
+2. **Complete os Quadrados (`getComputerDotsAndBoxesMove`):**
+   - **Conquista Imediata:** Fecha caixas com 3 lados preenchidos imediatamente para acumular pontos e manter o turno ativo.
+   - **Minimização de Sacrifício (`evaluateSacrificeLength`):** Quando todas as bordas disponíveis cedem caixas ao oponente, a CPU simula a extensão da cadeia gerada e escolhe a borda que entrega o menor número de quadrados possíveis.
+   - **Heurística de Controle Neutro:** Evita abrir o terceiro lado de caixas neutras e prioriza bordas externas/periféricas para postergar a abertura de corredores.
+
+3. **Xadrez (`getComputerChessMove`):**
+   - **Minimax Alpha-Beta (2 plies):** Substitui escolhas aleatórias por busca em árvore de 2 lances com poda alfa-beta para avaliar respostas imediatas do oponente.
+   - **Piece-Square Tables (PST):** Matrizes de pontuação posicional para Peões, Cavalos, Bispos, Torres, Damas e Reis, incentivando domínio central, desenvolvimento de peças menores e segurança do rei.
+   - **Segurança Tática:** Detecção de casas atacadas (`isSquareAttackedByOpponent`) para evitar pendurar peças e priorizar trocas favoráveis e ameaças de xeque.
+
+4. **Damas (`getComputerCheckersMove`):**
+   - **Simulação de Capturas em Cadeia:** Busca recursiva para selecionar rotas de captura múltipla com maior valor líquido de peças eliminadas.
+   - **Anti-Pendura e Trocas Desfavoráveis:** Simula o contra-ataque imediato do adversário e penaliza fortemente (-260 pontos) lances que exponham a peça a capturas no turno seguinte.
+   - **Posicionamento e Damas:** Defesa da primeira fileira nas fases iniciais, avanço progressivo com apoio para coroação e alta mobilidade para damas.
+
+5. **Lig 4 (`getComputerConnectFourMove`):**
+   - **Minimax Alpha-Beta de Profundidade 4:** Simula 4 turnos adiante em todas as 7 colunas válidas.
+   - **Avaliação de Janelas:** Pontuação heurística de sequências de 4, 3 e 2 fichas alinhadas com bloqueio preventivo de trincas abertas de duas extremidades.
+   - **Prioridade da Coluna Central:** Ordenação estática de lances a partir da coluna 3 (centro do tabuleiro) em direção às bordas, maximizando as linhas geométricas de vitória.
+
+6. **Jogo da Forca (`getComputerHangmanMove`):**
+   - Dicionário offline filtrado para palavras ricas entre 6 e 12 letras.
+   - Seleção de palpites guiada pela contagem contextual de frequência de letras nas palavras candidatas não eliminadas.
+
 ## Dependências e recursos externos
 
 O motor Python é carregado no navegador pelo Pyodide 0.27.7, servido pelo CDN jsDelivr. A interface também carrega as fontes DM Sans e Space Grotesk do Google Fonts; se elas não estiverem disponíveis, o navegador usa fontes alternativas.

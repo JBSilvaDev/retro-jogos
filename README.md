@@ -8,7 +8,7 @@ Jogos clássicos e rápidos para desafiar outra pessoa no mesmo dispositivo, com
 
 - **Visual arcade moderno:** cartões interativos, cores vibrantes e animações suaves.
 - **Catálogo responsivo:** a página inicial apresenta uma galeria organizada por categorias; no celular, os cards usam um formato compacto para reduzir a rolagem e manter a arte, descrição e ação de jogar visíveis na mesma área.
-- **Modos de Jogo:** jogue sozinho contra o computador, dispute localmente no mesmo aparelho ou conecte dois aparelhos na mesma rede Wi-Fi via P2P usando leitura de QR Code ou cópia rápida do código de pareamento.
+- **Modos de Jogo e IA Calibrada:** dispute partidas locais no mesmo aparelho, conecte dois dispositivos na mesma rede Wi-Fi via P2P ou desafie o computador no modo 1 Jogador. A inteligência artificial foi aprimorada para uma dificuldade equilibrada (entre médio e alto), jogando de maneira tática, antecipando jogadas e punindo deslizes sem trapaças e funcionando 100% offline.
 - **Identidade visual própria:** o ícone de papel e lápis identifica o jogo no site e nos atalhos instalados.
 - **Jogadores personalizados:** escolha os nomes de X e O; eles ficam salvos neste dispositivo.
 - **Placar e indicador de vez:** acompanhe quem joga e os resultados de cada jogo.

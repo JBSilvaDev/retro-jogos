@@ -254,38 +254,103 @@ function getComputerTicTacToeMove(board) {
     [0, 3, 6], [1, 4, 7], [2, 5, 8],
     [0, 4, 8], [2, 4, 6]
   ];
-  for (const [a, b, c] of lines) {
-    const marks = [board[a], board[b], board[c]];
+
+  function checkWinner(b) {
+    for (const [a, bPos, c] of lines) {
+      if (b[a] && b[a] === b[bPos] && b[a] === b[c]) {
+        return b[a];
+      }
+    }
+    if (b.every((cell) => cell !== null)) return "draw";
+    return null;
+  }
+
+  // 1. Sempre priorizar vitória imediata ou bloqueio de derrota imediata
+  for (const [a, bPos, c] of lines) {
+    const marks = [board[a], board[bPos], board[c]];
     if (marks.filter((m) => m === "O").length === 2 && marks.includes(null)) {
-      return { index: [a, b, c].find((idx) => board[idx] === null) };
+      return { index: [a, bPos, c].find((idx) => board[idx] === null) };
     }
   }
-  for (const [a, b, c] of lines) {
-    const marks = [board[a], board[b], board[c]];
+  for (const [a, bPos, c] of lines) {
+    const marks = [board[a], board[bPos], board[c]];
     if (marks.filter((m) => m === "X").length === 2 && marks.includes(null)) {
-      return { index: [a, b, c].find((idx) => board[idx] === null) };
+      return { index: [a, bPos, c].find((idx) => board[idx] === null) };
     }
   }
-  if (board[4] === null) return { index: 4 };
-  const corners = [0, 2, 6, 8].filter((i) => board[i] === null);
-  if (corners.length > 0) return { index: corners[Math.floor(Math.random() * corners.length)] };
-  const sides = [1, 3, 5, 7].filter((i) => board[i] === null);
-  if (sides.length > 0) return { index: sides[Math.floor(Math.random() * sides.length)] };
-  const free = board.map((m, i) => (m === null ? i : -1)).filter((i) => i !== -1);
-  return { index: free[0] };
+
+  function minimax(b, depth, isMaximizing) {
+    const winner = checkWinner(b);
+    if (winner === "O") return 10 - depth;
+    if (winner === "X") return depth - 10;
+    if (winner === "draw") return 0;
+
+    if (isMaximizing) {
+      let maxEval = -Infinity;
+      for (let i = 0; i < 9; i++) {
+        if (b[i] === null) {
+          b[i] = "O";
+          const evaluation = minimax(b, depth + 1, false);
+          b[i] = null;
+          maxEval = Math.max(maxEval, evaluation);
+        }
+      }
+      return maxEval;
+    } else {
+      let minEval = Infinity;
+      for (let i = 0; i < 9; i++) {
+        if (b[i] === null) {
+          b[i] = "X";
+          const evaluation = minimax(b, depth + 1, true);
+          b[i] = null;
+          minEval = Math.min(minEval, evaluation);
+        }
+      }
+      return minEval;
+    }
+  }
+
+  const scoredMoves = [];
+  const bCopy = [...board];
+  for (let i = 0; i < 9; i++) {
+    if (bCopy[i] === null) {
+      bCopy[i] = "O";
+      const score = minimax(bCopy, 0, false);
+      bCopy[i] = null;
+      scoredMoves.push({ index: i, score });
+    }
+  }
+
+  if (scoredMoves.length === 0) return null;
+  scoredMoves.sort((a, b) => b.score - a.score);
+
+  // Dificuldade Médio-Alto equilibrada: 85% melhor jogada do Minimax, 15% segunda melhor (evitando derrotas)
+  const bestScore = scoredMoves[0].score;
+  const bestMoves = scoredMoves.filter((m) => m.score === bestScore);
+
+  if (Math.random() < 0.85 || scoredMoves.length === 1) {
+    return { index: bestMoves[Math.floor(Math.random() * bestMoves.length)].index };
+  } else {
+    const subOptimal = scoredMoves.filter((m) => m.score < bestScore && m.score >= -2);
+    if (subOptimal.length > 0) {
+      return { index: subOptimal[0].index };
+    }
+    return { index: bestMoves[Math.floor(Math.random() * bestMoves.length)].index };
+  }
 }
 
 function getComputerDotsAndBoxesMove(game) {
   const { rows, columns, horizontal, vertical, owners } = game;
-  function countBoxEdges(r, c) {
-    if (owners[r][c] !== null) return 4;
+
+  function countBoxEdges(h, v, r, c) {
     let count = 0;
-    if (horizontal[r][c]) count++;
-    if (horizontal[r + 1][c]) count++;
-    if (vertical[r][c]) count++;
-    if (vertical[r][c + 1]) count++;
+    if (h[r][c]) count++;
+    if (h[r + 1][c]) count++;
+    if (v[r][c]) count++;
+    if (v[r][c + 1]) count++;
     return count;
   }
+
   function getAdjacentBoxes(orientation, r, c) {
     const adj = [];
     if (orientation === "h") {
@@ -296,6 +361,43 @@ function getComputerDotsAndBoxesMove(game) {
       if (c < columns) adj.push([r, c]);
     }
     return adj.filter(([br, bc]) => owners[br][bc] === null);
+  }
+
+  // Simula quantas caixas consecutivas o adversário capturará se essa borda perigosa for jogada
+  function evaluateSacrificeLength(move) {
+    const hCopy = horizontal.map((row) => [...row]);
+    const vCopy = vertical.map((row) => [...row]);
+    const oCopy = owners.map((row) => [...row]);
+
+    if (move.orientation === "h") hCopy[move.row][move.column] = true;
+    else vCopy[move.row][move.column] = true;
+
+    let chainCount = 0;
+    let expanded = true;
+    while (expanded) {
+      expanded = false;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < columns; c++) {
+          if (oCopy[r][c] !== null) continue;
+          const edges = countBoxEdges(hCopy, vCopy, r, c);
+          if (edges === 4) {
+            oCopy[r][c] = "X";
+            chainCount++;
+            expanded = true;
+          } else if (edges === 3) {
+            // Adversário fecha a caixa e ganha outro lance
+            if (!hCopy[r][c]) hCopy[r][c] = true;
+            else if (!hCopy[r + 1][c]) hCopy[r + 1][c] = true;
+            else if (!vCopy[r][c]) vCopy[r][c] = true;
+            else if (!vCopy[r][c + 1]) vCopy[r][c + 1] = true;
+            oCopy[r][c] = "X";
+            chainCount++;
+            expanded = true;
+          }
+        }
+      }
+    }
+    return chainCount;
   }
 
   const available = [];
@@ -317,8 +419,8 @@ function getComputerDotsAndBoxesMove(game) {
 
   for (const move of available) {
     const adj = getAdjacentBoxes(move.orientation, move.row, move.column);
-    const box3Count = adj.filter(([br, bc]) => countBoxEdges(br, bc) === 3).length;
-    const box2Count = adj.filter(([br, bc]) => countBoxEdges(br, bc) === 2).length;
+    const box3Count = adj.filter(([br, bc]) => countBoxEdges(horizontal, vertical, br, bc) === 3).length;
+    const box2Count = adj.filter(([br, bc]) => countBoxEdges(horizontal, vertical, br, bc) === 2).length;
 
     if (box3Count > 0) {
       captures.push(move);
@@ -329,16 +431,49 @@ function getComputerDotsAndBoxesMove(game) {
     }
   }
 
-  if (captures.length) return captures[Math.floor(Math.random() * captures.length)];
-  if (safeMoves.length) return safeMoves[Math.floor(Math.random() * safeMoves.length)];
-  return dangerousMoves[Math.floor(Math.random() * dangerousMoves.length)] || available[0];
+  // 1. Sempre fechar caixas disponíveis
+  if (captures.length) {
+    return captures[Math.floor(Math.random() * captures.length)];
+  }
+
+  // 2. Jogadas seguras (priorizando bordas do perímetro exterior para evitar abrir caminhos centrais)
+  if (safeMoves.length) {
+    safeMoves.sort((a, b) => {
+      const aPerimeter = (a.row === 0 || a.row === rows || a.column === 0 || a.column === columns) ? 1 : 0;
+      const bPerimeter = (b.row === 0 || b.row === rows || b.column === 0 || b.column === columns) ? 1 : 0;
+      return bPerimeter - aPerimeter;
+    });
+    const bestPerimeter = (safeMoves[0].row === 0 || safeMoves[0].row === rows || safeMoves[0].column === 0 || safeMoves[0].column === columns) ? 1 : 0;
+    const topSafe = safeMoves.filter((m) => {
+      const isP = (m.row === 0 || m.row === rows || m.column === 0 || m.column === columns) ? 1 : 0;
+      return isP === bestPerimeter;
+    });
+    return topSafe[Math.floor(Math.random() * topSafe.length)];
+  }
+
+  // 3. Sacrifício tático inteligente: escolher a jogada que entrega o menor número de caixas consecutivas
+  if (dangerousMoves.length) {
+    const scoredSacrifices = dangerousMoves.map((m) => ({
+      move: m,
+      chainLength: evaluateSacrificeLength(m),
+    }));
+    scoredSacrifices.sort((a, b) => a.chainLength - b.chainLength);
+    const minChain = scoredSacrifices[0].chainLength;
+    const bestSacrifices = scoredSacrifices.filter((s) => s.chainLength === minChain);
+    return bestSacrifices[Math.floor(Math.random() * bestSacrifices.length)].move;
+  }
+
+  return available[0];
 }
 
 function getComputerHangmanMove(game) {
   if (game.phase === "setting-word") {
     const words = Object.keys(hangmanDatabase);
     if (!words.length) return null;
-    const selectedWord = words[Math.floor(Math.random() * words.length)];
+    // Nível desafiador moderado: preferir palavras de 6 a 12 letras com dicas ricas
+    const mediumHardWords = words.filter((w) => w.length >= 6 && w.length <= 12);
+    const candidateList = mediumHardWords.length >= 5 ? mediumHardWords : words;
+    const selectedWord = candidateList[Math.floor(Math.random() * candidateList.length)];
     currentHangmanHint = hangmanDatabase[selectedWord] || "";
     return { action: "set-word", word: selectedWord };
   }
@@ -347,6 +482,43 @@ function getComputerHangmanMove(game) {
   }
   if (game.phase === "guessing") {
     const guessed = new Set(game.guessed_letters || []);
+    const targetLength = game.word ? game.word.length : 0;
+
+    // Se houver banco de palavras e soubermos o tamanho da palavra, filtrar palavras candidatas compatíveis
+    const words = Object.keys(hangmanDatabase);
+    if (words.length > 0 && targetLength > 0) {
+      const candidates = words.filter((w) => {
+        if (w.length !== targetLength) return false;
+        const norm = w.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+        for (let i = 0; i < norm.length; i++) {
+          const letter = norm[i];
+          // Se a letra já foi chutada e não está revelada nessa posição
+          if (guessed.has(letter) && (!game.word || game.word[i] !== w[i])) {
+            return false;
+          }
+        }
+        return true;
+      });
+
+      if (candidates.length > 0) {
+        const freqMap = {};
+        for (const word of candidates) {
+          const norm = word.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+          const uniqueLettersInWord = new Set(norm);
+          for (const l of uniqueLettersInWord) {
+            if (!guessed.has(l)) {
+              freqMap[l] = (freqMap[l] || 0) + 1;
+            }
+          }
+        }
+        const sortedLetters = Object.keys(freqMap).sort((a, b) => freqMap[b] - freqMap[a]);
+        if (sortedLetters.length > 0) {
+          return { action: "guess-letter", letter: sortedLetters[0] };
+        }
+      }
+    }
+
+    // Fallback inteligente para frequência de letras na língua portuguesa
     for (const letter of LETTER_FREQ_PT) {
       if (!guessed.has(letter)) return { action: "guess-letter", letter };
     }
@@ -601,40 +773,181 @@ function getAllChessLegalMoves(board, player, castling, enPassant) {
   return moves;
 }
 
+const CHESS_PST = {
+  P: [
+    [0,  0,  0,  0,  0,  0,  0,  0],
+    [50, 50, 50, 50, 50, 50, 50, 50],
+    [10, 10, 20, 30, 30, 20, 10, 10],
+    [5,  5, 10, 25, 25, 10,  5,  5],
+    [0,  0,  0, 20, 20,  0,  0,  0],
+    [5, -5,-10,  0,  0,-10, -5,  5],
+    [5, 10, 10,-20,-20, 10, 10,  5],
+    [0,  0,  0,  0,  0,  0,  0,  0],
+  ],
+  N: [
+    [-30,-20,-10,-10,-10,-10,-20,-30],
+    [-20, -5,  0,  5,  5,  0, -5,-20],
+    [-10,  5, 15, 20, 20, 15,  5,-10],
+    [-10,  5, 20, 25, 25, 20,  5,-10],
+    [-10,  5, 20, 25, 25, 20,  5,-10],
+    [-10,  5, 15, 20, 20, 15,  5,-10],
+    [-20, -5,  0,  5,  5,  0, -5,-20],
+    [-30,-20,-10,-10,-10,-10,-20,-30],
+  ],
+  B: [
+    [-20,-10,-10,-10,-10,-10,-10,-20],
+    [-10,  5,  0,  0,  0,  0,  5,-10],
+    [-10, 10, 10, 15, 15, 10, 10,-10],
+    [-10,  0, 15, 20, 20, 15,  0,-10],
+    [-10,  5, 15, 20, 20, 15,  5,-10],
+    [-10,  0, 10, 15, 15, 10,  0,-10],
+    [-10,  5,  0,  0,  0,  0,  5,-10],
+    [-20,-10,-10,-10,-10,-10,-10,-20],
+  ],
+  R: [
+    [0,  0,  0,  5,  5,  0,  0,  0],
+    [-5,  0,  0,  0,  0,  0,  0, -5],
+    [-5,  0,  0,  0,  0,  0,  0, -5],
+    [-5,  0,  0,  0,  0,  0,  0, -5],
+    [-5,  0,  0,  0,  0,  0,  0, -5],
+    [-5,  0,  0,  0,  0,  0,  0, -5],
+    [5, 10, 10, 10, 10, 10, 10,  5],
+    [0,  0,  0,  0,  0,  0,  0,  0],
+  ],
+  Q: [
+    [-15,-10, -5, -5, -5, -5,-10,-15],
+    [-10,  0,  5,  0,  0,  0,  0,-10],
+    [-5,  0,  5,  5,  5,  5,  0, -5],
+    [-5,  0,  5, 10, 10,  5,  0, -5],
+    [0,  0,  5, 10, 10,  5,  0, -5],
+    [-5,  0,  5,  5,  5,  5,  0, -5],
+    [-10,  0,  0,  0,  0,  0,  0,-10],
+    [-15,-10, -5, -5, -5, -5,-10,-15],
+  ],
+  K: [
+    [20, 30, 10,  0,  0, 10, 30, 20],
+    [20, 20,  0,  0,  0,  0, 20, 20],
+    [-10,-20,-20,-20,-20,-20,-20,-10],
+    [-20,-30,-30,-40,-40,-30,-30,-20],
+    [-30,-40,-40,-50,-50,-40,-40,-30],
+    [-30,-40,-40,-50,-50,-40,-40,-30],
+    [-30,-40,-40,-50,-50,-40,-40,-30],
+    [-30,-40,-40,-50,-50,-40,-40,-30],
+  ],
+};
+
+const CHESS_BASE_VALUES = {
+  P: 100, N: 320, B: 330, R: 500, Q: 900, K: 20000,
+  p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000,
+};
+
+function evaluateChessBoard(board) {
+  let score = 0;
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const piece = board[r][c];
+      if (!piece) continue;
+      const type = piece.toUpperCase();
+      const val = CHESS_BASE_VALUES[type] || 0;
+      const isBlack = piece === piece.toLowerCase();
+      // As pretas ('O') começam na linha 0 e avançam para a linha 7. Inverte índice para tabela
+      const pstRow = isBlack ? r : (7 - r);
+      const pstVal = (CHESS_PST[type] && CHESS_PST[type][pstRow]) ? CHESS_PST[type][pstRow][c] : 0;
+      const totalPieceScore = val + pstVal;
+
+      if (isBlack) {
+        score += totalPieceScore;
+      } else {
+        score -= totalPieceScore;
+      }
+    }
+  }
+  return score;
+}
+
 function getComputerChessMove(game) {
-  const player = game.current_player;
+  const player = game.current_player; // "O"
   const legalMoves = getAllChessLegalMoves(game.board, player, game.castling, game.en_passant);
   if (!legalMoves.length) return null;
 
   // 1. Prioridade: lance que resulta em xeque-mate imediato
   for (const move of legalMoves) {
     const nextBoard = simulateChessMove(game.board, move);
-    const opponentMoves = getAllChessLegalMoves(nextBoard, "X", game.castling, null);
-    if (opponentMoves.length === 0 && isChessKingAttacked(nextBoard, "X")) {
-      return { from: move.from, to: move.to, promotion: "Q" };
+    if (!isChessKingAttacked(nextBoard, player)) {
+      const opponentMoves = getAllChessLegalMoves(nextBoard, "X", game.castling, null);
+      if (opponentMoves.length === 0 && isChessKingAttacked(nextBoard, "X")) {
+        return { from: move.from, to: move.to, promotion: "Q" };
+      }
     }
   }
 
-  // 2. Prioridade: capturas de peças de maior valor
-  const captures = [];
+  // 2. Busca Minimax Alpha-Beta de 2 plies para avaliar respostas e evitar entregar peças
+  const scoredCandidates = [];
+
   for (const move of legalMoves) {
-    const targetPiece = game.board[move.to[0]][move.to[1]];
-    const val = targetPiece ? (CHESS_PIECE_VALUES[targetPiece] || 0) : 0;
-    if (val > 0) {
-      captures.push({ move, value: val });
+    const nextBoard = simulateChessMove(game.board, move);
+    // Lance ilegal se deixar o próprio Rei atacado
+    if (isChessKingAttacked(nextBoard, player)) continue;
+
+    const opponentMoves = getAllChessLegalMoves(nextBoard, "X", game.castling, null);
+
+    // Se o oponente não tem lances legais
+    if (opponentMoves.length === 0) {
+      if (isChessKingAttacked(nextBoard, "X")) {
+        return { from: move.from, to: move.to, promotion: "Q" }; // Xeque-mate
+      }
+      // Afogamento (empate)
+      scoredCandidates.push({ move, score: 0 });
+      continue;
     }
+
+    // O oponente tentará minimizar a pontuação do computador
+    let minOpponentScore = Infinity;
+    let kingInThreat = false;
+
+    for (const oppMove of opponentMoves) {
+      const oppBoard = simulateChessMove(nextBoard, oppMove);
+      if (isChessKingAttacked(oppBoard, "X")) continue; // Lance ilegal do oponente
+
+      // Se o oponente conseguir aplicar xeque-mate na próxima
+      const myReplyMoves = getAllChessLegalMoves(oppBoard, player, game.castling, null);
+      if (myReplyMoves.length === 0 && isChessKingAttacked(oppBoard, player)) {
+        minOpponentScore = -50000;
+        kingInThreat = true;
+        break;
+      }
+
+      const evalScore = evaluateChessBoard(oppBoard);
+      if (evalScore < minOpponentScore) {
+        minOpponentScore = evalScore;
+      }
+    }
+
+    if (minOpponentScore === Infinity) {
+      // Oponente não tinha lances válidos sem colocar o rei em xeque -> afogamento ou mate
+      minOpponentScore = evaluateChessBoard(nextBoard);
+    }
+
+    // Bônus adicional se o movimento do computador colocar o rei adversário em xeque seguro
+    if (!kingInThreat && isChessKingAttacked(nextBoard, "X")) {
+      minOpponentScore += 35;
+    }
+
+    scoredCandidates.push({ move, score: minOpponentScore });
   }
 
-  if (captures.length > 0) {
-    captures.sort((a, b) => b.value - a.value);
-    const maxVal = captures[0].value;
-    const bestCaptures = captures.filter((c) => c.value === maxVal);
-    const chosen = bestCaptures[Math.floor(Math.random() * bestCaptures.length)].move;
-    return { from: chosen.from, to: chosen.to, promotion: "Q" };
+  if (scoredCandidates.length === 0) {
+    const fallback = legalMoves[Math.floor(Math.random() * legalMoves.length)];
+    return { from: fallback.from, to: fallback.to, promotion: "Q" };
   }
 
-  // 3. Lance legal aleatório
-  const chosen = legalMoves[Math.floor(Math.random() * legalMoves.length)];
+  scoredCandidates.sort((a, b) => b.score - a.score);
+
+  // Dificuldade Médio-Alto: escolhe entre os lances de pontuação máxima (ou dentro de 20 centipeões para variedade)
+  const maxScore = scoredCandidates[0].score;
+  const topMoves = scoredCandidates.filter((c) => c.score >= maxScore - 20);
+  const chosen = topMoves[Math.floor(Math.random() * topMoves.length)].move;
+
   return { from: chosen.from, to: chosen.to, promotion: "Q" };
 }
 
@@ -650,83 +963,163 @@ function getComputerConnectFourMove(game) {
     return -1;
   }
 
-  function wouldWin(b, r, c, p) {
-    const directions = [
-      [0, 1],
-      [1, 0],
-      [1, 1],
-      [1, -1],
-    ];
-    for (const [dr, dc] of directions) {
-      let count = 1;
-      let step = 1;
-      while (true) {
-        const nr = r + dr * step;
-        const nc = c + dc * step;
-        if (nr >= 0 && nr < rows && nc >= 0 && nc < columns && b[nr][nc] === p) {
-          count++;
-          step++;
-        } else break;
+  function checkWin(b, p) {
+    // Horizontal
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < columns - 3; c++) {
+        if (b[r][c] === p && b[r][c + 1] === p && b[r][c + 2] === p && b[r][c + 3] === p) return true;
       }
-      step = 1;
-      while (true) {
-        const nr = r - dr * step;
-        const nc = c - dc * step;
-        if (nr >= 0 && nr < rows && nc >= 0 && nc < columns && b[nr][nc] === p) {
-          count++;
-          step++;
-        } else break;
+    }
+    // Vertical
+    for (let r = 0; r < rows - 3; r++) {
+      for (let c = 0; c < columns; c++) {
+        if (b[r][c] === p && b[r + 1][c] === p && b[r + 2][c] === p && b[r + 3][c] === p) return true;
       }
-      if (count >= 4) return true;
+    }
+    // Diagonal \
+    for (let r = 0; r < rows - 3; r++) {
+      for (let c = 0; c < columns - 3; c++) {
+        if (b[r][c] === p && b[r + 1][c + 1] === p && b[r + 2][c + 2] === p && b[r + 3][c + 3] === p) return true;
+      }
+    }
+    // Diagonal /
+    for (let r = 3; r < rows; r++) {
+      for (let c = 0; c < columns - 3; c++) {
+        if (b[r][c] === p && b[r - 1][c + 1] === p && b[r - 2][c + 2] === p && b[r - 3][c + 3] === p) return true;
+      }
     }
     return false;
   }
 
-  const validColumns = [];
-  for (let c = 0; c < columns; c++) {
-    if (board[0][c] === null) validColumns.push(c);
+  function evaluateWindow(w) {
+    let countO = 0;
+    let countX = 0;
+    let countEmpty = 0;
+    for (const cell of w) {
+      if (cell === "O") countO++;
+      else if (cell === "X") countX++;
+      else countEmpty++;
+    }
+
+    if (countO === 4) return 100000;
+    if (countX === 4) return -100000;
+    if (countO === 3 && countEmpty === 1) return 120;
+    if (countO === 2 && countEmpty === 2) return 12;
+    if (countX === 3 && countEmpty === 1) return -160; // Bloqueio urgente de ameaça adversária
+    if (countX === 2 && countEmpty === 2) return -16;
+    return 0;
   }
+
+  function evaluateBoard(b) {
+    let score = 0;
+    // Bônus pela coluna central (coluna 3)
+    for (let r = 0; r < rows; r++) {
+      if (b[r][3] === "O") score += 6;
+      else if (b[r][3] === "X") score -= 6;
+      if (b[r][2] === "O" || b[r][4] === "O") score += 2;
+      else if (b[r][2] === "X" || b[r][4] === "X") score -= 2;
+    }
+
+    // Horizontal
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < columns - 3; c++) {
+        score += evaluateWindow([b[r][c], b[r][c + 1], b[r][c + 2], b[r][c + 3]]);
+      }
+    }
+    // Vertical
+    for (let r = 0; r < rows - 3; r++) {
+      for (let c = 0; c < columns; c++) {
+        score += evaluateWindow([b[r][c], b[r + 1][c], b[r + 2][c], b[r + 3][c]]);
+      }
+    }
+    // Diagonal \
+    for (let r = 0; r < rows - 3; r++) {
+      for (let c = 0; c < columns - 3; c++) {
+        score += evaluateWindow([b[r][c], b[r + 1][c + 1], b[r + 2][c + 2], b[r + 3][c + 3]]);
+      }
+    }
+    // Diagonal /
+    for (let r = 3; r < rows; r++) {
+      for (let c = 0; c < columns - 3; c++) {
+        score += evaluateWindow([b[r][c], b[r - 1][c + 1], b[r - 2][c + 2], b[r - 3][c + 3]]);
+      }
+    }
+    return score;
+  }
+
+  const columnOrder = [3, 2, 4, 1, 5, 0, 6];
+
+  function minimax(b, depth, alpha, beta, isMaximizing) {
+    if (checkWin(b, player)) return 100000 + depth;
+    if (checkWin(b, opponent)) return -100000 - depth;
+
+    const validCols = columnOrder.filter((c) => b[0][c] === null);
+    if (depth === 0 || validCols.length === 0) {
+      return evaluateBoard(b);
+    }
+
+    if (isMaximizing) {
+      let maxScore = -Infinity;
+      for (const c of validCols) {
+        const r = getLowestRow(b, c);
+        b[r][c] = player;
+        const evaluation = minimax(b, depth - 1, alpha, beta, false);
+        b[r][c] = null;
+        maxScore = Math.max(maxScore, evaluation);
+        alpha = Math.max(alpha, evaluation);
+        if (beta <= alpha) break;
+      }
+      return maxScore;
+    } else {
+      let minScore = Infinity;
+      for (const c of validCols) {
+        const r = getLowestRow(b, c);
+        b[r][c] = opponent;
+        const evaluation = minimax(b, depth - 1, alpha, beta, true);
+        b[r][c] = null;
+        minScore = Math.min(minScore, evaluation);
+        beta = Math.min(beta, evaluation);
+        if (beta <= alpha) break;
+      }
+      return minScore;
+    }
+  }
+
+  const validColumns = columnOrder.filter((c) => board[0][c] === null);
   if (!validColumns.length) return null;
 
   // 1. Tentar vencer de imediato
   for (const c of validColumns) {
     const r = getLowestRow(board, c);
-    if (r !== -1 && wouldWin(board, r, c, player)) {
-      return { column: c };
-    }
+    board[r][c] = player;
+    const wins = checkWin(board, player);
+    board[r][c] = null;
+    if (wins) return { column: c };
   }
 
   // 2. Bloquear vitória imediata do oponente
   for (const c of validColumns) {
     const r = getLowestRow(board, c);
-    if (r !== -1 && wouldWin(board, r, c, opponent)) {
-      return { column: c };
-    }
+    board[r][c] = opponent;
+    const oppWins = checkWin(board, opponent);
+    board[r][c] = null;
+    if (oppWins) return { column: c };
   }
 
-  // 3. Filtrar colunas que dariam a vitória para o oponente no lance seguinte
-  const safeColumns = [];
+  // 3. Minimax com poda Alfa-Beta (profundidade 4 para visão tática antecipada de trincas)
+  const scoredMoves = [];
   for (const c of validColumns) {
     const r = getLowestRow(board, c);
-    if (r > 0) {
-      const tempBoard = board.map((row) => [...row]);
-      tempBoard[r][c] = player;
-      if (wouldWin(tempBoard, r - 1, c, opponent)) {
-        continue;
-      }
-    }
-    safeColumns.push(c);
+    board[r][c] = player;
+    const score = minimax(board, 4, -Infinity, Infinity, false);
+    board[r][c] = null;
+    scoredMoves.push({ column: c, score });
   }
 
-  const candidateColumns = safeColumns.length > 0 ? safeColumns : validColumns;
-
-  // 4. Heurística posicional: preferência pelo centro (colunas 3 > 2,4 > 1,5 > 0,6)
-  const columnWeights = { 3: 4, 2: 3, 4: 3, 1: 2, 5: 2, 0: 1, 6: 1 };
-  candidateColumns.sort((a, b) => (columnWeights[b] || 0) - (columnWeights[a] || 0));
-
-  const bestWeight = columnWeights[candidateColumns[0]];
-  const topCandidates = candidateColumns.filter((c) => columnWeights[c] === bestWeight);
-  const chosen = topCandidates[Math.floor(Math.random() * topCandidates.length)];
+  scoredMoves.sort((a, b) => b.score - a.score);
+  const maxScore = scoredMoves[0].score;
+  const bestColumns = scoredMoves.filter((m) => m.score === maxScore);
+  const chosen = bestColumns[Math.floor(Math.random() * bestColumns.length)].column;
 
   return { column: chosen };
 }
@@ -3373,29 +3766,129 @@ function getCheckersLegalMovesForSquare(game, r, c) {
   ];
 }
 
+function simulateCheckersMove(board, move) {
+  const nextBoard = board.map((row) => [...row]);
+  const [fr, fc] = move.from;
+  const [tr, tc] = move.to;
+  const piece = nextBoard[fr][fc];
+  nextBoard[fr][fc] = null;
+  if (move.captured) {
+    const [cr, cc] = move.captured;
+    nextBoard[cr][cc] = null;
+  }
+  let finalPiece = piece;
+  if (piece === "b" && tr === 7) {
+    finalPiece = "B";
+  }
+  nextBoard[tr][tc] = finalPiece;
+  return nextBoard;
+}
+
+function evaluateCheckersBoard(board) {
+  let score = 0;
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const p = board[r][c];
+      if (!p) continue;
+      if (p === "b") {
+        score += 100 + (r * 8); // Valor material + incentivo a avançar rumo à linha 7
+        if (r === 0) score += 25; // Proteção da linha de fundo para barrar coroação adversária
+        if (c === 0 || c === 7) score += 15; // Borda segura contra flanqueamento
+        if (r >= 3 && r <= 4 && c >= 2 && c <= 5) score += 12; // Controle de centro
+      } else if (p === "B") {
+        score += 320; // Dama voadora é altamente valiosa e móvel
+        if (r >= 2 && r <= 5 && c >= 2 && c <= 5) score += 15;
+      } else if (p === "w") {
+        score -= (100 + ((7 - r) * 8));
+        if (r === 7) score -= 25;
+        if (c === 0 || c === 7) score -= 15;
+        if (r >= 3 && r <= 4 && c >= 2 && c <= 5) score -= 12;
+      } else if (p === "W") {
+        score -= 320;
+        if (r >= 2 && r <= 5 && c >= 2 && c <= 5) score -= 15;
+      }
+    }
+  }
+  return score;
+}
+
 function getComputerCheckersMove(game) {
-  const player = game.current_player;
-  const moves = [];
+  const player = game.current_player; // "O"
+  let candidateMoves = [];
+
   if (game.must_continue_from) {
     const [r, c] = game.must_continue_from;
-    moves.push(...getCheckersCapturesForSquare(game.board, r, c));
+    candidateMoves = getCheckersCapturesForSquare(game.board, r, c);
   } else {
     const captures = getCheckersAllCaptures(game.board, player);
     if (captures.length > 0) {
-      moves.push(...captures);
+      candidateMoves = captures;
     } else {
       for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
           const p = game.board[r][c];
           if (p && getCheckersPieceOwner(p) === player) {
-            moves.push(...getCheckersSimpleMovesForSquare(game.board, r, c));
+            candidateMoves.push(...getCheckersSimpleMovesForSquare(game.board, r, c));
           }
         }
       }
     }
   }
-  if (moves.length === 0) return null;
-  const chosen = moves[Math.floor(Math.random() * moves.length)];
+
+  if (candidateMoves.length === 0) return null;
+
+  const isCapturing = Boolean(candidateMoves[0].captured);
+  const scoredMoves = [];
+
+  for (const move of candidateMoves) {
+    const nextBoard = simulateCheckersMove(game.board, move);
+    let moveScore = evaluateCheckersBoard(nextBoard);
+
+    if (isCapturing) {
+      // 1. Bônus por capturas em cadeia subsequentes da mesma peça
+      const nextCaptures = getCheckersCapturesForSquare(nextBoard, move.to[0], move.to[1]);
+      if (nextCaptures.length > 0) {
+        moveScore += 120 * nextCaptures.length;
+      }
+      // 2. Bônus por coroação na captura
+      if (game.board[move.from[0]][move.from[1]] === "b" && move.to[0] === 7) {
+        moveScore += 200;
+      }
+      // 3. Avaliar se o adversário pode contra-capturar de graça
+      const oppCaptures = getCheckersAllCaptures(nextBoard, "X");
+      if (oppCaptures.length > 0) {
+        moveScore -= 40;
+      }
+    } else {
+      // Movimento simples:
+      // A. Severa penalidade se mover para uma casa onde o adversário tem captura imediata garantida
+      const oppCaptures = getCheckersAllCaptures(nextBoard, "X");
+      if (oppCaptures.length > 0) {
+        const isTargetCaptured = oppCaptures.some(
+          (oc) => oc.captured[0] === move.to[0] && oc.captured[1] === move.to[1]
+        );
+        if (isTargetCaptured) {
+          moveScore -= 260; // Não entregar a peça de graça!
+        } else {
+          moveScore -= 80;
+        }
+      }
+      // B. Bônus por coroação
+      if (game.board[move.from[0]][move.from[1]] === "b" && move.to[0] === 7) {
+        moveScore += 220;
+      }
+    }
+
+    scoredMoves.push({ move, score: moveScore });
+  }
+
+  scoredMoves.sort((a, b) => b.score - a.score);
+
+  // Dificuldade Médio-Alto: escolhe entre os melhores lances (margem de 15 pontos)
+  const maxScore = scoredMoves[0].score;
+  const topTier = scoredMoves.filter((sm) => sm.score >= maxScore - 15);
+  const chosen = topTier[Math.floor(Math.random() * topTier.length)].move;
+
   return { from: chosen.from, to: chosen.to };
 }
 
